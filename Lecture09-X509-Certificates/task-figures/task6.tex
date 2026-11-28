@@ -1,26 +1,18 @@
-% Task 6: a self-signed certificate. CHECKED: Task6/solution/self_signed.py (True, True; fingerprints True, False)
+% Task 6: which certificate fits? Four certificates of Trusty CA (Lecture09-X509-Certificates/checks/make_files.py)
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth, card]
-  \foreach \x/\t/\key/\sig/\n in {0/{Alice's certificate}/{Alice's key}/{Alice's}/{\badge{1}\ \badge{2}\ \badge{3}},
-      7.0/{Mallory's own}/{\textbf{Mallory's} key}/{\textbf{Mallory's}}/{\badge{4}}} {
-    \node[font=\bfseries, text=nInk] at (\x,2.0) {\t};
-    \node[cardbox, minimum width=5.9cm, minimum height=3.0cm] at (\x,0.2) {};
-    \node[font=\scriptsize\ttfamily, text=nInk] at (\x,1.2) {issuer = subject =};
-    \node[font=\scriptsize\ttfamily, text=nInk] at (\x,0.8) {CN=www.alice.example};
-    \node[pubval, font=\small] at (\x,0.15) {\faKey\ \key};
-    \node[privval, font=\small] at (\x,-0.65) {signed with \sig\ private key};
-    \node[font=\Large\bfseries, text=AccentOrange] at (\x,-1.75) {verify: ?};
-    \node at (\x,-2.45) {\n};
-    \node[font=\small, text=nInk] at (\x,-3.3) {fingerprint = ALICE\_FP ?};
+  \foreach \l/\s [count=\k from 0] in {A/{www.alice-shop.example}, B/{Trusty CA Issuing 1}, C/{Carol Software Ltd}, D/{*.dave.example}} {
+    \node[cardbox, minimum width=3.6cm, minimum height=3.6cm] (c) at ({4.0*\k},0) {};
+    \node[text=nInk, font=\huge] at ({4.0*\k},0.8) {\faCertificate};
+    \node[font=\large\bfseries, text=nInk] at ({4.0*\k},-0.1) {cert\_\l.pem};
+    \node[font=\scriptsize\ttfamily, text=nInk] at ({4.0*\k},-0.7) {\s};
+    \node[font=\scriptsize, text=gray] at ({4.0*\k},-1.3) {SAN?\ \ CA?\ \ EKU?\ \ critical?};
   }
-  % step 5: the fingerprint Alice read out on the phone
-  \personnode{al}{-1.2,-5.4}{sIndigo}{Alice}
-  \node[font=\Huge, text=nInk] at (1.1,-5.4) {\faPhone};
-  \personnode{bob}{3.4,-5.4}{sTeal}{Bob}
-  \node[term, font=\ttfamily\scriptsize, anchor=west] at (4.6,-5.4) {ALICE\_FP = 6F:4B:D6:04:C8:F5:0B:73:\ldots};
-  \node[font=\small, anchor=west] at (11.4,-5.4) {\badge{5}};
+  \node[note, anchor=north west, align=left] at (-1.8,-2.3)
+    {\textcolor{AccentOrange}{\faQuestionCircle}\ Which one is a CA? \quad Which one may sign programs?\\[3pt]
+     \textcolor{AccentOrange}{\faQuestionCircle}\ Which one fits www.alice-shop.example, shop.dave.example, dave.example?};
 \end{tikzpicture}
 \end{document}

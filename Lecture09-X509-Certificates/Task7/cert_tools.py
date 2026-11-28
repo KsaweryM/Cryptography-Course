@@ -7,7 +7,7 @@
 #   find_extension(cert, kind)                      the value of one extension, or None
 #   ext_name(ext), oid_name(oid)                    a short name of an extension or of an OID
 #   key_name(public_key)                            for example "EC P-256" or "RSA 2048"
-#   make_cert(subject, issuer, public_key, signing_key)   a certificate as in Task 3
+#   make_cert(subject, issuer, public_key, signing_key)   a certificate as in Task 4
 #   colon_hex(data)                                 bytes as hex with ":" between them, e.g. "E8:C5:56"
 #   show(cert)                                      print the main fields and the fingerprint
 
@@ -107,7 +107,7 @@ def key_name(public_key):
 
 
 def make_cert(subject, issuer, public_key, signing_key):
-    # the same builder as in Task 3: serial, 90 days from 1 November 2026, signed with Ed25519
+    # the same builder as in Task 4: serial, 90 days from 1 November 2026, signed with Ed25519
     builder = x509.CertificateBuilder()
     builder = builder.subject_name(subject)
     builder = builder.issuer_name(issuer)

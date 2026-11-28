@@ -1,58 +1,79 @@
-# Task 6: a self-signed certificate
+# Task 6: which certificate fits?
 
 ## The situation
 
-Alice runs a test server, `www.alice.example`, and has no CA. She makes a self-signed certificate: the issuer and the subject are the same name, and she signs it with her own private key. Its signature can be checked with the public key inside the same certificate. Mallory makes her own self-signed certificate with Alice's name. Bob wants to connect to Alice's server: which certificate is Alice's? Alice has read out to Bob on the phone the SHA-256 fingerprint of her certificate (idea 3 on the slide "Idea 3: Alice phones Bob").
+Trusty CA has issued four certificates: `cert_A.pem` to `cert_D.pem`. Their subjects alone do not say what each one may be used for: the extensions do. Read the Subject Alternative Name, Basic Constraints, Key Usage, Extended Key Usage and the critical flags, and decide.
 
-![Two certificate cards, both with issuer = subject = CN=www.alice.example. Alice's certificate: Alice's key, signed with Alice's private key, verify? (steps 1 to 3). Mallory's own: Mallory's key, signed with Mallory's private key, verify? (step 4). Under each: fingerprint = ALICE_FP? Below: Alice phones Bob and reads out ALICE_FP = 6F:4B:D6:04:C8:F5:0B:73:... (step 5).](figure.svg)
+![Four certificate cards: cert_A.pem (www.alice-shop.example), cert_B.pem (Trusty CA Issuing 1), cert_C.pem (Carol Software Ltd) and cert_D.pem (*.dave.example), each with the questions SAN? CA? EKU? critical? Below: which one is a CA, which one may sign programs, and which one fits www.alice-shop.example, shop.dave.example and dave.example?](figure.svg)
 
 ## Goal
 
-Make Alice's self-signed certificate and check its signature with its own key. Do the same for Mallory's certificate. What does a good signature on a self-signed certificate prove, and what does the fingerprint add?
+Print the main extensions of the four certificates, then answer: which one is a CA? Which one may sign programs? Which one fits `www.alice-shop.example`, `shop.dave.example` and `dave.example`?
 
 ## Ready for you
 
-- `cert_tools.py`: `load_private_key(path)`, `make_cert(subject, issuer, public_key, signing_key)`, which builds and signs a certificate as in Task 3 (serial number and dates are fixed), and `colon_hex(data)`, which prints bytes as hex with `:` between them.
-- `signing.py`: `verify(public_key, data, signature)` returns `True` or `False`.
-- In `self_signed.py`: `alice_private` and `mallory_private` (from `alice_private.pem` and `mallory_private.pem`), the name `name` (`CN=www.alice.example`), the fingerprint `ALICE_FP` that Bob got on the phone, and the printing of the results.
+- `cert_tools.py`:
+  - `load_cert(path)` reads a certificate,
+  - `find_extension(cert, kind)` returns the value of one extension, or `None` when the certificate does not have it. `kind` is a class, for example `x509.SubjectAlternativeName`,
+  - `ext_name(ext)` and `oid_name(oid)` give short names such as `keyUsage` or `serverAuth`.
+- In `which_cert.py`: the loop over the four files, which prints each subject.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `self_signed.py`:
+Write your code in place of the `TODO` comments in `which_cert.py`, inside the loop:
 
-1. Make Alice's certificate: the subject and the issuer are both `name`, the public key is `alice_private.public_key()`, and `alice_private` signs it.
-2. Print the subject and the issuer (`.rfc4514_string()`) and whether they are equal (`==`).
-3. Write `check(cert)`: verify the signature of `cert` with the public key inside the same `cert`. The signed bytes are `cert.tbs_certificate_bytes`, the signature is `cert.signature`, the key is `cert.public_key()`.
-4. Mallory makes her own self-signed certificate: the same `name`, her public key, signed with her private key.
-5. Bob compares fingerprints: for each of the two certificates compute `colon_hex(cert.fingerprint(hashes.SHA256()))` and compare it with `ALICE_FP` (`==`).
+1. The names: `san = find_extension(cert, x509.SubjectAlternativeName)`. If it is `None`, print `none`; otherwise print `san.get_values_for_type(x509.DNSName)`, a list of the DNS names.
+2. A CA? `bc = find_extension(cert, x509.BasicConstraints)`, then print `bc.ca`.
+3. What may the key do? `ku = find_extension(cert, x509.KeyUsage)`: print `ku.digital_signature` and `ku.key_cert_sign`. Then `eku = find_extension(cert, x509.ExtendedKeyUsage)`: if it is not `None`, it is a list of purposes; print `oid_name(eku[k])` for every `k`.
+4. Which extensions are critical? Loop over `cert.extensions` and print `ext_name(ext)` for every `ext` with `ext.critical` equal to `True`.
 
-Predict first: will Mallory's certificate pass `check()`?
+Then answer the questions from the Goal. Remember: a `*` matches exactly one label (the part between two dots), the left-most one.
 
 ## Expected output
 
-The subject and issuer (equal), then `check()` of both certificates, then the two fingerprint comparisons.
+For each certificate: its subject, the SAN names, `CA: True` or `False`, the key usage, the extended key usage and the list of critical extensions.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-subject: CN=www.alice.example
-issuer:  CN=www.alice.example
-issuer == subject: True
-Alice's certificate, signature OK:   True
-Mallory's certificate, signature OK: True
-Alice's certificate, fingerprint = ALICE_FP:   True
-Mallory's certificate, fingerprint = ALICE_FP: False
+== cert_A.pem  subject: CN=www.alice-shop.example,O=Alice Shop Ltd,C=GB
+   SAN:          ['alice-shop.example', 'www.alice-shop.example']
+   CA:           False
+   key usage:    digital_signature True  key_cert_sign False
+   ext. usage:   ['serverAuth']
+   critical:     ['keyUsage']
+== cert_B.pem  subject: CN=Trusty CA Issuing 1,O=Trusty CA Ltd,C=GB
+   SAN:          none
+   CA:           True
+   key usage:    digital_signature True  key_cert_sign True
+   ext. usage:   none
+   critical:     ['basicConstraints', 'keyUsage']
+== cert_C.pem  subject: CN=Carol Software Ltd,O=Carol Software Ltd,C=GB
+   SAN:          none
+   CA:           False
+   key usage:    digital_signature True  key_cert_sign False
+   ext. usage:   ['codeSigning']
+   critical:     ['basicConstraints', 'keyUsage', 'extendedKeyUsage']
+== cert_D.pem  subject: CN=*.dave.example,O=Dave Games Ltd,C=GB
+   SAN:          ['*.dave.example']
+   CA:           False
+   key usage:    digital_signature True  key_cert_sign False
+   ext. usage:   ['serverAuth', 'clientAuth']
+   critical:     ['basicConstraints', 'keyUsage']
 ```
 
-Mallory's certificate passes the signature check: it has the same name, and its signature is correct for the key inside it. A good signature on a self-signed certificate only proves that whoever made it has the matching private key. It says nothing about who owns the name. Trust must come from outside: here the fingerprint that Bob got on the phone, which Mallory does not control, tells the two certificates apart. A CA (Lecture 10) does the same for millions of certificates.
+- A CA: **B** (`CA: True` and `key_cert_sign`).
+- May sign programs: **C** (`codeSigning`).
+- `www.alice-shop.example`: **A**. `shop.dave.example`: **D** (`*` = `shop`).
+- `dave.example`: **none of them**. `*.dave.example` needs one label in place of `*`.
 
 </details>
 
 ## Run
 
 ```
-python3 self_signed.py
+python3 which_cert.py
 ```
 
 About 10 minutes. Python 3 and the library `cryptography` (version 41 or newer).

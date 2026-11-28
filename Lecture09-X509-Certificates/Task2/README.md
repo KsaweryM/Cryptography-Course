@@ -1,51 +1,62 @@
-# Task 2: a signed name card
+# Task 2: which certificate does Alice accept?
 
 ## The situation
 
-Alice wants Bob's public key, but Mallory sits on the network and can swap it for her own. A party that everybody trusts, the certificate authority Trusty CA, checks that the key is really Bob's and signs the card `name=bob.example;key=<Bob's key>`. Alice already has the public key of Trusty CA, so she can check the card. Can Mallory change it?
+Alice types `bob.example` and wants Bob's public key. Trusty CA, a certificate authority, has checked that the key `2fa8b9a6...` is really Bob's and signed a certificate for it. Here a certificate is kept as simple as possible: only the bytes `name=bob.example;key=2fa8b9a6...` and the CA's signature (a real X.509 certificate has more fields: Task 4). Alice got the public key of Trusty CA with her browser, not from the network. But the certificate comes over the network, and the attacker sits there. Four certificates arrive: one is Bob's, three come from the attacker. Which ones does Alice accept?
 
-![Trusty CA (brown, with its private key) signs Bob's card: name=bob.example;key=2fa8b9a6...702e3c40, with the signature still unknown (steps 1 and 2). Below, Alice with the public key of Trusty CA checks the card (step 3). Mallory, with her key 456918eb...539d5bcb, tries two tricks: her key in the card with the CA signature (step 4), and her key with her own signature (step 5).](figure.svg)
+![Alice with the public key of Trusty CA and the address she typed, bob.example. Four certificates arrive over the network. Certificate 1: name bob.example, key 2fa8b9a6..., signed by Trusty CA. Certificate 2: name bob.example, the attacker's key 456918eb..., the signature of certificate 1. Certificate 3: name bob.example, the attacker's key, signed by the attacker. Certificate 4: name attacker.example, the attacker's key, signed by Trusty CA. Under every certificate: signature fits? name fits? accepted?](figure.svg)
 
 ## Goal
 
-Play Trusty CA and sign Bob's card; play Alice and check it; then try both tricks of Mallory and see what Alice gets.
+Play Alice: check every certificate in two ways, by the signature of Trusty CA and by the name, and see which one passes.
+
+Predict first: which of the four certificates pass the signature check? Which ones does Alice accept?
 
 ## Ready for you
 
-- `signing.py`: digital signatures as a black box (Ed25519, from the library `cryptography`):
-  - `sign(private_key, data)` returns the signature (64 bytes),
-  - `verify(public_key, data, signature)` returns `True` or `False`,
-  - `key_hex(public_key)` returns the 32 bytes of a public key as hex text.
-- The keys, already loaded at the top of `name_card.py`: `ca_private`, `ca_public`, `bob_public`, `mallory_private`, `mallory_public`.
+- `signing.py`: `verify(public_key, data, signature)` returns `True` or `False` (a digital signature as a black box, as in Lecture 8).
+- `simple_certs.py`: `load_certs(path)` reads the certificates and their signatures, `cert_name(cert)` gives the name in a certificate (for example `"bob.example"`), `cert_key(cert)` gives its key as hex text.
+- In `alice_checks.py`: `ca_public` (the public key of Trusty CA), `typed` (`"bob.example"`), the lists `certs` and `signatures`, and a loop that prints the name and the start of the key of every certificate.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `name_card.py`:
+Write your code in place of the `TODO` comments in `alice_checks.py`, inside the loop:
 
-1. Make Bob's card: the bytes `b"name=bob.example;key="` followed by `key_hex(bob_public)`. `key_hex` gives text; `.encode()` turns text into bytes, and `+` joins two byte strings. Print it.
-2. Trusty CA signs the card with its private key: `signature = sign(ca_private, card)`. Print `signature.hex()`.
-3. Alice checks the card with the public key of Trusty CA: print `verify(ca_public, card, signature)`.
-4. Mallory keeps the signature but puts her own key in the card: `fake = b"name=bob.example;key="` followed by `key_hex(mallory_public)`. Print what Alice gets for `fake` with the same `signature`.
-5. Mallory signs `fake` with her own private key. Alice checks it as always, with the public key of Trusty CA. Print the result.
+1. The signature check: `sig_ok = verify(ca_public, certs[k], signatures[k])`. Print it.
+2. The name check: is `cert_name(certs[k])` equal to `typed`? Print it.
+3. Alice accepts the certificate only if both checks pass: `accepts = sig_ok and name_ok` (`and` is `&&` in C). Print it.
 
 ## Expected output
 
-Your two keys, the card and the signature, then three lines: `True` for Bob's card, and a result for each trick of Mallory.
+For each certificate: its name and the start of its key, then three lines `True` or `False`.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-Bob's key:     2fa8b9a6b0d5878b924cb42b1188f4e5f12cf7aa0d6faa0f2d715304702e3c40
-Mallory's key: 456918eb304833d3885ff5c8f8091b98ca67d882d81deeb5c2590cfb539d5bcb
-card:          b'name=bob.example;key=2fa8b9a6b0d5878b924cb42b1188f4e5f12cf7aa0d6faa0f2d715304702e3c40'
-signature:     5d034483ee304edd20c5d8652d973ff06104445dd771b3303fc46de25e17176e5acc643a5b7f657abe7e45d6f655791fce16aa808360631a4509d6b3c4043f0a
-Bob's card, CA signature:         True
-Mallory's key, CA signature:      False
-Mallory's key, Mallory signature: False
+certificate 1  name: bob.example  key: 2fa8b9a6...
+   signature of Trusty CA fits: True
+   name is the one she typed:   True
+   Alice accepts:               True
+certificate 2  name: bob.example  key: 456918eb...
+   signature of Trusty CA fits: False
+   name is the one she typed:   True
+   Alice accepts:               False
+certificate 3  name: bob.example  key: 456918eb...
+   signature of Trusty CA fits: False
+   name is the one she typed:   True
+   Alice accepts:               False
+certificate 4  name: attacker.example  key: 456918eb...
+   signature of Trusty CA fits: True
+   name is the one she typed:   False
+   Alice accepts:               False
 ```
 
-Ed25519 signatures have no randomness, so your signature is exactly this one. Changing the card changes the signed bytes, so the old signature fails. Mallory's own signature fails because Alice always checks with the key of Trusty CA, not with a key from the card.
+- Certificate 2: the attacker put their key into Bob's certificate and kept the signature. The signed bytes changed, so the signature no longer fits.
+- Certificate 3: the attacker signed the certificate themselves. Alice checks with the key of Trusty CA, never with a key from the certificate, so it fails.
+- Certificate 4 is the trap: a real certificate from Trusty CA, so the signature fits. But it is the certificate of `attacker.example`, not of `bob.example`. Only the name check stops it.
+
+Alice needs **both** checks: the signature says "Trusty CA wrote this certificate", the name says "this certificate is about the site I wanted".
 
 </details>
 
@@ -53,7 +64,7 @@ Ed25519 signatures have no randomness, so your signature is exactly this one. Ch
 
 ```
 pip install cryptography
-python3 name_card.py
+python3 alice_checks.py
 ```
 
-About 12 minutes. Python 3 and the library `cryptography` (version 41 or newer). No internet needed after the install.
+About 8 minutes. Python 3 and the library `cryptography` (version 41 or newer). No internet needed after the install.

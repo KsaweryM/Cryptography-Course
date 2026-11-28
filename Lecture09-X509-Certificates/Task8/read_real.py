@@ -1,6 +1,6 @@
-# Task 7: two real certificates
+# Task 8: two real certificates
 # coventry.pem and bbc.pem were saved from www.coventry.ac.uk and www.bbc.co.uk on 15 November 2026
-# (openssl s_client, see the README). cert_D.pem is Dave's certificate from Task 4, with a *. No internet needed.
+# (openssl s_client, see the README). cert_D.pem is Dave's certificate from Task 6, with a *. No internet needed.
 from cryptography import x509
 from cert_tools import load_cert, valid_from, valid_until, find_extension, key_name, oid_name
 

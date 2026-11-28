@@ -1,5 +1,5 @@
 % Shared preamble of the task figures of Lecture 9 (based on Lecture02-ChaCha20/task-figures/common.tex).
-% The colours and the mapping are those of ../main.tex: Alice indigo, Mallory pink, public keys violet,
+% The colours and the mapping are those of ../main.tex: Alice indigo, the attacker pink, public keys violet,
 % private keys amber, Bob teal, the CA and its signature brown.
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
@@ -15,7 +15,7 @@
 \definecolor{LightGray}{HTML}{F5F6FA}
 % ---------- actors and categories (S1 to S6) ----------
 \definecolor{sIndigo}{HTML}{5C6BC0}   % Alice
-\definecolor{sPink}{HTML}{EC407A}     % Mallory
+\definecolor{sPink}{HTML}{EC407A}     % the attacker
 \definecolor{sViolet}{HTML}{7E57C2}   % public keys
 \definecolor{sAmber}{HTML}{FFB300}    % private keys
 \definecolor{sTeal}{HTML}{26A69A}     % Bob
@@ -89,9 +89,9 @@
 \newcommand{\personnode}[4]{%
   \node[person=#3] (#1) at (#2) {\faUser};
   \node[font=\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
-\newcommand{\mallorynode}[2]{%
+\newcommand{\attackernode}[2]{%
   \node[person=sPink] (#1) at (#2) {\faUserSecret};
-  \node[font=\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Mallory};}
+  \node[font=\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 \newcommand{\canode}[3]{%
   \node[circle, fill=sBrown, text=white, minimum size=1.3cm, font=\LARGE, inner sep=0pt] (#1) at (#2) {\faLandmark};
   \node[font=\bfseries, text=sBrown, below=0.08cm of #1] (#1lbl) {#3};}

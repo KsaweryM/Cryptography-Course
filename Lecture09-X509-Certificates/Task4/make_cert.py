@@ -1,4 +1,4 @@
-# Task 3: Bob's certificate
+# Task 4: Bob's certificate
 # Trusty CA issues an X.509 certificate for bob.example: the name, Bob's public key, the dates,
 # and the signature of Trusty CA over all of it. Then Alice checks that signature.
 import datetime
@@ -13,7 +13,7 @@ UTC = datetime.timezone.utc
 ca_private = load_private_key("trusty_ca_private.pem")    # only Trusty CA has this
 ca_public = load_public_key("trusty_ca_public.pem")       # Alice already has this
 bob_public = load_public_key("bob_public.pem")
-mallory_public = load_public_key("mallory_public.pem")
+attacker_public = load_public_key("attacker_public.pem")
 
 # The names, ready. A name is a list of attributes: country (C), organisation (O), common name (CN).
 issuer = x509.Name([
@@ -39,11 +39,11 @@ cert = None
 
 # TODO 5: Alice checks the CA's signature: verify(key, signed bytes, signature) with
 #   the signed bytes cert.tbs_certificate_bytes and the signature cert.signature.
-#   Check once with ca_public and once with mallory_public:
-#   print("signature checked with Trusty CA's key:", ok_ca)
-#   print("signature checked with Mallory's key:  ", ok_mallory)
+#   Check once with ca_public and once with attacker_public:
+#   print("signature checked with Trusty CA's key:   ", ok_ca)
+#   print("signature checked with the attacker's key:", ok_attacker)
 ok_ca = None
-ok_mallory = None
+ok_attacker = None
 
 # Delete each line below when its TODO is done.
 if subject is None:

@@ -1,25 +1,30 @@
-% Task 2: a signed name card. CHECKED: Task2/solution/name_card.py (keys and signature, Ed25519)
+% Task 2: which certificate does Alice accept? CHECKED: checks/make_files.py (simple_certs) and Task2/solution/alice_checks.py
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth, card]
-  \canode{ca}{0,0}{Trusty CA}
-  \node[privval, font=\small, anchor=north] at (0,-1.35) {\faKey\ trusty\_ca\_private.pem};
-  % the card
-  \node[cardbox, minimum width=9.6cm, minimum height=3.0cm] (c) at (7.2,0) {};
-  \node[font=\bfseries, text=nInk, anchor=north west] at (2.55,1.35) {\faIdCard\ Bob's card};
-  \node[font=\ttfamily\small, text=nInk, anchor=west] at (2.6,0.55) {name=bob.example;key=};
-  \node[pubval, font=\ttfamily\scriptsize, anchor=west] at (2.6,0.0) {\faKey\ 2fa8b9a6b0d5878b924cb42b1188f4e5f12cf7aa0d6faa0f2d715304702e3c40};
-  \node[caval, font=\small, anchor=west] at (2.6,-0.85) {signature of Trusty CA: \textbf{?}\quad \badge{2}};
-  \node[font=\small, anchor=east] at (11.9,0.55) {\badge{1}};
-  \draw[data] (ca.east) -- node[above, font=\small] {signs} (c.west);
-  % Alice and Mallory
-  \personnode{al}{3.5,-3.4}{sIndigo}{Alice}
-  \node[pubval, font=\small, anchor=west] at (4.4,-3.4) {\faKey\ trusty\_ca\_public.pem};
-  \node[note, anchor=west] at (4.4,-4.05) {\badge{3}\ verify the card: True?};
-  \mallorynode{ma}{10.5,-3.4}
-  \node[note, anchor=north, align=center] at (10.5,-4.75) {\badge{4}\ her key in the card, CA signature\\ \badge{5}\ her key, her own signature};
-  \node[pubval, font=\ttfamily\scriptsize, anchor=north] at (10.5,-5.85) {\faKey\ 456918eb\ldots539d5bcb};
+  % Alice
+  \personnode{al}{0,0.4}{sIndigo}{Alice}
+  \node[draw=nLine, thick, fill=white, rounded corners=7pt, font=\small, text=nInk, inner sep=4pt] at (0,2.2) {\faLock\ https://bob.example};
+  \node[font=\small, text=gray] at (0,2.85) {she typed};
+  \node[pubval, font=\small, align=center] at (0,-1.35) {\faKey\ Trusty CA's\\public key};
+  % the four cards
+  \foreach \x/\n/\nm/\k/\kc/\sig/\sc in {
+      4.3/1/bob.example/2fa8b9a6\ldots/nInk/Trusty CA/sBrown,
+      8.4/2/bob.example/\textbf{456918eb}\ldots/sPinkText/{Trusty CA (copied from 1)}/sBrown,
+      12.5/3/bob.example/\textbf{456918eb}\ldots/sPinkText/\textbf{the attacker}/sPinkText,
+      16.6/4/\textbf{attacker.example}/\textbf{456918eb}\ldots/sPinkText/Trusty CA/sBrown} {
+    \node[font=\bfseries, text=nInk] at (\x,2.2) {certificate \n};
+    \node[cardbox, minimum width=3.9cm, minimum height=2.6cm] at (\x,0.55) {};
+    \node[font=\scriptsize, text=gray, anchor=west] at (\x-1.8,1.55) {name};
+    \node[font=\ttfamily\small, text=nInk, anchor=west] at (\x-1.8,1.15) {\nm};
+    \node[font=\scriptsize, text=gray, anchor=west] at (\x-1.8,0.7) {key};
+    \node[pubval, font=\ttfamily\small, anchor=west, inner sep=2pt] at (\x-1.8,0.3) {\textcolor{\kc}{\k}};
+    \node[caval, font=\scriptsize, anchor=west, inner sep=2pt, align=left] at (\x-1.8,-0.35) {\faStamp\ \textcolor{\sc}{\sig}};
+    \node[font=\small, text=nInk, align=left, anchor=north west] at (\x-1.8,-1.0) {signature fits? \textbf{\textcolor{AccentOrange}{?}}\\ name fits? \textbf{\textcolor{AccentOrange}{?}}\\ accepted? \textbf{\textcolor{AccentOrange}{?}}};
+  }
+  \draw[data] (2.2,0.55) -- (1.0,0.55);
+  \node[font=\small, text=gray, align=center] at (10.4,-2.85) {all four arrive over the network, where the attacker sits};
 \end{tikzpicture}
 \end{document}

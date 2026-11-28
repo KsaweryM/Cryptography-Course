@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rebuilds the figures of the Lecture 9 tasks.
 #   ./build.sh          all figures
-#   ./build.sh 2 3      only task2.tex and task3.tex
+#   ./build.sh 2 3      only task2.tex and task4.tex
 # taskN.tex -> build/taskN.pdf (pdflatex) -> ../TaskN/figure.svg (pdftocairo)
 # taskNb.tex, if there is one, becomes ../TaskN/figure2.svg.
 # A PNG preview of every figure goes to build/ (to look at it, not for git).

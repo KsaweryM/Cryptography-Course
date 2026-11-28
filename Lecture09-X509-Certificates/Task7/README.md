@@ -1,96 +1,58 @@
-# Task 7: two real certificates
+# Task 7: a self-signed certificate
 
 ## The situation
 
-`coventry.pem` and `bbc.pem` are the real certificates of www.coventry.ac.uk and www.bbc.co.uk, saved on 15 November 2026 with
+Bob runs a test server, `test.bob.example`, and has no CA. He makes a self-signed certificate: the issuer and the subject are the same name, and he signs it with his own private key. Its signature can be checked with the public key inside the same certificate. The attacker makes their own self-signed certificate with Bob's name. Alice wants to connect to Bob's test server: which certificate is Bob's? Bob has read out to Alice on the phone the SHA-256 fingerprint of his certificate (idea 1 on the slide "Idea 1: Alice phones Bob").
 
-```
-openssl s_client -connect www.coventry.ac.uk:443 -servername www.coventry.ac.uk < /dev/null > out.txt
-```
-
-(and the same for www.bbc.co.uk), keeping the first certificate. `cert_D.pem` is Dave's certificate from Task 4, with the name `*.dave.example`. No internet is needed for the task. The university's certificate is valid for 90 days and is renewed before it ends, so what the sites send today is probably newer.
-
-A browser does one check with every certificate: is the name in the address bar covered by the SAN? Here you write that check yourself, with the wildcard rule.
-
-![Three certificate cards. coventry.pem: subject CN=www.coventry.ac.uk, issuer WE1 (Google Trust Services), key EC P-256. bbc.pem: subject CN=www.bbc.com, O=BRITISH ..., C=GB, issuer GlobalSign GCC R46 OV TLS CA 2025, key RSA 2048. cert_D.pem: SAN *.dave.example, issuer Trusty CA. On each: days valid? SAN: ? names. Below, eight names with a question mark each: www.coventry.ac.uk, coventry.ac.uk, www.bbc.co.uk, news.bbc.co.uk, sport.bbc.co.uk, play.dave.example, dave.example, x.play.dave.example. Steps 3 and 4: matches(pattern, host) with the * rule, and covers(cert, host).](figure.svg)
+![Two certificate cards, both with issuer = subject = CN=test.bob.example. Bob's certificate: Bob's key, signed with Bob's private key, verify? (steps 1 to 3). The attacker's own: the attacker's key, signed with the attacker's private key, verify? (step 4). Under each: fingerprint = BOB_FP? Below: Bob phones Alice and reads out BOB_FP = 2C:C2:1F:E2:52:34:76:65:... (step 5).](figure.svg)
 
 ## Goal
 
-Read the two real certificates: who they belong to, who issued them, for how many days. Then write the name check of a browser, `covers(cert, host)`, with the wildcard rule, and decide which names each certificate covers.
-
-Predict first: does the university's certificate cover `coventry.ac.uk`, without `www.`?
+Make Bob's self-signed certificate and check its signature with its own key. Do the same for the attacker's certificate. What does a good signature on a self-signed certificate prove, and what does the fingerprint add?
 
 ## Ready for you
 
-- `coventry.pem`, `bbc.pem`, `cert_D.pem`.
-- `cert_tools.py`: `load_cert`, `valid_from(cert)` and `valid_until(cert)` (dates in UTC), `find_extension(cert, kind)`, `key_name(public_key)` (for example `EC P-256`), `oid_name(oid)`.
-- In `read_real.py`: the loop over the three files, which already prints the key and the signature algorithm, the list `hosts`, and a test line for `matches()`.
+- `cert_tools.py`: `load_private_key(path)`, `make_cert(subject, issuer, public_key, signing_key)`, which builds and signs a certificate as in Task 4 (serial number and dates are fixed), and `colon_hex(data)`, which prints bytes as hex with `:` between them.
+- `signing.py`: `verify(public_key, data, signature)` returns `True` or `False`.
+- In `self_signed.py`: `bob_private` and `attacker_private` (from `bob_private.pem` and `attacker_private.pem`), the name `name` (`CN=test.bob.example`), the fingerprint `BOB_FP` that Alice got on the phone, and the printing of the results.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `read_real.py`:
+Write your code in place of the `TODO` comments in `self_signed.py`:
 
-1. Print the subject and the issuer (`.rfc4514_string()`).
-2. Print how many days the certificate is valid: `(valid_until(cert) - valid_from(cert)).days`.
-3. Write `matches(pattern, host)` for one SAN name `pattern`:
-   - equal names match: `pattern == host`;
-   - a pattern that starts with `"*."` is a wildcard. The `*` stands for exactly one label (the part between two dots), the left-most one. Take `rest = pattern[1:]` (for `*.dave.example` that is `.dave.example`) and `dot = host.find(".")`, the index of the first dot in `host` (`-1` if there is none, like `strchr` in C). The host matches if `dot > 0` and `host[dot:] == rest`;
-   - anything else does not match.
-4. Write `covers(cert, host)`: `san = find_extension(cert, x509.SubjectAlternativeName)`, `names = san.get_values_for_type(x509.DNSName)`, then loop over `names` with an index and return `True` if `matches(names[k], host)` for one of them, otherwise `False`.
-5. In the loop over the files: print how many DNS names the SAN has, and the first three of them.
-6. After the loop: for every host in `hosts` print one line with the result of `covers()` for each of the three certificates.
+1. Make Bob's certificate: the subject and the issuer are both `name`, the public key is `bob_private.public_key()`, and `bob_private` signs it.
+2. Print the subject and the issuer (`.rfc4514_string()`) and whether they are equal (`==`).
+3. Write `check(cert)`: verify the signature of `cert` with the public key inside the same `cert`. The signed bytes are `cert.tbs_certificate_bytes`, the signature is `cert.signature`, the key is `cert.public_key()`.
+4. The attacker makes their own self-signed certificate: the same `name`, their public key, signed with their private key.
+5. Alice compares fingerprints: for each of the two certificates compute `colon_hex(cert.fingerprint(hashes.SHA256()))` and compare it with `BOB_FP` (`==`).
+
+Predict first: will the attacker's certificate pass `check()`?
 
 ## Expected output
 
-For each certificate: subject, issuer, days, key, signature algorithm, the SAN count; the test line; then a table of `True` and `False`.
+The subject and issuer (equal), then `check()` of both certificates, then the two fingerprint comparisons.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-== coventry.pem
-   subject:   CN=www.coventry.ac.uk
-   issuer:    CN=WE1,O=Google Trust Services,C=US
-   days:      90
-   key:       EC P-256
-   signature: ecdsa-with-SHA256
-   SAN names: 1 ['www.coventry.ac.uk']
-== bbc.pem
-   subject:   CN=www.bbc.com,O=BRITISH BROADCASTING CORPORATION,L=London,ST=London,C=GB
-   issuer:    CN=GlobalSign GCC R46 OV TLS CA 2025,O=GlobalSign nv-sa,C=BE
-   days:      155
-   key:       RSA 2048
-   signature: sha256WithRSAEncryption
-   SAN names: 22 ['www.bbc.com', 'account.bbc.com', 'session.bbc.com']
-== cert_D.pem
-   subject:   CN=*.dave.example,O=Dave Games Ltd,C=GB
-   issuer:    CN=Trusty CA,O=Trusty CA Ltd,C=GB
-   days:      90
-   key:       Ed25519
-   signature: Ed25519
-   SAN names: 1 ['*.dave.example']
-test: *.carol.example fits www.carol.example: True (should be True)
-www.coventry.ac.uk    coventry.pem: True   bbc.pem: False  cert_D.pem: False
-coventry.ac.uk        coventry.pem: False  bbc.pem: False  cert_D.pem: False
-www.bbc.co.uk         coventry.pem: False  bbc.pem: True   cert_D.pem: False
-news.bbc.co.uk        coventry.pem: False  bbc.pem: True   cert_D.pem: False
-sport.bbc.co.uk       coventry.pem: False  bbc.pem: False  cert_D.pem: False
-play.dave.example     coventry.pem: False  bbc.pem: False  cert_D.pem: True 
-dave.example          coventry.pem: False  bbc.pem: False  cert_D.pem: False
-x.play.dave.example   coventry.pem: False  bbc.pem: False  cert_D.pem: False
+subject: CN=test.bob.example
+issuer:  CN=test.bob.example
+issuer == subject: True
+Bob's certificate, signature OK:      True
+Attacker's certificate, signature OK: True
+Bob's certificate, fingerprint = BOB_FP:      True
+Attacker's certificate, fingerprint = BOB_FP: False
 ```
 
-- The university's certificate has one name only, `www.coventry.ac.uk`: it does **not** cover `coventry.ac.uk`.
-- The BBC certificate says `CN=www.bbc.com`, but covers `www.bbc.co.uk` and `news.bbc.co.uk` because they are in its SAN. `sport.bbc.co.uk` is not, so that site needs another certificate.
-- `*.dave.example` covers `play.dave.example`, but not `dave.example` (nothing for the `*`) and not `x.play.dave.example` (two labels for one `*`).
-- The SAN decides, not the CN, and a name that looks similar is not enough.
+The attacker's certificate passes the signature check: it has the same name, and its signature is correct for the key inside it. A good signature on a self-signed certificate only proves that whoever made it has the matching private key. It says nothing about who owns the name. Trust must come from outside: here the fingerprint that Alice got on the phone, which the attacker does not control, tells the two certificates apart. A CA (Lecture 10) does the same for millions of certificates.
 
 </details>
 
 ## Run
 
 ```
-python3 read_real.py
+python3 self_signed.py
 ```
 
-About 15 minutes. Python 3 and the library `cryptography` (version 41 or newer). No internet needed.
+About 10 minutes. Python 3 and the library `cryptography` (version 41 or newer).

@@ -49,7 +49,7 @@ def name(cn, o=None, c=None):
 
 CA = key("Trusty CA")
 BOB = key("Bob")
-MALLORY = key("Mallory")
+ATTACKER = key("Mallory")   # the seed keeps its old text, so the key bytes stay the same
 ALICE = key("Alice")
 CAROL = key("Carol")
 DAVE = key("Dave")
@@ -60,7 +60,7 @@ BOB_NAME = name("bob.example", "Bob Ltd", "GB")
 
 
 def bob_cert():
-    # exactly what Task 3 builds
+    # exactly what Task 4 builds
     b = x509.CertificateBuilder()
     b = b.subject_name(BOB_NAME)
     b = b.issuer_name(CA_NAME)
@@ -69,6 +69,23 @@ def bob_cert():
     b = b.not_valid_after(datetime.datetime(2027, 1, 30, tzinfo=UTC))
     b = b.public_key(BOB.public_key())
     return b.sign(CA, None)
+
+
+def simple_cert(name_text, k):
+    return ("name=" + name_text + ";key=" + k.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()).encode()
+
+
+def simple_certs():
+    # Task 2: (simple certificate, signature) as the attacker might send them to Alice, who typed bob.example
+    bob = simple_cert("bob.example", BOB)
+    bob_sig = CA.sign(bob)
+    swapped = simple_cert("bob.example", ATTACKER)
+    own = simple_cert("attacker.example", ATTACKER)
+    return [(bob, bob_sig),                    # 1: Bob's certificate, signed by Trusty CA
+            (swapped, bob_sig),                # 2: the attacker's key in it, the CA's signature kept
+            (swapped, ATTACKER.sign(swapped)),  # 3: the attacker's key, the attacker's own signature
+            (own, CA.sign(own))]               # 4: the attacker's own real certificate from Trusty CA
 
 
 def ku(**on):
@@ -105,26 +122,32 @@ def copy(src, task):
 
 
 def main():
-    # Task 2: a signed name card
+    # Task 2: Alice checks four simple certificates (the CA's public key, the certificates and their signatures)
     t = os.path.join(L6, "Task2")
-    write_private(CA, os.path.join(t, "trusty_ca_private.pem"))
+    for fn in os.listdir(t):
+        if fn.endswith(".pem") and fn != "trusty_ca_public.pem":
+            os.remove(os.path.join(t, fn))
     write_public(CA, os.path.join(t, "trusty_ca_public.pem"))
-    write_public(BOB, os.path.join(t, "bob_public.pem"))
-    write_private(MALLORY, os.path.join(t, "mallory_private.pem"))
-    write_public(MALLORY, os.path.join(t, "mallory_public.pem"))
+    lines = ""
+    certs = simple_certs()
+    for i in range(len(certs)):
+        lines = lines + certs[i][0].decode() + " " + certs[i][1].hex() + "\n"
+    with open(os.path.join(t, "certificates.txt"), "w") as f:
+        f.write(lines)
     copy("signing.py", "Task2")
+    copy("simple_certs.py", "Task2")
 
-    # Task 3: Bob's certificate
-    t = os.path.join(L6, "Task3")
+    # Task 4: Bob's certificate
+    t = os.path.join(L6, "Task4")
     write_private(CA, os.path.join(t, "trusty_ca_private.pem"))
     write_public(CA, os.path.join(t, "trusty_ca_public.pem"))
     write_public(BOB, os.path.join(t, "bob_public.pem"))
-    write_public(MALLORY, os.path.join(t, "mallory_public.pem"))
-    copy("cert_tools.py", "Task3")
-    copy("signing.py", "Task3")
+    write_public(ATTACKER, os.path.join(t, "attacker_public.pem"))
+    copy("cert_tools.py", "Task4")
+    copy("signing.py", "Task4")
 
-    # Task 4: four certificates
-    t = os.path.join(L6, "Task4")
+    # Task 6: four certificates
+    t = os.path.join(L6, "Task6")
     certs = {
         "cert_A.pem": task4_cert(name("www.alice-shop.example", "Alice Shop Ltd", "GB"), SHOP, 0x1A2B3C4D5E6F7081,
                                  ["alice-shop.example", "www.alice-shop.example"], False,
@@ -142,26 +165,23 @@ def main():
     }
     for fn in certs:
         write_cert(certs[fn], os.path.join(t, fn))
-    copy("cert_tools.py", "Task4")
-
-    # Task 5: Bob's certificate, ready
-    t = os.path.join(L6, "Task5")
-    write_cert(bob_cert(), os.path.join(t, "bob.pem"))
-    copy("cert_tools.py", "Task5")
-
-    # Task 6: a self-signed certificate
-    t = os.path.join(L6, "Task6")
-    write_private(ALICE, os.path.join(t, "alice_private.pem"))
-    write_private(MALLORY, os.path.join(t, "mallory_private.pem"))
     copy("cert_tools.py", "Task6")
-    copy("signing.py", "Task6")
 
-    # Task 7: two real certificates, saved on 15 November 2026
+    # Task 7: a self-signed certificate of Bob's test server
     t = os.path.join(L6, "Task7")
+    if os.path.exists(os.path.join(t, "alice_private.pem")):
+        os.remove(os.path.join(t, "alice_private.pem"))
+    write_private(BOB, os.path.join(t, "bob_private.pem"))
+    write_private(ATTACKER, os.path.join(t, "attacker_private.pem"))
+    copy("cert_tools.py", "Task7")
+    copy("signing.py", "Task7")
+
+    # Task 8: two real certificates, saved on 15 November 2026
+    t = os.path.join(L6, "Task8")
     shutil.copy(os.path.join(HERE, "cov_leaf.pem"), os.path.join(t, "coventry.pem"))
     shutil.copy(os.path.join(HERE, "bbc_leaf.pem"), os.path.join(t, "bbc.pem"))
-    shutil.copy(os.path.join(L6, "Task4", "cert_D.pem"), os.path.join(t, "cert_D.pem"))
-    copy("cert_tools.py", "Task7")
+    shutil.copy(os.path.join(L6, "Task6", "cert_D.pem"), os.path.join(t, "cert_D.pem"))
+    copy("cert_tools.py", "Task8")
 
     # for the slides
     write_cert(bob_cert(), os.path.join(HERE, "bob.pem"))

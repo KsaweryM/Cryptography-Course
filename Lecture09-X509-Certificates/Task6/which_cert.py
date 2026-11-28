@@ -1,4 +1,4 @@
-# Task 4: which certificate fits?
+# Task 6: which certificate fits?
 # Four certificates from Trusty CA. Read their extensions and decide what each one may be used for.
 from cryptography import x509
 from cert_tools import load_cert, find_extension, ext_name, oid_name
