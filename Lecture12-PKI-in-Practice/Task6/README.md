@@ -6,7 +6,7 @@ Bob owns the domain `bob.example`. Every publicly trusted certificate is written
 
 `ct_log.pem` is a piece of a log: nine certificates from October and November 2026.
 
-![A list of nine CT log entries, oldest first, each with a question mark: 2026-10-02 Green CA bakery.example, www.bakery.example; 2026-10-05 Trusty CA bob.example, www.bob.example; 2026-10-09 Green CA carol.example; 2026-10-14 Trusty CA api.bob.example; 2026-10-21 Green CA bob.example.mallory.example; 2026-10-25 Trusty CA dave.example, mail.dave.example; 2026-11-02 Shady CA bob.example, www.bob.example; 2026-11-06 Trusty CA login.bob.example; 2026-11-09 Shady CA mallory.example. Bob owns bob.example. His my_orders.txt has the SHA-256 fingerprints 5f1d8b540c1665af... and b2acc6775a289bc0...; his caa.txt is the DNS record CAA 0 issue "trusty-ca.example". Which entries are for Bob's domain? Which of those did he not order? Which CA broke his CAA record?](figure.svg)
+![A list of nine CT log entries, oldest first, each with a question mark: 2026-10-02 Green CA bakery.example, www.bakery.example; 2026-10-05 Trusty CA bob.example, www.bob.example; 2026-10-09 Green CA carol.example; 2026-10-14 Trusty CA api.bob.example; 2026-10-21 Green CA bob.example.attacker.example; 2026-10-25 Trusty CA dave.example, mail.dave.example; 2026-11-02 Shady CA bob.example, www.bob.example; 2026-11-06 Trusty CA login.bob.example; 2026-11-09 Shady CA attacker.example. Bob owns bob.example. His my_orders.txt has the SHA-256 fingerprints 6cc6b905667576a3... and 27e96cb21fe59bc3...; his caa.txt is the DNS record CAA 0 issue "trusty-ca.example". Which entries are for Bob's domain? Which of those did he not order? Which CA broke his CAA record?](figure.svg)
 
 Bob's CAA record has been in his DNS since September 2026, before all the certificates in this piece of the log. A CA checks CAA only at the moment it issues, so this matters: a certificate issued before the record existed broke nothing.
 
@@ -23,7 +23,7 @@ Find the certificates for Bob's domain that he did not order, and say for each o
 
 Write your code in place of the `TODO` comments in `ct_watch.py`, inside the loop over the log:
 
-1. Is the certificate for Bob's domain? Yes if one of its names is `DOMAIN` or ends with `"." + DOMAIN` (`name.endswith(...)`). Careful: `bob.example.mallory.example` is Mallory's domain, not Bob's. If not, `continue`.
+1. Is the certificate for Bob's domain? Yes if one of its names is `DOMAIN` or ends with `"." + DOMAIN` (`name.endswith(...)`). Careful: `bob.example.attacker.example` is the attacker's domain, not Bob's. If not, `continue`.
 2. `fp = cert.fingerprint(hashes.SHA256()).hex()`. If `fp in orders`, print `mine:` with the names and the date, then `continue`.
 3. Otherwise print `UNKNOWN:` with the names, the CA and the date. If `CAA_ID[issuer_cn(cert)] in ALLOWED`, the CA was allowed: ask it who ordered the certificate. If not, the CA broke CAA: report it.
 

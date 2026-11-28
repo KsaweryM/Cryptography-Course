@@ -1,7 +1,7 @@
 # Task 7: did the log only grow?
 #   sth-old.txt   the Signed Tree Head that Bob's monitor saved on 10 November (4 entries)
 #   log.txt, sth-a.txt, proof-a.txt     what the log shows today to Bob: 8 entries, the root, the consistency proof
-#   log-b.txt, sth-b.txt, proof-b.txt   what it would show after Mallory made it drop entry 2
+#   log-b.txt, sth-b.txt, proof-b.txt   what it would show after the attacker made it drop entry 2
 # merkle_ready.py is ready: node_hash, tree_root, load_log, load_sth, load_hash, short.
 # Under each TODO there is a line print("not done yet: TODO n"): replace it with your code.
 from merkle_ready import node_hash, tree_root, load_log, load_sth, load_hash, short

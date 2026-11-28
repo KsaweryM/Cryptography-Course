@@ -14,7 +14,7 @@ for i in range(len(log)):
     names = dns_names(cert)
 
     # TODO 1: is it for Bob's domain? Yes if one of the names is DOMAIN or ends with "." + DOMAIN.
-    #         (Careful: "bob.example.mallory.example" is NOT Bob's.) If not, continue.
+    #         (Careful: "bob.example.attacker.example" is NOT Bob's.) If not, continue.
 
     # TODO 2: fp = cert.fingerprint(hashes.SHA256()).hex()
     #         If fp is in orders: print "mine:", the names and issued_on(cert), and continue.

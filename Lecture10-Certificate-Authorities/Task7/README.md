@@ -2,9 +2,9 @@
 
 ## The situation
 
-Bob's monitor watches a small Certificate Transparency log. On 10 November it saved the Signed Tree Head (`sth-old.txt`): 4 entries and their root. Entry 2 is a certificate for `bob.example` that Mallory got from "Other CA"; Bob never asked for it. Today the log has 8 entries. Log A is what an honest log shows: the 4 old entries and 4 new ones. Log B is what the log would show if Mallory made it drop entry 2. Both send a new root and a consistency proof: one hash that should turn the old root into the new one. Who is honest?
+Bob's monitor watches a small Certificate Transparency log. On 10 November it saved the Signed Tree Head (`sth-old.txt`): 4 entries and their root. Entry 2 is a certificate for `bob.example` that an attacker got from "Other CA"; Bob never asked for it. Today the log has 8 entries. Log A is what an honest log shows: the 4 old entries and 4 new ones. Log B is what the log would show if the attacker made it drop entry 2. Both send a new root and a consistency proof: one hash that should turn the old root into the new one. Who is honest?
 
-![Left: the tree that Bob's monitor saved on 10 November, 4 entries, root 0e166364; entry 2 is Mallory's certificate for bob.example. Right: log A today, 8 entries, root acbf332a; log B today, 8 entries without entry 2, root a16e803c. Question for both: old root + proof hash = new root?](figure.svg)
+![Left: the tree that Bob's monitor saved on 10 November, 4 entries, root 0e166364; entry 2 is the attacker's certificate for bob.example. Right: log A today, 8 entries, root acbf332a; log B today, 8 entries without entry 2, root a16e803c. Question for both: old root + proof hash = new root?](figure.svg)
 
 ## Goal
 

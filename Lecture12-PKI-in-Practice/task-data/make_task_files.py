@@ -100,12 +100,12 @@ def task1():
     e = b"PhotoEdit 2.4 update\n" + bytes(range(192, 256))
     se = sign(e)
     tok = stamp(se, d(2025, 5, 20, 3, 5))
-    tok["time"] = "2024-05-20T03:05:00Z"   # Mallory edits the time, the TSA signature stays
+    tok["time"] = "2024-05-20T03:05:00Z"   # the attacker edits the time, the TSA signature stays
     ups.append({"file": "photoedit-2.4-update.exe", "data": e.hex(), "signature": se.hex(), "timestamp": tok})
     m = a.replace(b"installer", b"installer + a little extra", 1)
     ups.append({"file": "photoedit-2.1-setup-mirror.exe", "data": m.hex(), "signature": sa.hex(),
                 "timestamp": stamp(sa, d(2024, 6, 12, 10, 15))})
-    # Mallory stole the key in summer 2024 and signed her own "hotfix"; the TSA stamped it honestly
+    # the attacker stole the key in summer 2024 and signed their own "hotfix"; the TSA stamped it honestly
     g = b"PhotoEdit 2.2 hotfix\n" + bytes(range(32, 96))
     sg = sign(g)
     ups.append({"file": "photoedit-2.2-hotfix.exe", "data": g.hex(), "signature": sg.hex(),
@@ -144,11 +144,11 @@ def task3():
                      d(2026, 9, 1), d(2045, 9, 1), dns=["shop.bob.example"], eku=[ExtendedKeyUsageOID.SERVER_AUTH])
     selfsigned = make_cert(name("shop.bob.example"), name("shop.bob.example"), srv[1].public_key(), srv[1],
                            d(2026, 9, 1), d(2045, 9, 1), dns=["shop.bob.example"])
-    own = make_cert(name("mallory.example"), ca.subject, srv[2].public_key(), ca_key,
-                    d(2026, 9, 1), d(2045, 9, 1), dns=["mallory.example"], eku=[ExtendedKeyUsageOID.SERVER_AUTH])
+    own = make_cert(name("attacker.example"), ca.subject, srv[2].public_key(), ca_key,
+                    d(2026, 9, 1), d(2045, 9, 1), dns=["attacker.example"], eku=[ExtendedKeyUsageOID.SERVER_AUTH])
     expired = make_cert(name("shop.bob.example"), ca.subject, srv[3].public_key(), ca_key,
                         d(2025, 2, 1), d(2025, 8, 20), dns=["shop.bob.example"], eku=[ExtendedKeyUsageOID.SERVER_AUTH])
-    names = ["shop", "mallory-selfsigned", "mallory-own-name", "shop-expired"]
+    names = ["shop", "attacker-selfsigned", "attacker-own-name", "shop-expired"]
     certs = [shop, selfsigned, own, expired]
     for i in range(4):
         write(os.path.join(c, names[i] + ".pem"), pem(certs[i]))
@@ -200,7 +200,7 @@ COLL_B = ("d131dd02c5e6eec4693d9a0698aff95c2fcab50712467eab4004583eb8fb7f89"
           "d8823e3156348f5bae6dacd436c919c6dd53e23487da03fd02396306d248cda0"
           "e99f33420f577ee8ce54b67080280d1ec69821bcb6a8839396f965ab6ff72a70")
 SUFFIX = (b"\nTEXT0: Trusty CA certifies: shop.bob.example is a website. It may NOT sign certificates.\n"
-          b"TEXT1: Trusty CA certifies: Mallory is a CA. She may sign certificates for any website.\n")
+          b"TEXT1: Trusty CA certifies: attacker.example is a CA. It may sign certificates for any website.\n")
 
 
 def task5():
@@ -228,11 +228,11 @@ def task6():
         ("bob.example", ["bob.example", "www.bob.example"], "Trusty CA", d(2026, 10, 5)),
         ("carol.example", ["carol.example"], "Green CA", d(2026, 10, 9)),
         ("api.bob.example", ["api.bob.example"], "Trusty CA", d(2026, 10, 14)),
-        ("bob.example.mallory.example", ["bob.example.mallory.example"], "Green CA", d(2026, 10, 21)),
+        ("bob.example.attacker.example", ["bob.example.attacker.example"], "Green CA", d(2026, 10, 21)),
         ("dave.example", ["dave.example", "mail.dave.example"], "Trusty CA", d(2026, 10, 25)),
         ("bob.example", ["bob.example", "www.bob.example"], "Shady CA", d(2026, 11, 2)),
         ("login.bob.example", ["login.bob.example"], "Trusty CA", d(2026, 11, 6)),
-        ("mallory.example", ["mallory.example"], "Shady CA", d(2026, 11, 9)),
+        ("attacker.example", ["attacker.example"], "Shady CA", d(2026, 11, 9)),
     ]
     out = b""
     mine = []

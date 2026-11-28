@@ -2,9 +2,9 @@
 
 ## The situation
 
-Alice's program wants to talk to `bob.example`. Six servers on this computer (127.0.0.1) all claim to be `bob.example`, and each one sends a different certificate: a good one, an expired one, one for another name, one from Mallory's own CA, a self-signed one, and the good one without its intermediate. Alice trusts only one root, the **Trusty Root CA**. Python's `ssl` module (which uses OpenSSL) will do the whole validation for you: treat it as a black box and see what it says about each server.
+Alice's program wants to talk to `bob.example`. Six servers on this computer (127.0.0.1) all claim to be `bob.example`, and each one sends a different certificate: a good one, an expired one, one for another name, one from the attacker's own CA, a self-signed one, and the good one without its intermediate. Alice trusts only one root, the **Trusty Root CA**. Python's `ssl` module (which uses OpenSSL) will do the whole validation for you: treat it as a black box and see what it says about each server.
 
-![Alice's program connect.py asks for bob.example, with a trust store that holds only Trusty Root CA. Six servers on 127.0.0.1: good sends bob.example and Trusty Issuing CA 1; expired sends bob.example with notAfter 1 Oct 2026 and the intermediate; wrong_name sends carol.example and the intermediate; unknown_ca sends bob.example issued by Mallory Root CA; self_signed sends bob.example issued by itself; no_intermediate sends bob.example without the intermediate. For each server: OK, or why not?](figure.svg)
+![Alice's program connect.py asks for bob.example, with a trust store that holds only Trusty Root CA. Six servers on 127.0.0.1: good sends bob.example and Trusty Issuing CA 1; expired sends bob.example with notAfter 1 Oct 2026 and the intermediate; wrong_name sends carol.example and the intermediate; unknown_ca sends bob.example issued by Attacker Root CA; self_signed sends bob.example issued by itself; no_intermediate sends bob.example without the intermediate. For each server: OK, or why not?](figure.svg)
 
 ## Goal
 

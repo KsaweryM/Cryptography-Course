@@ -10,13 +10,13 @@ root = make_cert("Trusty Root CA", root_key, None, None, ca=True, path_len=None,
 inter_key = new_key()
 inter = make_cert("Trusty Issuing CA 1", inter_key, root, root_key, ca=True, path_len=0, days=5 * 365)
 
-# Ready: Mallory gets an honest certificate for her own website mallory.example
-mallory_key = new_key()
-mallory = make_cert("mallory.example", mallory_key, inter, inter_key, ca=False, days=90,
-                    dns_names=["mallory.example"])
-print("1. mallory.example:          ", tls_check(mallory_key, [mallory, inter], root, "mallory.example"))
+# Ready: the attacker gets an honest certificate for their own website attacker.example
+attacker_key = new_key()
+attacker = make_cert("attacker.example", attacker_key, inter, inter_key, ca=False, days=90,
+                     dns_names=["attacker.example"])
+print("1. attacker.example:         ", tls_check(attacker_key, [attacker, inter], root, "attacker.example"))
 
-# TODO 1: Mallory signs a certificate for bank.example with HER leaf key (issuer = her certificate)
+# TODO 1: the attacker signs a certificate for bank.example with THEIR leaf key (issuer = the attacker's certificate)
 print("not done yet: TODO 1")
 
 

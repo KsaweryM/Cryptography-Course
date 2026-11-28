@@ -14,7 +14,7 @@ CERTS = os.path.join(HERE, "certs")
 
 SERVER_ROOT = os.path.join(CERTS, "server_root.pem")       # the root the client trusts for the server
 ALICE = (os.path.join(CERTS, "alice.pem"), os.path.join(CERTS, "alice.key"))
-MALLORY = (os.path.join(CERTS, "mallory.pem"), os.path.join(CERTS, "mallory.key"))
+ATTACKER = (os.path.join(CERTS, "attacker.pem"), os.path.join(CERTS, "attacker.key"))
 
 
 def _serve(listener, context):

@@ -21,15 +21,15 @@
   \draw[data] (-1.1,0.8) -- (5.4,0.8);
   \draw[nLight, thick, dashed] (6.6,0.8) -- (11.2,0.8);
   \node[person=sPink, minimum size=0.9cm, font=\normalsize] (m) at (6.0,0.8) {\faUserSecret};
-  \node[font=\scriptsize\bfseries, text=sPinkText, anchor=west] at (6.5,1.08) {Mallory drops it};
-  % case 4: Mallory answers with a recorded old answer
+  \node[font=\scriptsize\bfseries, text=sPinkText, anchor=west] at (6.5,1.08) {the attacker drops it};
+  % case 4: the attacker answers with a recorded old answer
   \draw[data] (-1.1,-0.1) -- (5.4,-0.1);
   \draw[nLight, thick, dashed] (6.6,-0.1) -- (11.2,-0.1);
   \node[person=sPink, minimum size=0.9cm, font=\normalsize] (m2) at (6.0,-0.1) {\faUserSecret};
-  \draw[data] (5.6,-0.45) -- node[below, font=\scriptsize] {an answer she recorded on 5 Nov} (1.0,-0.45);
+  \draw[data] (5.6,-0.45) -- node[below, font=\scriptsize] {an answer recorded on 5 Nov} (1.0,-0.45);
   \node[revdoc, font=\scriptsize, anchor=west] (old) at (6.6,-0.75) {\textbf{good}, signed by the CA\\
     This Update 5 Nov 2026\\ Next Update 12 Nov 2026};
-  \node[font=\scriptsize\bfseries, text=sPinkText, anchor=west] at (6.5,0.18) {Mallory replays an old answer};
+  \node[font=\scriptsize\bfseries, text=sPinkText, anchor=west] at (6.5,0.18) {the attacker replays an old answer};
   \node[todo, anchor=north] at (5.0,-3.2) {\textbf{3} is the answer still fresh? \quad \textbf{4} good, revoked or unknown?\\
     \textbf{5} decide: \texttt{decide(status, "soft-fail")} and \texttt{decide(status, "hard-fail")}\\
     accept or reject, for each of the four cases?};

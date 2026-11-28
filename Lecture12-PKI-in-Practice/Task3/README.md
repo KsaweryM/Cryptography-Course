@@ -2,9 +2,9 @@
 
 ## The situation
 
-Alice's program talks to Bob's shop, `shop.bob.example`, over TLS. In testing the certificate check failed once, so somebody wrote `verify=False` and forgot it. Now Mallory is in the network. Four servers on your own computer (127.0.0.1) all answer "Welcome to Bob's shop": only one of them is the real shop.
+Alice's program talks to Bob's shop, `shop.bob.example`, over TLS. In testing the certificate check failed once, so somebody wrote `verify=False` and forgot it. Now an attacker is in the network. Four servers on your own computer (127.0.0.1) all answer "Welcome to Bob's shop": only one of them is the real shop.
 
-![A laptop running client.py, which wants shop.bob.example and trusts Trusty CA. Four arrows with question marks go to four servers. Port 8443, the real shop: subject shop.bob.example, issuer Trusty CA, valid until 2045-09-01. Port 8444, Mallory: subject shop.bob.example, issuer itself (self-signed). Port 8445, Mallory: subject mallory.example, issuer Trusty CA. Port 8446, an old copy: subject shop.bob.example, issuer Trusty CA, valid until 2025-08-20. All four answer "Welcome to Bob's shop. Please log in." Which ones does a client with verify=False talk to? Which ones does a correct client refuse, and why?](figure.svg)
+![A laptop running client.py, which wants shop.bob.example and trusts Trusty CA. Four arrows with question marks go to four servers. Port 8443, the real shop: subject shop.bob.example, issuer Trusty CA, valid until 2045-09-01. Port 8444, the attacker: subject shop.bob.example, issuer itself (self-signed). Port 8445, the attacker: subject attacker.example, issuer Trusty CA. Port 8446, an old copy: subject shop.bob.example, issuer Trusty CA, valid until 2025-08-20. All four answer "Welcome to Bob's shop. Please log in." Which ones does a client with verify=False talk to? Which ones does a correct client refuse, and why?](figure.svg)
 
 The certificates of the task were made on 2026-11-26. The three that should work are valid until 2045-09-01, so the task keeps working for years; a real public certificate lives at most 200 days (2026), and fewer later. The expired copy really expired on 2025-08-20.
 
@@ -39,8 +39,8 @@ The broken client talks to all four servers. The correct one talks only to the r
 ```
 The broken client (verify=False):
   8443 [the real shop] Welcome to Bob's shop. Please log in.
-  8444 [Mallory, self-signed] Welcome to Bob's shop. Please log in.
-  8445 [Mallory, her own name] Welcome to Bob's shop. Please log in.
+  8444 [attacker, self-signed] Welcome to Bob's shop. Please log in.
+  8445 [attacker, own name] Welcome to Bob's shop. Please log in.
   8446 [an expired copy] Welcome to Bob's shop. Please log in.
 The correct client:
   8443 [the real shop] Welcome to Bob's shop. Please log in.
@@ -49,7 +49,7 @@ The correct client:
   8446 refused: certificate has expired
 ```
 
-The words in brackets are only there for this task: a real Mallory says exactly what the real shop says. With an older OpenSSL the second message reads `self signed certificate`. Port 8445 is the sneaky one: the certificate is real and signed by Trusty CA, but for another name, so only the name check catches it.
+The words in brackets are only there for this task: a real attacker says exactly what the real shop says. With an older OpenSSL the second message reads `self signed certificate`. Port 8445 is the sneaky one: the certificate is real and signed by Trusty CA, but for another name, so only the name check catches it.
 
 </details>
 

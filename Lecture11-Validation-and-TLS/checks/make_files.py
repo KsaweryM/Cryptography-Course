@@ -6,7 +6,7 @@ Writes into ../TaskN/ and the same files into ../TaskN/solution/. Running it aga
 then the pins in Task8, the values in Task6/handshake_ready.py and the outputs copied into the READMEs
 and the slides change, so run every solution again and update them.
 
-All keys are ECDSA P-256. "Trusty Root CA" and its issuing CA play a private test CA; Mallory has her own.
+All keys are ECDSA P-256. "Trusty Root CA" and its issuing CA play a private test CA; the attacker has their own.
 Dates: the valid certificates start on 1 January 2025 or 1 November 2026 and end in 2028 or later,
 so the tasks work during the whole course; the "expired" ones ended in 2026.
 """
@@ -99,9 +99,10 @@ int_key = new_key()
 int_name = name("Trusty Issuing CA 1", "Trusty CA")
 inter = cert(int_name, int_key, root_name, root_key, 0x0A01, d(2025, 1, 1), d(2031, 1, 1), ca=True, path_len=0)
 
-mal_key = new_key()
-mal_root_name = name("Mallory Root CA", "Mallory")
-mal_root = cert(mal_root_name, mal_key, mal_root_name, mal_key, 0x66, d(2025, 1, 1), d(2036, 1, 1), ca=True)
+attacker_key = new_key()
+attacker_root_name = name("Attacker Root CA", "Attacker")
+attacker_root = cert(attacker_root_name, attacker_key, attacker_root_name, attacker_key, 0x66, d(2025, 1, 1),
+                     d(2036, 1, 1), ca=True)
 
 # ---------------------------------------------------------------- Task 1: six servers
 bob_key = new_key()
@@ -112,8 +113,8 @@ expired = cert(name("bob.example"), bob_key, int_name, int_key, 0x1000, d(2025, 
 carol_key = new_key()
 wrong_name = cert(name("carol.example"), carol_key, int_name, int_key, 0x1002, d(2026, 11, 1), d(2028, 11, 1),
                   dns=["carol.example"], eku=SERVER)
-mal_leaf_key = new_key()
-unknown_ca = cert(name("bob.example"), mal_leaf_key, mal_root_name, mal_key, 0x6601, d(2026, 11, 1),
+attacker_leaf_key = new_key()
+unknown_ca = cert(name("bob.example"), attacker_leaf_key, attacker_root_name, attacker_key, 0x6601, d(2026, 11, 1),
                   d(2028, 11, 1), dns=["bob.example"], eku=SERVER)
 self_key = new_key()
 self_signed = cert(name("bob.example"), self_key, name("bob.example"), self_key, 0x5E1F, d(2026, 11, 1),
@@ -127,7 +128,7 @@ write("Task1", "certs/expired.key", key_pem(bob_key))
 write("Task1", "certs/wrong_name.pem", pem(wrong_name) + pem(inter))
 write("Task1", "certs/wrong_name.key", key_pem(carol_key))
 write("Task1", "certs/unknown_ca.pem", pem(unknown_ca))
-write("Task1", "certs/unknown_ca.key", key_pem(mal_leaf_key))
+write("Task1", "certs/unknown_ca.key", key_pem(attacker_leaf_key))
 write("Task1", "certs/self_signed.pem", pem(self_signed))
 write("Task1", "certs/self_signed.key", key_pem(self_key))
 write("Task1", "certs/no_intermediate.pem", pem(good))
@@ -148,20 +149,20 @@ write("Task3", "chains/case2.pem", pem(leaf2) + pem(inter0))
 leaf3 = cert(name("*.bob.example"), bob_key, int_name, int_key, 0x1003, d(2026, 11, 1), d(2028, 11, 1),
              dns=["*.bob.example"], eku=SERVER)
 write("Task3", "chains/case3.pem", pem(leaf3) + pem(inter))
-# case 4: Mallory's own leaf (CA:FALSE) signs a certificate for bob.example
+# case 4: the attacker's own leaf (CA:FALSE) signs a certificate for bob.example
 mleaf_key = new_key()
-mleaf_name = name("mallory.example")
+mleaf_name = name("attacker.example")
 mleaf = cert(mleaf_name, mleaf_key, int_name, int_key, 0x1004, d(2026, 11, 1), d(2028, 11, 1),
-             dns=["mallory.example"], eku=SERVER)
+             dns=["attacker.example"], eku=SERVER)
 fake_bob_key = new_key()
 fake_bob = cert(name("bob.example"), fake_bob_key, mleaf_name, mleaf_key, 0x7777, d(2026, 11, 1), d(2028, 11, 1),
                 dns=["bob.example"], eku=SERVER)
 write("Task3", "chains/case4.pem", pem(fake_bob) + pem(mleaf) + pem(inter))
-# case 5: Mallory makes her own "Trusty Issuing CA 1": the same name, her key
-fake_int = cert(int_name, mal_key, root_name, mal_key, 0x0A01, d(2025, 1, 1), d(2031, 1, 1), ca=True, path_len=0,
-                issuer_pub=root_key.public_key())
-leaf5 = cert(name("bob.example"), fake_bob_key, int_name, mal_key, 0x1005, d(2026, 11, 1), d(2028, 11, 1),
-             dns=["bob.example"], eku=SERVER, issuer_pub=mal_key.public_key())
+# case 5: the attacker makes their own "Trusty Issuing CA 1": the same name, the attacker's key
+fake_int = cert(int_name, attacker_key, root_name, attacker_key, 0x0A01, d(2025, 1, 1), d(2031, 1, 1), ca=True,
+                path_len=0, issuer_pub=root_key.public_key())
+leaf5 = cert(name("bob.example"), fake_bob_key, int_name, attacker_key, 0x1005, d(2026, 11, 1), d(2028, 11, 1),
+             dns=["bob.example"], eku=SERVER, issuer_pub=attacker_key.public_key())
 write("Task3", "chains/case5.pem", pem(leaf5) + pem(fake_int))
 # case 6: a client certificate (clientAuth only) on a server
 leaf6 = cert(name("bob.example"), bob_key, int_name, int_key, 0x1006, d(2026, 11, 1), d(2028, 11, 1),
@@ -189,7 +190,7 @@ revoked = [(0x0FFE, d(2026, 9, 2), x509.ReasonFlags.superseded),
            (0x1002, datetime.datetime(2026, 11, 10, 9, 30), x509.ReasonFlags.key_compromise)]
 good_crl = crl(int_key, d(2026, 11, 15), d(2027, 12, 31), revoked)
 old_crl = crl(int_key, d(2026, 10, 1), d(2026, 10, 8), revoked[:1])
-fake_crl = crl(mal_key, d(2026, 11, 15), d(2027, 12, 31), revoked[:1])
+fake_crl = crl(attacker_key, d(2026, 11, 15), d(2027, 12, 31), revoked[:1])
 write("Task4", "files/issuing_ca.pem", pem(inter))
 write("Task4", "files/bob.pem", pem(bob4))
 write("Task4", "files/carol.pem", pem(carol4))
@@ -204,7 +205,7 @@ write("Task5", "files/bob.pem", pem(bob4))
 write("Task5", "files/carol.pem", pem(carol4))
 
 # ---------------------------------------------------------------- Task 6: CertificateVerify
-mal6_key = new_key()
+attacker6_key = new_key()
 today_hash = hashlib.sha256(b"ClientHello ServerHello EncryptedExtensions Certificate, today").digest()
 old_hash = hashlib.sha256(b"ClientHello ServerHello EncryptedExtensions Certificate, yesterday").digest()
 
@@ -214,12 +215,12 @@ def content(h):
 
 
 sig_bob_today = bob_key.sign(content(today_hash), ec.ECDSA(hashes.SHA256()))
-sig_mallory = mal6_key.sign(content(today_hash), ec.ECDSA(hashes.SHA256()))
+sig_attacker = attacker6_key.sign(content(today_hash), ec.ECDSA(hashes.SHA256()))
 sig_bob_old = bob_key.sign(content(old_hash), ec.ECDSA(hashes.SHA256()))
 write("Task6", "files/bob.pem", pem(good))
 vals = ("# Made by Lecture11-Validation-and-TLS/checks/make_files.py\n"
-        "TODAY_HASH = '%s'\nOLD_HASH = '%s'\nSIG_BOB_TODAY = '%s'\nSIG_MALLORY = '%s'\nSIG_BOB_OLD = '%s'\n"
-        % (today_hash.hex(), old_hash.hex(), sig_bob_today.hex(), sig_mallory.hex(), sig_bob_old.hex()))
+        "TODAY_HASH = '%s'\nOLD_HASH = '%s'\nSIG_BOB_TODAY = '%s'\nSIG_ATTACKER = '%s'\nSIG_BOB_OLD = '%s'\n"
+        % (today_hash.hex(), old_hash.hex(), sig_bob_today.hex(), sig_attacker.hex(), sig_bob_old.hex()))
 write("Task6", "files/values.py", vals.encode())
 
 # ---------------------------------------------------------------- Task 7: mutual TLS
@@ -228,16 +229,17 @@ staff_name = name("Bob Staff CA", "Bob Ltd")
 staff = cert(staff_name, staff_key, staff_name, staff_key, 0x5A, d(2025, 1, 1), d(2036, 1, 1), ca=True)
 alice_key = new_key()
 alice = cert(name("Alice"), alice_key, staff_name, staff_key, 0x5A01, d(2026, 11, 1), d(2028, 11, 1), eku=CLIENT)
-mal7_key = new_key()
-mal7 = cert(name("Alice"), mal7_key, name("Alice"), mal7_key, 0x5A02, d(2026, 11, 1), d(2028, 11, 1), eku=CLIENT)
+attacker7_key = new_key()
+attacker7 = cert(name("Alice"), attacker7_key, name("Alice"), attacker7_key, 0x5A02, d(2026, 11, 1), d(2028, 11, 1),
+                 eku=CLIENT)
 write("Task7", "certs/server_root.pem", pem(root))
 write("Task7", "certs/server.pem", pem(good) + pem(inter))
 write("Task7", "certs/server.key", key_pem(bob_key))
 write("Task7", "certs/staff_ca.pem", pem(staff))
 write("Task7", "certs/alice.pem", pem(alice))
 write("Task7", "certs/alice.key", key_pem(alice_key))
-write("Task7", "certs/mallory.pem", pem(mal7))
-write("Task7", "certs/mallory.key", key_pem(mal7_key))
+write("Task7", "certs/attacker.pem", pem(attacker7))
+write("Task7", "certs/attacker.key", key_pem(attacker7_key))
 
 # ---------------------------------------------------------------- Task 8: pinning
 api_name = name("api.bob.example")

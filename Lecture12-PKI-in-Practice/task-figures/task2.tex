@@ -19,11 +19,11 @@
     inner sep=6pt] (plain) at (7.0,1.2)
     {\textbf{server.key}\quad -rw-r-{}-r-{}-\\[3pt]\fd BEGIN PRIVATE KEY\fd{}\\MIIEvAIBADANBgkqhkiG9w0BAQEF\ldots\\\fd END PRIVATE KEY\fd{}};
   \node[font=\small\bfseries, text=sAmberText, anchor=south west] at (plain.north west) {\faKey\ now: anyone on the server can read it};
-  % ---------- Mallory ----------
+  % ---------- the attacker ----------
   \node[person=sPink] (m) at (13.0,1.2) {\faUserSecret};
-  \node[font=\small\bfseries, text=sPinkText, below=0.05cm of m] {Mallory};
+  \node[font=\small\bfseries, text=sPinkText, below=0.05cm of m] {Attacker};
   \draw[data, sPink] (plain.east) -- node[above, font=\scriptsize, text=sPinkText] {copies} (m.west);
-  \node[font=\scriptsize, text=nInk, align=center, anchor=north] at (13.0,0.05) {and now she\\is the server};
+  \node[font=\scriptsize, text=nInk, align=center, anchor=north] at (13.0,0.05) {and can now be\\the server};
   % ---------- the locked file ----------
   \node[draw=sAmber, very thick, fill=white, rounded corners=3pt, text width=7.6cm, align=left, font=\small\ttfamily,
     inner sep=6pt] (lock) at (7.0,-2.0)

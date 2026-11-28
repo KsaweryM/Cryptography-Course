@@ -2,9 +2,9 @@
 
 ## The situation
 
-In a TLS 1.3 handshake the server sends its certificate, then a **CertificateVerify** message: a signature, made with the private key of its certificate, over the hash of all handshake messages so far (the transcript hash). Alice is in the middle of a handshake with a server that says it is `bob.example`. You have three recorded CertificateVerify signatures: one from Bob's real server, one from Mallory, who sends a copy of Bob's certificate but has only her own key, and one that Mallory recorded from Bob's server yesterday and now replays.
+In a TLS 1.3 handshake the server sends its certificate, then a **CertificateVerify** message: a signature, made with the private key of its certificate, over the hash of all handshake messages so far (the transcript hash). Alice is in the middle of a handshake with a server that says it is `bob.example`. You have three recorded CertificateVerify signatures: one from Bob's real server, one from an attacker who sends a copy of Bob's certificate but has only their own key, and one that the attacker recorded from Bob's server yesterday and now replays.
 
-![The 130 bytes that a TLS 1.3 server signs: 64 spaces (0x20), the 33 bytes "TLS 1.3, server CertificateVerify", one zero byte, and the 32-byte transcript hash 9483...556a. TODO 1: build these 130 bytes. Bob's certificate bob.pem gives the public key. Three signatures: Bob, today; Mallory, with a copy of Bob's certificate; Mallory, replaying Bob's signature from yesterday. TODO 2 and 3: verify each one.](figure.svg)
+![The 130 bytes that a TLS 1.3 server signs: 64 spaces (0x20), the 33 bytes "TLS 1.3, server CertificateVerify", one zero byte, and the 32-byte transcript hash 9483...556a. TODO 1: build these 130 bytes. Bob's certificate bob.pem gives the public key. Three signatures: Bob, today; the attacker, with a copy of Bob's certificate; the attacker, replaying Bob's signature from yesterday. TODO 2 and 3: verify each one.](figure.svg)
 
 ## Goal
 
@@ -49,12 +49,12 @@ The content is 130 bytes; only one of the three signatures is good.
 ```
 signed content: 130 bytes
 bytes 64 to 97: b'TLS 1.3, server CertificateVerify\x00'
-Bob, today                           signature OK
-Mallory with Bob's certificate       signature BAD
-Mallory replays Bob's old signature  signature BAD
+Bob, today                            signature OK
+attacker with Bob's certificate       signature BAD
+attacker replays Bob's old signature  signature BAD
 ```
 
-A certificate is public, so Mallory can copy it, but without Bob's private key she cannot sign. A recorded signature does not help either: it was made over another transcript, and the transcript of every handshake contains fresh random values. The 64 spaces and the text with the word `server` stop a signature from being reused in another protocol or by the other side (a client signs `TLS 1.3, client CertificateVerify`).
+A certificate is public, so the attacker can copy it, but without Bob's private key cannot sign. A recorded signature does not help either: it was made over another transcript, and the transcript of every handshake contains fresh random values. The 64 spaces and the text with the word `server` stop a signature from being reused in another protocol or by the other side (a client signs `TLS 1.3, client CertificateVerify`).
 
 </details>
 

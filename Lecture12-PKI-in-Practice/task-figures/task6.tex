@@ -1,5 +1,5 @@
-% Task 6: a piece of a CT log and Bob's records. Values from Task6/ (python3, Task6/ctlog.py, 2026-11-26).
-% CHECKED: the nine entries (issued, CA, names) and the SHA-256 fingerprints 5f1d8b540c1665af... and b2acc6775a289bc0...
+% Task 6: a piece of a CT log and Bob's records. Values from Task6/ (python3, Task6/ctlog.py, 2026-11-28).
+% CHECKED: the nine entries (issued, CA, names) and the SHA-256 fingerprints 6cc6b905667576a3... and 27e96cb21fe59bc3...
 %   of the two certificates in my_orders.txt; caa.txt: bob.example. CAA 0 issue "trusty-ca.example"
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
@@ -12,11 +12,11 @@
       1/2026-10-05/Trusty CA/{bob.example, www.bob.example},
       2/2026-10-09/Green CA/{carol.example},
       3/2026-10-14/Trusty CA/{api.bob.example},
-      4/2026-10-21/Green CA/{bob.example.mallory.example},
+      4/2026-10-21/Green CA/{bob.example.attacker.example},
       5/2026-10-25/Trusty CA/{dave.example, mail.dave.example},
       6/2026-11-02/Shady CA/{bob.example, www.bob.example},
       7/2026-11-06/Trusty CA/{login.bob.example},
-      8/2026-11-09/Shady CA/{mallory.example}} {
+      8/2026-11-09/Shady CA/{attacker.example}} {
     \pgfmathsetmacro{\y}{-0.62*\k}
     \node[cert, minimum width=10.4cm, minimum height=0.52cm, inner sep=2pt, anchor=west] at (0,\y) {};
     \node[font=\scriptsize\ttfamily, text=nInk, anchor=west] at (0.1,\y) {\dt};
@@ -30,7 +30,7 @@
   \node[font=\small\bfseries, text=sTeal, below=0.05cm of a] {Bob};
   \node[font=\scriptsize, text=nInk, anchor=north] at (14.4,-0.95) {owns \texttt{bob.example}};
   \node[hw, anchor=north, text width=5.0cm, align=left, font=\scriptsize] (o) at (14.4,-1.45)
-    {\textbf{my\_orders.txt}: SHA-256 fingerprints\\ \texttt{5f1d8b540c1665af\ldots}\\ \texttt{b2acc6775a289bc0\ldots}};
+    {\textbf{my\_orders.txt}: SHA-256 fingerprints\\ \texttt{6cc6b905667576a3\ldots}\\ \texttt{27e96cb21fe59bc3\ldots}};
   \node[hw, anchor=north, text width=5.0cm, align=left, font=\scriptsize] (c) at (14.4,-3.0)
     {\textbf{caa.txt}: his DNS record\\ \texttt{CAA 0 issue "trusty-ca.example"}};
   \node[note, anchor=north, align=center] at (6.4,-5.6)

@@ -1,8 +1,8 @@
 % Task 3: four servers that all say "shop.bob.example". Certificates from Task3/certs/.
-% CHECKED (openssl x509 -noout -subject -issuer -enddate, 2026-11-26):
-%   shop.pem: CN shop.bob.example, issuer Trusty CA, until 2045-09-01 (regenerated 2026-11-26 with a long validity, see task-data)
-%   mallory-selfsigned.pem: CN shop.bob.example, issuer shop.bob.example (itself)
-%   mallory-own-name.pem: CN mallory.example, issuer Trusty CA
+% CHECKED (openssl x509 -noout -subject -issuer -enddate, 2026-11-28):
+%   shop.pem: CN shop.bob.example, issuer Trusty CA, until 2045-09-01 (regenerated 2026-11-28 with a long validity, see task-data)
+%   attacker-selfsigned.pem: CN shop.bob.example, issuer shop.bob.example (itself)
+%   attacker-own-name.pem: CN attacker.example, issuer Trusty CA
 %   shop-expired.pem: CN shop.bob.example, issuer Trusty CA, until 2025-08-20
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
@@ -16,8 +16,8 @@
   % ---------- the servers ----------
   \foreach \k/\port/\who/\col/\cn/\iss/\until/\style in {
       0/8443/the real shop/sTeal/shop.bob.example/Trusty CA/2045-09-01/cert,
-      1/8444/Mallory/sPink/shop.bob.example/itself (self-signed)/2045-09-01/fakecert,
-      2/8445/Mallory/sPink/mallory.example/Trusty CA/2045-09-01/fakecert,
+      1/8444/the attacker/sPink/shop.bob.example/itself (self-signed)/2045-09-01/fakecert,
+      2/8445/the attacker/sPink/attacker.example/Trusty CA/2045-09-01/fakecert,
       3/8446/an old copy/sTeal/shop.bob.example/Trusty CA/2025-08-20/cert} {
     \pgfmathsetmacro{\y}{3.0-2.0*\k}
     \node[hwmain, minimum width=1.3cm, minimum height=1.45cm, font=\scriptsize] (s\k) at (6.2,\y) {\faServer\\ \port};

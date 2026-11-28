@@ -2,7 +2,7 @@
 
 ## The situation
 
-Carol's private key leaked, so on 10 November 2026 her CA, **Trusty Issuing CA 1**, revoked her certificate. Bob's certificate is fine. Alice has three Certificate Revocation Lists that claim to come from this CA: the current one, an old one from October, and one that Mallory made with her own key. A list is worth something only if the CA signed it and it is still fresh.
+Carol's private key leaked, so on 10 November 2026 her CA, **Trusty Issuing CA 1**, revoked her certificate. Bob's certificate is fine. Alice has three Certificate Revocation Lists that claim to come from this CA: the current one, an old one from October, and one that an attacker made with their own key. A list is worth something only if the CA signed it and it is still fresh.
 
 ![Trusty Issuing CA 1 issued bob.pem (bob.example, serial 0x1001) and carol.pem (carol.example, serial 0x1002). Three lists: crl.pem, valid 15 Nov 2026 to 31 Dec 2027, revokes 0FFE (superseded) and 1002 (keyCompromise), signed with Trusty Issuing CA 1; old_crl.pem, valid 1 Oct to 8 Oct 2026, revokes 0FFE, signed with Trusty Issuing CA 1; fake_crl.pem, valid 15 Nov 2026 to 31 Dec 2027, revokes 0FFE, signed with a key, but whose? For each list: 1 is the signature the CA's, 2 is it still fresh, then 3 look up Bob's and Carol's serial numbers.](figure.svg)
 

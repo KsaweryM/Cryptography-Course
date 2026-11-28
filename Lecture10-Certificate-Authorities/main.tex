@@ -219,7 +219,7 @@
 % ======================================================================
 % Colour mapping for this lecture (colour rules, section 6)
 %   S1 sIndigo : Alice, the client (her browser, her trust store); as in Lectures 9 and 11
-%   S2 sPink   : Mallory
+%   S2 sPink   : the attacker
 %   S3 sViolet : the root CA and its certificate
 %   S4 sAmber  : private keys
 %   S5 sTeal   : Bob, the owner of the website bob.example, and his leaf certificate (and any leaf)
@@ -237,6 +237,10 @@
 \newcommand{\personnode}[4]{%
   \node[person=#3] (#1) at (#2) {\faUser};
   \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
+  \node[person=sPink] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 % a certificate card: \cert{name}{x,y}{colour}{width}{header}{rows}
 %   the header (#1h) is a band in the colour of the role, the body (#1) lists the fields
 \newcommand{\cert}[6]{%
@@ -390,13 +394,13 @@
   \begin{center}
     \begin{tikzpicture}
       \personnode{bob}{-6.4,0.9}{sTeal}{Bob}
-      \personnode{ma}{6.4,0.9}{sPink}{Mallory}
+      \attackernode{ma}{6.4,0.9}
       \cert{a}{-2.8,1.6}{sTeal}{4.4cm}{sent by Bob}{%
         \textbf{Subject:}\ \texttt{bob.example}\\ \textbf{Key:}\ Bob's key\\
         \textbf{Issuer:}\ \texttt{bob.example}\\ signed by Bob's own key}
-      \cert{m}{2.8,1.6}{sPink}{4.4cm}{sent by Mallory}{%
-        \textbf{Subject:}\ \texttt{bob.example}\\ \textbf{Key:}\ Mallory's key\\
-        \textbf{Issuer:}\ \texttt{bob.example}\\ signed by Mallory's own key}
+      \cert{m}{2.8,1.6}{sPink}{4.4cm}{sent by the attacker}{%
+        \textbf{Subject:}\ \texttt{bob.example}\\ \textbf{Key:}\ the attacker's key\\
+        \textbf{Issuer:}\ \texttt{bob.example}\\ signed by the attacker's own key}
       \draw[data] (bob.east) -- (ah.west |- bob.east);
       \draw[data] (ma.west) -- (mh.east |- ma.west);
       \personnode{al}{0,-1.9}{sIndigo}{Alice}
@@ -591,7 +595,38 @@
   \say{Prawdziwy łańcuch z 15 listopada. Liść ważny tylko 90 dni, pośredni pięć lat, root dwadzieścia. Klucze to krzywe eliptyczne z wykładu 5. Serwer wysyła liść i WE1, root jest u Alice. Uczciwie: serwer Coventry wysyła jeszcze trzeci certyfikat, ten sam klucz GTS Root R4 podpisany przez starszy root. Po co, zobaczymy na slajdzie o cross-signing; na razie go pomijamy.}
 \end{frame}
 
-\begin{frame}{Recall: names link the chain}
+\begin{frame}{Key identifiers: SKI and AKI}
+  % CHECKED: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier of Lecture09-X509-Certificates/checks/cov_leaf.pem
+  %   (SKI 80:EE:3D:B9..., AKI 90:77:92:35...) and cov_we1.pem (SKI 90:77:92:35:67:C4:FF:A8...)
+  \begin{center}
+    \scalebox{0.8}{\begin{tikzpicture}[>=Stealth]
+      \foreach \x/\nm/\iss/\ski/\aki [count=\n] in {0/www.coventry.ac.uk/WE1/{80:EE:3D:B9:3A:0D:3F:9F\ldots}/{90:77:92:35:67:C4:FF:A8\ldots},
+          7.4/WE1/{GTS Root R4}/{90:77:92:35:67:C4:FF:A8\ldots}/{\ldots}} {
+        \node[draw=nLine, thick, fill=white, rounded corners=4pt, minimum width=6.2cm, minimum height=2.8cm] at (\x,0) {};
+        \node[font=\small\bfseries, text=nInk, anchor=north] at (\x,1.25) {\faCertificate\ \nm};
+        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,0.5) {issuer: \textcolor{sBrown}{\textbf{\iss}}};
+        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,0) {SKI:};
+        \node[font=\scriptsize\ttfamily, text=nInk, anchor=west] (s\n) at (\x-1.9,0) {\ski};
+        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,-0.55) {AKI:};
+        \node[font=\scriptsize\ttfamily, text=nInk, anchor=west] (a\n) at (\x-1.9,-0.55) {\aki};
+      }
+      \draw[annot] (a1.south west) rectangle (a1.north east);
+      \draw[annot] (s2.south west) rectangle (s2.north east);
+      \draw[-{Stealth}, very thick, AccentOrange] (a1.south) to[bend right=20] node[below, font=\scriptsize\bfseries] {the same} (s2.south);
+    \end{tikzpicture}}
+  \end{center}
+  \begin{columns}[t,onlytextwidth]
+    \column{0.49\textwidth}\stepbox{Subject Key Identifier (SKI)}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright A short ID of the key in this certificate (a hash of the key).}}
+    \column{0.49\textwidth}\stepbox{Authority Key Identifier (AKI)}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The ID of the issuer's key: which key signed this certificate.}}
+  \end{columns}
+  \begin{center}\small Why not only the name: one CA can have several keys (old and new), like an office with several stamps.\end{center}
+  \curious{pki/\#1.3.aki}
+  \keymsg{AKI of a certificate $=$ SKI of the certificate that signed it.}
+  \say{Dwa rozszerzenia X.509, które pomagają zbudować łańcuch. SKI to krótki identyfikator klucza z tego certyfikatu (zwykle skrót klucza publicznego), AKI to identyfikator klucza wystawcy. AKI certyfikatu uczelni jest równy SKI certyfikatu WE1: tak program szybko znajduje klucz, którym sprawdzi podpis. Po co, skoro jest nazwa wystawcy: jedno CA może mieć kilka kluczy pod tą samą nazwą, np. stary i nowy po wymianie klucza; to jak numer pieczęci, gdy urząd ma ich kilka. Identyfikatory tylko pomagają znaleźć kandydata; o zaufaniu decyduje podpis. W symulatorze z linku można porównać AKI uczelni z SKI certyfikatu WE1.}
+\end{frame}
+
+\samedot
+\begin{frame}{Names and key identifiers link the chain}
   \vfill
   \begin{center}
     % CHECKED: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier on the three certificates
@@ -614,7 +649,7 @@
   \end{columns}
   \vfill
   \keymsg{Names and key identifiers tell the client which certificate comes next.}
-  \say{Z wykładu 9 (Key identifiers: SKI and AKI). Nazwa wystawcy w każdym certyfikacie to nazwa podmiotu następnego. Identyfikatory kluczy to skróty kluczy publicznych: pomagają znaleźć właściwy klucz, gdy CA ma ich kilka.}
+  \say{Cały łańcuch uczelni z identyfikatorami z poprzedniego slajdu. Nazwa wystawcy w każdym certyfikacie to nazwa podmiotu następnego. Identyfikatory kluczy to skróty kluczy publicznych: pomagają znaleźć właściwy klucz, gdy CA ma ich kilka.}
 \end{frame}
 
 % the three steps of checking: \checksteps{step now}{result 1}{result 2}{result 3}
@@ -985,23 +1020,23 @@ TLS, leaf only:           (*\nok*) @unable to get local issuer certificate@
   \begin{center}
     \begin{tikzpicture}
       \cert{i}{0,0}{sBrown}{3.5cm}{Trusty Issuing CA 1}{an honest\\intermediate}
-      \cert{m}{4.6,0}{sPink}{3.6cm}{mallory.example}{an honest certificate\\
-        \textcolor{sAmberText}{\faKey}\ + her private key}
+      \cert{m}{4.6,0}{sPink}{3.6cm}{attacker.example}{an honest certificate\\
+        \textcolor{sAmberText}{\faKey}\ + its private key}
       \node[draw=sPink, dashed, line width=1.2pt, fill=sPink!15, rounded corners=3pt, minimum width=3.6cm,
         minimum height=1.6cm, align=center, font=\scriptsize, text=nInk, anchor=north] (b) at (9.6,0)
-        {\faCertificate\ \textbf{bank.example}\\signed with\\Mallory's key};
+        {\faCertificate\ \textbf{bank.example}\\signed with\\the attacker's key};
       \draw[data] (i.east) to node[above, font=\scriptsize] {signs} (mh.west |- i.east);
       \draw[data] (m.east) to node[above, font=\scriptsize] {signs} node[below, font=\Large\bfseries, text=AccentOrange] {?} (b.west |- m.east);
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{center}\small
-    \texttt{signed\_by(bank, mallory)} $\rightarrow$ \texttt{True}. \quad The signature is correct.\\[4pt]
+    \texttt{signed\_by(bank, attacker)} $\rightarrow$ \texttt{True}. \quad The signature is correct.\\[4pt]
     What stops Alice's browser from trusting it?
   \end{center}
   \vfill
   \keymsg{A correct signature is not enough: the signer must be allowed to sign certificates.}
-  \say{Mallory kupiła zwykły certyfikat dla swojej strony. Ma klucz prywatny, więc umie podpisać dowolne dane, także certyfikat dla banku. Matematycznie podpis jest poprawny i łańcuch nazw też się zgadza. Pytanie do sali: co musi być w certyfikacie Mallory, żeby to odrzucić?}
+  \say{Atakujący kupił zwykły certyfikat dla swojej strony. Ma klucz prywatny, więc umie podpisać dowolne dane, także certyfikat dla banku. Matematycznie podpis jest poprawny i łańcuch nazw też się zgadza. Pytanie do sali: co musi być w certyfikacie atakującego, żeby to odrzucić?}
 \end{frame}
 
 \begin{frame}{Recall: Basic Constraints}
@@ -1122,7 +1157,7 @@ TLS, leaf only:           (*\nok*) @unable to get local issuer certificate@
     \column{0.43\textwidth}
       \centering
       \begin{tikzpicture}
-        \node[fill=sPink, text=white, rounded corners=3pt, minimum width=1.9cm, font=\scriptsize\bfseries] (m) at (0,0.7) {mallory.example};
+        \node[fill=sPink, text=white, rounded corners=3pt, minimum width=1.9cm, font=\scriptsize\bfseries] (m) at (0,0.7) {attacker.example};
         \node[draw=sPink, dashed, thick, fill=sPink!15, rounded corners=3pt, minimum width=1.9cm, font=\scriptsize\bfseries] (b) at (2.9,0.7) {bank.example};
         \draw[data] (m) to node[above, text=AccentOrange, font=\bfseries] {?} (b);
         \node[fill=sBrown, text=white, rounded corners=3pt, minimum width=1.9cm, font=\scriptsize\bfseries] (a) at (0,-0.6) {Acme Corp CA};
@@ -1136,29 +1171,29 @@ TLS, leaf only:           (*\nok*) @unable to get local issuer certificate@
   \end{columns}
   \vfill
   \opentask{Task4}{about 12 minutes}
-  \say{Około 12 minut. Przed uruchomieniem: czy signed\_by powie True dla certyfikatu podpisanego przez Mallory? A co powie klient TLS? I w kroku 5: które pole którego certyfikatu zatrzyma klienta? Root w tym zadaniu nie ma limitu pathLen, więc winne jest tylko pathlen:0 w Acme Corp CA.}
+  \say{Około 12 minut. Przed uruchomieniem: czy signed\_by powie True dla certyfikatu podpisanego przez atakującego? A co powie klient TLS? I w kroku 5: które pole którego certyfikatu zatrzyma klienta? Root w tym zadaniu nie ma limitu pathLen, więc winne jest tylko pathlen:0 w Acme Corp CA.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 4: what we saw}
   % CHECKED: Task4/solution/who_may_sign.py, OpenSSL 3.0.13 messages, 19 Nov 2026
   \vfill
 \begin{termout}
-1. mallory.example:           (*\ok*) OK
-2. her key signed the fake:   True
-   bank.example via Mallory:  (*\nok*) @invalid CA certificate@
+1. attacker.example:          (*\ok*) OK
+2. the leaf signed the fake:  True
+   bank.example via attacker: (*\nok*) @invalid CA certificate@
 3. www.acme.example via Acme: (*\ok*) OK
 4. bank.example via Acme:     (*\nok*) @permitted subtree violation@
 5. a CA below Acme Corp CA:   (*\nok*) @path length constraint exceeded@
 \end{termout}
   \vfill
   \begin{columns}[t,onlytextwidth]
-    \column{0.32\textwidth}\stepbox{Mallory's leaf}{correct signature, but \texttt{CA:FALSE}.}
+    \column{0.32\textwidth}\stepbox{The attacker's leaf}{correct signature, but \texttt{CA:FALSE}.}
     \column{0.32\textwidth}\stepbox{Acme Corp CA}{\texttt{bank.example} is outside \texttt{acme.example}.}
     \column{0.32\textwidth}\stepbox{Acme Sub CA}{Acme Corp CA has \texttt{pathlen:0}.}
   \end{columns}
   \curious{pki/\#2.6}
   \keymsg{The client trusts the rules in the chain, not just the signatures.}
-  \say{Podpis Mallory jest poprawny, ale jej certyfikat ma CA:FALSE, więc klient odrzuca łańcuch. CA Acme wystawia tylko pod acme.example. Z pathlen:1 w Acme Corp CA ten sam łańcuch przechodzi (sprawdziłem). Komunikaty to dokładne słowa OpenSSL. W symulatorze z linku Mallory podpisuje swoim liściem fałszywy certyfikat bob.example, a łańcuch zostaje odrzucony przez CA:FALSE.}
+  \say{Podpis atakującego jest poprawny, ale jego certyfikat ma CA:FALSE, więc klient odrzuca łańcuch. CA Acme wystawia tylko pod acme.example. Z pathlen:1 w Acme Corp CA ten sam łańcuch przechodzi (sprawdziłem). Komunikaty to dokładne słowa OpenSSL. W symulatorze z linku atakujący podpisuje swoim liściem fałszywy certyfikat bob.example, a łańcuch zostaje odrzucony przez CA:FALSE.}
 \end{frame}
 
 \begin{frame}{Private PKI: a company's own root}
@@ -1281,10 +1316,10 @@ $ ls -l bob.key
   \bigdef{\textbf{Proof of possession:} the request was made by whoever holds the private key.\\
     It does \textbf{not} prove that bob.example belongs to Bob.}
   \vfill
-  \begin{center}\small Without it, Mallory could ask for a certificate on Bob's public key with her name in it:\\
-    then whatever Bob signs would look as if Mallory had signed it.\end{center}
+  \begin{center}\small Without it, an attacker could ask for a certificate on Bob's public key with their own name in it:\\
+    then whatever Bob signs would look as if the attacker had signed it.\end{center}
   \keymsg{A CSR proves the key, not the name.}
-  \say{Podpis CSR weryfikujemy kluczem z tego samego CSR. To dowód posiadania klucza: nikt nie dostanie certyfikatu na cudzy klucz publiczny, którego prywatnej połowy nie ma. Bez tego Mallory mogłaby zgłosić publiczny klucz Boba pod swoją nazwą; podpisy Boba (na przykład pod umową albo w kliencie TLS) wyglądałyby wtedy na podpisy Mallory. Ale nazwę w CSR może wpisać każdy.}
+  \say{Podpis CSR weryfikujemy kluczem z tego samego CSR. To dowód posiadania klucza: nikt nie dostanie certyfikatu na cudzy klucz publiczny, którego prywatnej połowy nie ma. Bez tego atakujący mógłby zgłosić publiczny klucz Boba pod swoją nazwą; podpisy Boba (na przykład pod umową albo w kliencie TLS) wyglądałyby wtedy na podpisy atakującego. Ale nazwę w CSR może wpisać każdy.}
 \end{frame}
 
 \begin{frame}[fragile]{The CSR in one command}
@@ -1313,11 +1348,11 @@ Certificate Request:
     \column{0.55\textwidth}
       \taskgoal{play the CA: check the signatures of four CSRs and see what a valid one proves.}
       \taskready{\texttt{cert\_ready.py}: \texttt{new\_key}, \texttt{make\_csr}, \texttt{load\_csr}, \texttt{dns\_names\_of}, \texttt{key\_id};
-        \texttt{bob.csr}, \texttt{bob-changed.csr}, \texttt{mallory.csr}.}
+        \texttt{bob.csr}, \texttt{bob-changed.csr}, \texttt{attacker.csr}.}
     \column{0.43\textwidth}
       \centering
       \begin{tikzpicture}
-        \foreach \c/\t/\s [count=\k from 0] in {nInk/carol.csr/{Carol's: you\\make it}, sTeal/bob.csr/{Bob's request}, sPink/bob-changed.csr/{changed on\\the way}, sPink/mallory.csr/{Mallory's own,\\name of Bob}} {
+        \foreach \c/\t/\s [count=\k from 0] in {nInk/carol.csr/{Carol's: you\\make it}, sTeal/bob.csr/{Bob's request}, sPink/bob-changed.csr/{changed on\\the way}, sPink/attacker.csr/{the attacker's,\\name of Bob}} {
           \node[draw=\c, line width=1pt, fill=\c!12, text=nInk, rounded corners=3pt, minimum width=1.55cm,
             minimum height=1.6cm, font=\tiny, align=center] at ({1.65*\k},0) {{\large\faFile*}\\[2pt]\textbf{\t}\\\s};
           \node[font=\bfseries, text=AccentOrange] at ({1.65*\k},1.05) {?};
@@ -1334,21 +1369,21 @@ Certificate Request:
 \begin{termout}
 carol.csr signature valid: True
 bob.csr signature valid: True
-bob-changed.csr signature valid: (*\nok*) @False@     (Mallory changed the name to mal.example)
-mallory.csr signature valid: (*\ok*) @True@          (the name is bob.example)
+bob-changed.csr signature valid: (*\nok*) @False@     (the attacker changed the name to mal.example)
+attacker.csr signature valid: (*\ok*) @True@         (the name is bob.example)
 
-key in bob.csr:     1e21088d56d9a109
-key in mallory.csr: 5dec17479913c708
+key in bob.csr:      1e21088d56d9a109
+key in attacker.csr: 5dec17479913c708
 \end{termout}
   \vfill
   \begin{columns}[t,onlytextwidth]
     \column{0.48\textwidth}\stepbox{bob-changed.csr}{a change on the way breaks the signature.}
-    \column{0.48\textwidth}\probbox{mallory.csr}{valid, for Bob's name, with Mallory's key.}
+    \column{0.48\textwidth}\probbox{attacker.csr}{valid, for Bob's name, with the attacker's key.}
   \end{columns}
   \vfill
   \curious{pki/\#8.5}
   \keymsg{Anybody can make a valid CSR for any name: the CA must check the name.}
-  \say{Zmiana bajtów w drodze psuje podpis, tak jak w każdym podpisanym dokumencie. Ale CSR Mallory dla nazwy Boba jest całkowicie poprawny: podpisała go swoim kluczem. Gdyby CA wystawiła certyfikat, Mallory byłaby stroną Boba. Dlatego następny krok: sprawdzić nazwę. W symulatorze z linku przeglądarka buduje i podpisuje prawdziwy CSR (inna nazwa niż w zadaniu): zmiana litery psuje podpis, CSR Mallory ma dobry podpis, ale CA odmawia, bo Mallory nie ma autoryzacji.}
+  \say{Zmiana bajtów w drodze psuje podpis, tak jak w każdym podpisanym dokumencie. Ale CSR atakującego dla nazwy Boba jest całkowicie poprawny: atakujący podpisał go swoim kluczem. Gdyby CA wystawiła certyfikat, atakujący mógłby udawać stronę Boba. Dlatego następny krok: sprawdzić nazwę. W symulatorze z linku przeglądarka buduje i podpisuje prawdziwy CSR (inna nazwa niż w zadaniu): zmiana litery psuje podpis, CSR atakującego ma dobry podpis, ale CA odmawia, bo atakujący nie ma autoryzacji.}
 \end{frame}
 
 \begin{frame}{Step 3: who is asking? DV, OV, EV}
@@ -1485,7 +1520,7 @@ notAfter=Feb 17 21:26:20 2027 GMT
   \begin{center}
     \begin{tikzpicture}
       \canode{ca}{0,0}{nInk}{Trusty CA\\\scriptsize (a mistake, or hacked)}
-      \personnode{ma}{7,0}{sPink}{Mallory}
+      \attackernode{ma}{7,0}
       \draw[data] (ca.east) to node[above, font=\small] {\faCertificate\ bob.example} (ma.west);
       \personnode{bob}{-1.5,-3.0}{sTeal}{Bob}
       \personnode{al}{3.5,-3.0}{sIndigo}{Alice}
@@ -1718,7 +1753,7 @@ my-shop.pem     valid for  90 days   SCTs: @0@
   \end{columns}
   \vfill
   \opentask{Task7}{about 8 minutes}
-  \say{Około 8 minut. Monitor Boba zapisał 10 listopada korzeń drzewa z 4 wpisów; wpis 2 to certyfikat dla bob.example od obcego CA (Mallory). Log A dopisał 4 wpisy, log B usunął wpis 2. Dowód spójności to tu jeden skrót: korzeń prawej połowy. Przed uruchomieniem: które sprawdzenie przejdzie log B?}
+  \say{Około 8 minut. Monitor Boba zapisał 10 listopada korzeń drzewa z 4 wpisów; wpis 2 to certyfikat dla bob.example, który atakujący dostał od obcego CA. Log A dopisał 4 wpisy, log B usunął wpis 2. Dowód spójności to tu jeden skrót: korzeń prawej połowy. Przed uruchomieniem: które sprawdzenie przejdzie log B?}
 \end{frame}
 
 \begin{frame}[fragile]{Task 7: what we saw}
@@ -1734,7 +1769,7 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   \vfill
   \curious{pki/\#7.3}
   \keymsg{Log B looks fine on its own; the old root, saved by Bob's monitor, gives it away.}
-  \say{Log B jest poprawnym drzewem swoich wpisów, więc sam dzisiejszy korzeń niczego nie zdradza. Zdradza go dopiero stary, podpisany korzeń: nie da się z niego dojść do nowego. Dwa podpisane korzenie razem są dowodem oszustwa. Dlatego ktoś musi korzenie zapisywać i porównywać. W symulatorze z linku dowód spójności na rysowanym drzewie; przycisk Mallory's log removed entry 2 pokazuje to samo, co log B.}
+  \say{Log B jest poprawnym drzewem swoich wpisów, więc sam dzisiejszy korzeń niczego nie zdradza. Zdradza go dopiero stary, podpisany korzeń: nie da się z niego dojść do nowego. Dwa podpisane korzenie razem są dowodem oszustwa. Dlatego ktoś musi korzenie zapisywać i porównywać. W symulatorze z linku dowód spójności na rysowanym drzewie; przycisk, w którym log usuwa wpis 2, pokazuje to samo, co log B.}
 \end{frame}
 
 \begin{frame}{Bob watches the logs}
@@ -1840,9 +1875,9 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
     the CA & GET that URL $\rightarrow$ the same text? $\rightarrow$ \texttt{valid}
   \end{tabular}
   \vfill
-  \begin{center}\small Why the thumbprint: it ties the answer to the account that asked. Mallory, who sees Bob's token, cannot use it for her own account.\end{center}
+  \begin{center}\small Why the thumbprint: it ties the answer to the account that asked.\\ An attacker who sees Bob's token cannot use it for their own account.\end{center}
   \keymsg{Only someone who controls the website can put the file there.}
-  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: Mallory nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jej. W zadaniu 8 można to sprawdzić (,,Finished early?'').}
+  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 8 można to sprawdzić (,,Finished early?'').}
 \end{frame}
 
 \begin{frame}{The dns-01 challenge and wildcards}
@@ -1916,7 +1951,7 @@ $ sudo certbot --nginx -d bob.example
   \vfill
   \curious{pki/\#8.4}
   \keymsg{Five steps, no person: a certificate in seconds.}
-  \say{Token za każdym razem jest inny. Zły plik albo odcisk cudzego klucza konta (Mallory) daje invalid, a zamówienie zostaje nieważne: trzeba złożyć nowe. Certbot robi dokładnie te kroki, tylko przez sieć. W symulatorze z linku przypadek Mallory z tokenem Boba (pytanie Finished early? z zadania).}
+  \say{Token za każdym razem jest inny. Zły plik albo odcisk cudzego klucza konta (atakującego) daje invalid, a zamówienie zostaje nieważne: trzeba złożyć nowe. Certbot robi dokładnie te kroki, tylko przez sieć. W symulatorze z linku przypadek atakującego z tokenem Boba (pytanie Finished early? z zadania).}
 \end{frame}
 
 \begin{frame}{Renewal}

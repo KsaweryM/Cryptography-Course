@@ -28,7 +28,7 @@ Write your code in place of the `TODO` comments in `get_certificate.py`. Under e
 4. Ask the CA to validate the order and print the answer.
 5. Make a new key for the website and a CSR for `"bob.example"`, send it with `ca.finalize(order, csr)`, and print the subject, the issuer and the dates of the certificate.
 
-Finished early? Play Mallory, who found Bob's token: in step 2 use the thumbprint of another account key (`thumbprint(new_key())`) and run again. The CA says `invalid`, and the order cannot be used any more: the thumbprint ties the answer to the account that asked, so a copied token is worth nothing on another account.
+Finished early? Play an attacker who found Bob's token: in step 2 use the thumbprint of another account key (`thumbprint(new_key())`) and run again. The CA says `invalid`, and the order cannot be used any more: the thumbprint ties the answer to the account that asked, so a copied token is worth nothing on another account.
 
 ## Expected output
 

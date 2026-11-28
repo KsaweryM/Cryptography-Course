@@ -2,12 +2,12 @@
 import socket
 import ssl
 
-from mtls_ready import ALICE, MALLORY, SERVER_ROOT, start_server
+from mtls_ready import ALICE, ATTACKER, SERVER_ROOT, start_server
 
 port = start_server()
 
 # (who connects, the certificate and key files, or None for no certificate)
-CLIENTS = [("Alice", ALICE), ("no certificate", None), ("Mallory", MALLORY)]
+CLIENTS = [("Alice", ALICE), ("no certificate", None), ("attacker", ATTACKER)]
 
 
 def log_in(cert_and_key):

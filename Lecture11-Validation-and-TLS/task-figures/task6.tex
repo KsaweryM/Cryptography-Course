@@ -14,8 +14,8 @@
   }
   \node[font=\small\bfseries, text=AccentOrange, anchor=south] at (9.5,0.5) {TODO 1: build these 130 bytes};
   \node[smallcard=sTeal] (bc) at (-1.0,-2.4) {\cert\ \texttt{bob.pem}: bob.example\\ its public key};
-  \foreach \k/\who/\c/\ic in {0/{Bob, today}/sTeal/\faServer, 1/{Mallory, with a copy of Bob's certificate}/sPink/\faUserSecret,
-      2/{Mallory, replaying Bob's signature from yesterday}/sPink/\faUserSecret} {
+  \foreach \k/\who/\c/\ic in {0/{Bob, today}/sTeal/\faServer, 1/{the attacker, with a copy of Bob's certificate}/sPink/\faUserSecret,
+      2/{the attacker, replaying Bob's signature from yesterday}/sPink/\faUserSecret} {
     \pgfmathsetmacro{\y}{-1.7-0.75*\k}
     \node[smallcard=\c, anchor=west] at (3.6,\y) {\ic\ \who: a signature};
     \node[font=\Large\bfseries, text=AccentOrange] at (16.5,\y) {?};

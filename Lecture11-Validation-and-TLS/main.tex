@@ -218,7 +218,7 @@
 % ======================================================================
 % Colour mapping for this lecture (colour rules, section 6)
 %   S1 sIndigo : Alice, the client (browser, app, device)
-%   S2 sPink   : Mallory, the attacker
+%   S2 sPink   : the attacker
 %   S3 sViolet : the CA and its certificates: root, intermediate, trust store
 %   S4 sAmber  : private keys
 %   S5 sTeal   : Bob, the server, and his leaf certificate
@@ -248,6 +248,10 @@
 \newcommand{\personnode}[4]{%
   \node[person=#3] (#1) at (#2) {\faUser};
   \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
+  \node[person=sPink] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 \newcommand{\cert}{\faCertificate}
 % a check step: number in an orange circle
 \newcommand{\num}[1]{\tikz[baseline=(n.base)]\node[circle,fill=AccentOrange,text=white,inner sep=1.5pt,
@@ -422,7 +426,7 @@
   \begin{center}\small Are they for this site? \quad Are they still valid? \quad Signed by someone she trusts?\end{center}
   \vfill
   \keymsg{Anyone can send a certificate. Alice must check it before she sends her password.}
-  \say{Certyfikat jest publiczny, więc może go przysłać każdy, także Mallory. Zanim Alice wpisze hasło, przeglądarka musi zdecydować: ufać czy nie. Pytanie do sali: co trzeba sprawdzić? Zapisać odpowiedzi na tablicy, wrócimy do nich w sekcji The checks.}
+  \say{Certyfikat jest publiczny, więc może go przysłać każdy, także atakujący. Zanim Alice wpisze hasło, przeglądarka musi zdecydować: ufać czy nie. Pytanie do sali: co trzeba sprawdzić? Zapisać odpowiedzi na tablicy, wrócimy do nich w sekcji The checks.}
 \end{frame}
 
 \begin{frame}{Validation: a black box}
@@ -574,10 +578,10 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
   \end{center}
   \vfill
   \begin{center}\footnotesize
-    Recall (Lecture 9): \textbf{SKI} (Subject Key Identifier) is a short ID of the certificate's own key,\\
+    Recall (Lecture 10): \textbf{SKI} (Subject Key Identifier) is a short ID of the certificate's own key,\\
     \textbf{AKI} (Authority Key Identifier) the ID of the key that signed it. A name can have several keys.
   \end{center}
-  \say{SKI i AKI znamy z wykładu 9. Dopasowanie po nazwie nie wystarcza, bo ta sama nazwa może mieć kilka kluczy, na przykład po wymianie klucza CA. Dlatego porównujemy też identyfikatory kluczy: AKI w dziecku i SKI w rodzicu. Ostatecznie decyduje podpis, ale identyfikatory pozwalają szybko znaleźć kandydata. Identyfikatory są prawdziwe, skrócone do 6 bajtów z 20.}
+  \say{SKI i AKI znamy z wykładu 10. Dopasowanie po nazwie nie wystarcza, bo ta sama nazwa może mieć kilka kluczy, na przykład po wymianie klucza CA. Dlatego porównujemy też identyfikatory kluczy: AKI w dziecku i SKI w rodzicu. Ostatecznie decyduje podpis, ale identyfikatory pozwalają szybko znaleźć kandydata. Identyfikatory są prawdziwe, skrócone do 6 bajtów z 20.}
 \end{frame}
 
 \samedot
@@ -803,7 +807,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   {\centering\footnotesize \texttt{verify(issuer's public key, signed part of the certificate, signature)} $\to$ True / False\par}
   \vfill
   \keymsg{A wrong signature means someone else made the certificate: stop.}
-  \say{Podpis obejmuje całą część to be signed: nazwy, daty, klucz, rozszerzenia. Zmiana jednego bajtu psuje podpis. Właśnie dlatego Mallory nie może przerobić cudzego certyfikatu.}
+  \say{Podpis obejmuje całą część to be signed: nazwy, daty, klucz, rozszerzenia. Zmiana jednego bajtu psuje podpis. Właśnie dlatego atakujący nie może przerobić cudzego certyfikatu.}
 \end{frame}
 
 % CHECKED: leaf Oct 13 2026 to Jan 11 2027 (90 days: 2027-01-11 minus 2026-10-13 = 90 days); WE1 until Feb 20 2029
@@ -860,12 +864,12 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
     \end{tabular}
   \end{center}
   \vfill
-  {\centering\small Mallory has a real leaf for \texttt{mallory.example}. She signs her own ``bob.example'' with its key:\par}
+  {\centering\small The attacker has a real leaf for \texttt{attacker.example} and signs a fake ``bob.example'' with its key:\par}
   \vspace{0.2cm}
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \node[smallcard=sViolet, font=\small] (i) at (0,0) {\cert\ Trusty Issuing CA 1};
-      \node[smallcard=sPink, font=\small] (m) at (4.4,0) {\cert\ mallory.example, \texttt{CA:FALSE}};
+      \node[smallcard=sPink, font=\small] (m) at (4.4,0) {\cert\ attacker.example, \texttt{CA:FALSE}};
       \node[smallcard=sPink, font=\small] (b) at (9.0,0) {\cert\ ``bob.example''};
       \draw[data] (i) -- (m); \draw[data] (m) -- (b);
       \node[font=\scriptsize, anchor=north] at (9.0,-0.35) {signatures \ok\ dates \ok\ name \ok};
@@ -907,7 +911,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \node[card=sViolet, text width=3.6cm, align=center] (g) at (0,0) {\textbf{GTS Root R4}\\ signed by itself\\ key \texttt{80:4C:D6:EB\ldots}};
-      \node[card=sPink, text width=3.6cm, align=center] (m) at (5.4,0) {\textbf{``GTS Root R4''}\\ signed by itself\\ Mallory's key};
+      \node[card=sPink, text width=3.6cm, align=center] (m) at (5.4,0) {\textbf{``GTS Root R4''}\\ signed by itself\\ the attacker's key};
       \node[container, minimum width=3.4cm, minimum height=1.6cm] (ts) at (10.4,0) {};
       \node[font=\small\bfseries, anchor=south] at (ts.north) {\faArchive\ trust store};
       \node[smallcard=sViolet] at (10.4,0) {GTS Root R4, \texttt{80:4C:\ldots}};
@@ -934,16 +938,16 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       \midrule
       expired & \texttt{certificate has expired} (10) & renewal did not happen & automate renewal\\
       wrong name & \texttt{hostname mismatch} (62) & wrong certificate & add the name to SAN\\
-      \rowcolor{AccentOrange!12} unknown issuer & \texttt{unable to get local issuer certificate} (20) & private CA, or Mallory & trust the CA, or stop\\
+      \rowcolor{AccentOrange!12} unknown issuer & \texttt{unable to get local issuer certificate} (20) & private CA, or an attacker & trust the CA, or stop\\
       no intermediate & \texttt{unable to get local issuer certificate} (20) & only the leaf is sent & send the chain\\
-      self-signed & \texttt{self-signed certificate} (18) & test server, or Mallory & a real certificate\\
+      self-signed & \texttt{self-signed certificate} (18) & test server, or an attacker & a real certificate\\
       not a CA & \texttt{invalid CA certificate} (79) & a leaf used as a CA & stop: an attack\\
       \bottomrule
     \end{tabular}
   \end{center}
   \vfill
   \keymsg{Most errors are mistakes of the administrator, but the client cannot tell, so it always rejects.}
-  \say{Większość błędów w praktyce to błędy administratora, nie ataki. Klient nie umie ich rozróżnić, dlatego zawsze odrzuca. Wiersz unknown issuer zależy od tego, kim jest wystawca: prywatne CA firmy można dodać do magazynu, Mallory nie. Czym kończy się wyłączanie sprawdzania, opowie wykład 12.}
+  \say{Większość błędów w praktyce to błędy administratora, nie ataki. Klient nie umie ich rozróżnić, dlatego zawsze odrzuca. Wiersz unknown issuer zależy od tego, kim jest wystawca: prywatne CA firmy można dodać do magazynu, CA atakującego nie. Czym kończy się wyłączanie sprawdzania, opowie wykład 12.}
 \end{frame}
 
 \begin{frame}{Task 3: check six chains yourself}
@@ -970,7 +974,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       1 & \ok & \texttt{OK} & a good chain\\
       2 & \nok & \texttt{check 2: certificate 1 is not valid now (until 2026-06-30)} & an expired intermediate\\
       3 & \nok & \texttt{check 3: bob.example is not in ['*.bob.example']} & a wildcard, not the bare name\\
-      4 & \nok & \texttt{check 4: certificate 1 (mallory.example) is not a CA} & Mallory's leaf as a CA\\
+      4 & \nok & \texttt{check 4: certificate 1 (attacker.example) is not a CA} & the attacker's leaf as a CA\\
       5 & \nok & \texttt{check 1: certificate 1 is not signed by a trusted root} & a fake ``Trusty Issuing CA 1''\\
       6 & \nok & \texttt{check 5: the leaf is for ['clientAuth'], not for a server} & a client certificate\\
       \bottomrule
@@ -981,7 +985,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   \curious{pki/\#3.1}
   \keymsg{Each check catches a chain that passes all the others.}
-  \say{Wynik sprawdzony; OpenSSL daje te same diagnozy. W case4 wszystkie podpisy są prawdziwe, daty i nazwa też: łapie go tylko Basic Constraints. W case5 Mallory podrobiła nazwę pośredniego, ale nie podpis roota. W symulatorze z linku jest scenariusz dla każdego sprawdzenia: fałszywy pośredni (podpis), wygasły pośredni (daty), gwiazdka (nazwa), liść jako CA, certyfikat klienta na serwerze; widać, które sprawdzenie pada i co mówi OpenSSL.}
+  \say{Wynik sprawdzony; OpenSSL daje te same diagnozy. W case4 wszystkie podpisy są prawdziwe, daty i nazwa też: łapie go tylko Basic Constraints. W case5 atakujący podrobił nazwę pośredniego, ale nie podpis roota. W symulatorze z linku jest scenariusz dla każdego sprawdzenia: fałszywy pośredni (podpis), wygasły pośredni (daty), gwiazdka (nazwa), liść jako CA, certyfikat klienta na serwerze; widać, które sprawdzenie pada i co mówi OpenSSL.}
 \end{frame}
 
 % ======================================================================
@@ -1003,7 +1007,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       \node[font=\scriptsize, anchor=north east] at (200,-0.25) {20 May 2027 (\texttt{notAfter}, 200 days)};
       \node[text=AccentOrange, font=\large] at (9,0.6) {\faExclamationTriangle};
       \node[font=\scriptsize, text=AccentOrange, anchor=west] at (14,0.6) {the key leaks};
-      \node[font=\small\bfseries, text=sPinkText] at (125,0.6) {Mallory can pretend to be Carol until here $\to$};
+      \node[font=\small\bfseries, text=sPinkText] at (125,0.6) {the attacker can pretend to be Carol until here $\to$};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -1012,7 +1016,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   {\centering\large\textbf{How do we tell every client ``do not trust it any more''?}\par}
   \vfill
-  \say{Certyfikat jest podpisanym dokumentem, którego nie da się odebrać. Ważność 200 dni to obecny limit dla publicznych certyfikatów wydanych od marca 2026 (wykład 10). Mallory ma klucz Carol i przez ponad pół roku może udawać carol.example. Wszystkie sześć sprawdzeń dalej przechodzi. Potrzebne jest siódme sprawdzenie: czy CA nie wycofał certyfikatu. Ta sama historia wraca w zadaniach 4 i 5: certyfikat Carol jest odwołany, certyfikat Boba jest w porządku.}
+  \say{Certyfikat jest podpisanym dokumentem, którego nie da się odebrać. Ważność 200 dni to obecny limit dla publicznych certyfikatów wydanych od marca 2026 (wykład 10). Atakujący ma klucz Carol i przez ponad pół roku może udawać carol.example. Wszystkie sześć sprawdzeń dalej przechodzi. Potrzebne jest siódme sprawdzenie: czy CA nie wycofał certyfikatu. Ta sama historia wraca w zadaniach 4 i 5: certyfikat Carol jest odwołany, certyfikat Boba jest w porządku.}
 \end{frame}
 
 % source: RFC 5280, section 5.3.1 (reason codes); Heartbleed CVE-2014-0160, made public 7 April 2014
@@ -1093,7 +1097,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \end{center}
   \vfill
   \keymsg{A list is trusted only if it is signed by the issuer and still fresh.}
-  \say{Kroki 2 i 3 są tak samo ważne jak 4. Bez podpisu Mallory podsunie pustą listę; bez świeżości podsunie starą, sprzed odwołania. Obie sztuczki są w zadaniu 4.}
+  \say{Kroki 2 i 3 są tak samo ważne jak 4. Bez podpisu atakujący podsunie pustą listę; bez świeżości podsunie starą, sprzed odwołania. Obie sztuczki są w zadaniu 4.}
 \end{frame}
 
 \samedot
@@ -1147,7 +1151,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       \bottomrule
     \end{tabular}
   \end{center}
-  {\centering\small The old list does not list Carol yet; the fake one is Mallory's, without Carol.\par}
+  {\centering\small The old list does not list Carol yet; the fake one is the attacker's, without Carol.\par}
   \vfill
   \keymsg{Without steps 2 and 3, the old and the fake list would both say ``Carol is fine''.}
   \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i plik trzeba wygenerować na nowo (checks/make\_files.py).}
@@ -1203,8 +1207,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
     \end{tikzpicture}
   \end{center}
   \vfill
-  \probbox{Mallory replays an old ``good''}{She records a real, signed answer before the revocation and sends it later.
-    The signature is fine; only step 2 stops her. A \textbf{nonce} (RFC 8954) would tie the answer to one question,
+  \probbox{The attacker replays an old ``good''}{A real, signed answer is recorded before the revocation and sent later.
+    The signature is fine; only step 2 stops the attack. A \textbf{nonce} (RFC 8954) would tie the answer to one question,
     but big responders make their answers in advance and send them without one.}
   \keymsg{An OCSP answer is a small signed list: check it like a CRL.}
   \say{To samo co cztery kroki przy CRL. Odpowiedź może podpisać sam CA albo osobny responder, któremu CA wystawił certyfikat z EKU OCSPSigning (RFC 6960, 4.2.2.2); każdy inny podpis odrzucamy. Najważniejszy jest krok 2: stara odpowiedź good jest prawdziwie podpisana, więc bez sprawdzania świeżości jest tak samo groźna jak stara lista z zadania 4. Nonce to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 5.}
@@ -1231,8 +1235,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \personnode{al}{0,0}{sIndigo}{Alice}
-      \node[person=sPink] (m) at (5,0) {\faUserSecret};
-      \node[font=\small\bfseries, text=sPinkText, below=0.08cm of m] {Mallory};
+      \attackernode{m}{5,0}
       \node[privval, font=\scriptsize, anchor=south] at (5,0.65) {\faKey\ Carol's stolen key};
       \node[person=sViolet] (r) at (10,0) {\faServer};
       \node[font=\small\bfseries, text=sViolet, below=0.08cm of r] {OCSP responder};
@@ -1244,23 +1247,23 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   \begin{center}\small
     \begin{tabular}{@{}lll@{}}
-      \textbf{soft-fail}: & no answer $\to$ accept & what most browsers did: Mallory wins \nok\\
+      \textbf{soft-fail}: & no answer $\to$ accept & what most browsers did: the attacker wins \nok\\
       \textbf{hard-fail}: & no answer $\to$ reject & safe, but a broken responder breaks the web
     \end{tabular}
   \end{center}
   \vfill
   \plainbox{``Soft-fail revocation checks are like a seat-belt that snaps when you crash.'' \quad (Adam Langley, Google, 2012)}
-  \say{To jest sedno. Mallory, która ma skradziony klucz Carol, i tak stoi między Alice a internetem, więc może też zablokować pytanie OCSP. Przeglądarka, która przy braku odpowiedzi akceptuje, nie dostaje żadnej ochrony dokładnie wtedy, gdy jest potrzebna. Przeglądarki wybrały soft-fail, bo respondery bywają wolne albo niedostępne, a portale Wi-Fi w hotelach blokują wszystko przed zalogowaniem, także pytanie OCSP.}
+  \say{To jest sedno. Atakujący, który ma skradziony klucz Carol, i tak stoi między Alice a internetem, więc może też zablokować pytanie OCSP. Przeglądarka, która przy braku odpowiedzi akceptuje, nie dostaje żadnej ochrony dokładnie wtedy, gdy jest potrzebna. Przeglądarki wybrały soft-fail, bo respondery bywają wolne albo niedostępne, a portale Wi-Fi w hotelach blokują wszystko przed zalogowaniem, także pytanie OCSP.}
 \end{frame}
 
 \begin{frame}{Task 5: OCSP and soft-fail}
   \vfill
   \taskgoal{ask an OCSP responder about Bob's and Carol's certificates, check the answer, then decide with soft-fail and hard-fail.}
-  \taskready{\texttt{ocsp\_ready.py}: the CA's responder, inside the program; Mallory can block it or replay an old answer.}
+  \taskready{\texttt{ocsp\_ready.py}: the CA's responder, inside the program; the attacker can block it or replay an old answer.}
   \vfill
   \opentask{Task5}{about 14 minutes}
   \vfill
-  \say{Około 14 minut. Responder działa w tym samym programie, bez sieci, ale przyjmuje i zwraca prawdziwe bajty OCSP. Pięć TODO: zbudować żądanie, wysłać i sprawdzić podpis, sprawdzić świeżość, odczytać status, napisać decyzję dla obu polityk. Cztery przypadki: Bob, Carol, Carol z zablokowanym pytaniem i Carol ze starą odpowiedzią good, którą Mallory nagrała 5 listopada. Przed uruchomieniem zapytać: co da czwarty przypadek bez kroku 3?}
+  \say{Około 14 minut. Responder działa w tym samym programie, bez sieci, ale przyjmuje i zwraca prawdziwe bajty OCSP. Pięć TODO: zbudować żądanie, wysłać i sprawdzić podpis, sprawdzić świeżość, odczytać status, napisać decyzję dla obu polityk. Cztery przypadki: Bob, Carol, Carol z zablokowanym pytaniem i Carol ze starą odpowiedzią good, którą atakujący nagrał 5 listopada. Przed uruchomieniem zapytać: co da czwarty przypadek bez kroku 3?}
 \end{frame}
 
 \samedot
@@ -1271,7 +1274,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}\small
     \begin{tabular}{@{}lllll@{}}
       \toprule
-      certificate & Mallory? & answer & soft-fail & hard-fail\\
+      certificate & attacker? & answer & soft-fail & hard-fail\\
       \midrule
       \texttt{bob.example} & & good & accept & accept\\
       \texttt{carol.example} & & revoked & reject & reject\\
@@ -1305,7 +1308,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}\small privacy \ok\ the CA does not see Alice \qquad speed \ok\ no extra connection\end{center}
   {\centering\footnotesize TLS extension \texttt{status\_request} (RFC 6066); in TLS 1.3 the answer travels inside the Certificate message.\par}
   \vfill
-  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale co, jeśli Mallory po prostu nie dołączy odpowiedzi?}
+  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale co, jeśli atakujący po prostu nie dołączy odpowiedzi?}
 \end{frame}
 
 % source: RFC 7633 (TLS Feature extension, OID 1.3.6.1.5.5.7.1.24); Let's Encrypt "Ending OCSP Support in 2025": Must-Staple orders fail from 30 Jan 2025 (new accounts), all from 7 May 2025
@@ -1320,7 +1323,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\small Mallory with Carol's stolen key and certificate, without a staple $\to$ the client rejects \ok\par}
+  {\centering\small The attacker with Carol's stolen key and certificate, without a staple $\to$ the client rejects \ok\par}
   \vfill
   \probbox{Rarely used}{One missing staple takes the site down. Let's Encrypt stopped offering Must-Staple in 2025.}
   \say{Must-Staple zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. W praktyce prawie nikt go nie używał, bo serwery nie zawsze miały świeżą odpowiedź. Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
@@ -1420,7 +1423,7 @@ X509v3 CRL Distribution Points:
   \begin{center}\small
     \begin{tabular}{@{}lcccl@{}}
       \toprule
-      & private? & fresh? & Mallory cannot block it? & cost\\
+      & private? & fresh? & attacker cannot block it? & cost\\
       \midrule
       CRL & \ok & days & \nok\ (soft-fail) & big downloads\\
       OCSP & \nok & days & \nok\ (soft-fail) & one question per site\\
@@ -1469,7 +1472,7 @@ X509v3 CRL Distribution Points:
   {\centering\small Both send an X25519 public value and compute the same secret; each hello also carries \textbf{32 fresh random bytes}.
     ClientHello also carries the name: \texttt{server\_name = bob.example}.\par}
   \keymsg{After the hellos there is a shared key, but Alice does not know WHO she shares it with.}
-  \say{Diffie-Hellman bez uwierzytelnienia to zaproszenie dla Mallory w środku, jak w wykładzie 4. Losowe 32 bajty w każdym hello sprawiają, że żadne dwa połączenia nie mają tego samego transkryptu; przyda się to przy CertificateVerify. Serwer wybiera certyfikat po nazwie z ClientHello i po rozszerzeniu signature\_algorithms, w którym klient mówi, jakie podpisy przyjmie (ECDSA albo RSA). Pomiar zrobiłem openssl s\_client 3.0, stąd X25519; przeglądarka wynegocjowałaby dziś hybrydę X25519MLKEM768 z wykładu 5. Kolejne komunikaty mówią, kto jest po drugiej stronie.}
+  \say{Diffie-Hellman bez uwierzytelnienia to zaproszenie dla atakującego w środku, jak w wykładzie 4. Losowe 32 bajty w każdym hello sprawiają, że żadne dwa połączenia nie mają tego samego transkryptu; przyda się to przy CertificateVerify. Serwer wybiera certyfikat po nazwie z ClientHello i po rozszerzeniu signature\_algorithms, w którym klient mówi, jakie podpisy przyjmie (ECDSA albo RSA). Pomiar zrobiłem openssl s\_client 3.0, stąd X25519; przeglądarka wynegocjowałaby dziś hybrydę X25519MLKEM768 z wykładu 5. Kolejne komunikaty mówią, kto jest po drugiej stronie.}
 \end{frame}
 
 \samedot
@@ -1493,7 +1496,7 @@ X509v3 CRL Distribution Points:
   \end{columns}
   \vfill
   {\centering\small A signature, with the leaf's \priv{private key}, over the \textbf{transcript hash}: the hash of all messages so far.\\
-    A certificate is public: Mallory can copy it, but only the key owner can make this signature.\\
+    A certificate is public: the attacker can copy it, but only the key owner can make this signature.\\
     The transcript holds the fresh random bytes of both hellos: a signature from another handshake does not fit.\par}
   \say{Najważniejszy slajd sekcji. Certyfikat mówi, jaki klucz należy do bob.example; CertificateVerify dowodzi, że serwer ma ten klucz teraz, w tym połączeniu. Hash transkryptu obejmuje losowe wartości z hello, więc podpis z innego połączenia nie pasuje.}
 \end{frame}
@@ -1558,7 +1561,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
   \vfill
   \opentask{Task6}{about 10 minutes}
   \vfill
-  \say{Około 10 minut. Trzy podpisy: od Boba, od Mallory z kopią certyfikatu Boba, i stary podpis Boba z wczorajszego połączenia. Weryfikacja jak w wykładzie 8: public\_key().verify.}
+  \say{Około 10 minut. Trzy podpisy: od Boba, od atakującego z kopią certyfikatu Boba, i stary podpis Boba z wczorajszego połączenia. Weryfikacja jak w wykładzie 8: public\_key().verify.}
 \end{frame}
 
 \samedot
@@ -1571,8 +1574,8 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
       who & output & & why\\
       \midrule
       Bob, today & \texttt{signature OK} & \ok & \\
-      Mallory with Bob's certificate & \texttt{signature BAD} & \nok & she has the certificate, not the key\\
-      Mallory replays Bob's old signature & \texttt{signature BAD} & \nok & it was made over another transcript\\
+      attacker with Bob's certificate & \texttt{signature BAD} & \nok & the certificate, but not the key\\
+      attacker replays Bob's old signature & \texttt{signature BAD} & \nok & it was made over another transcript\\
       \bottomrule
     \end{tabular}
   \end{center}
@@ -1651,12 +1654,12 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
 
 \begin{frame}{Task 7: log in with a certificate}
   \vfill
-  \taskgoal{connect to Bob's server as Alice with her certificate, then without one, then as Mallory.}
+  \taskgoal{connect to Bob's server as Alice with her certificate, then without one, then as the attacker.}
   \taskready{\texttt{mtls\_ready.py} starts the server; for clients it trusts only Bob Staff CA.}
   \vfill
   \opentask{Task7}{about 10 minutes}
   \vfill
-  \say{Około 10 minut. Jedna nowa funkcja: context.load\_cert\_chain(certyfikat, klucz) po stronie klienta. Mallory ma certyfikat z nazwą Alice, ale zrobiła go sama.}
+  \say{Około 10 minut. Jedna nowa funkcja: context.load\_cert\_chain(certyfikat, klucz) po stronie klienta. Atakujący ma certyfikat z nazwą Alice, ale zrobił go sam.}
 \end{frame}
 
 \samedot
@@ -1670,7 +1673,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
       \midrule
       Alice & \texttt{hello, Alice: you are logged in} & \ok\\
       no certificate & \texttt{rejected: TLSV13\_ALERT\_CERTIFICATE\_REQUIRED} & \nok\\
-      Mallory & \texttt{rejected: TLSV1\_ALERT\_UNKNOWN\_CA} \ \ (her certificate also says ``Alice'') & \nok\\
+      attacker & \texttt{rejected: TLSV1\_ALERT\_UNKNOWN\_CA} \ \ (the certificate also says ``Alice'') & \nok\\
       \bottomrule
     \end{tabular}
   \end{center}
@@ -1716,7 +1719,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
   \begin{center}\small
     \begin{tabular}{@{}lllll@{}}
       validation \ok & + & pin matches \ok & $\to$ & connect\\
-      validation \ok & + & pin differs \nok & $\to$ & reject (Mallory with a certificate from another CA)
+      validation \ok & + & pin differs \nok & $\to$ & reject (an attacker with a certificate from another CA)
     \end{tabular}
   \end{center}
   \vfill
@@ -1849,7 +1852,7 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
       \textbf{2015} & HTTP Public Key Pinning (RFC 7469): a site sends \texttt{Public-Key-Pins: pin-sha256="..."; max-age=...},
         and the browser remembers the pins.\\[6pt]
       \textbf{problems} & a wrong pin locks the site out for months (``HPKP suicide'');
-        Mallory who takes over a server can set \textbf{her} pins and ask for a ransom; very few sites used it.\\[6pt]
+        an attacker who takes over a server can set \textbf{their own} pins and ask for a ransom; very few sites used it.\\[6pt]
       \textbf{2019 to 2020} & removed from Chrome and Firefox. Instead: Certificate Transparency (Lecture 10).
     \end{tabular}
   \end{center}

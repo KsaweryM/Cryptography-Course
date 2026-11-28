@@ -16,7 +16,7 @@ print("not done yet: TODO 1")    # delete this line when TODO 1 is done
 #         Print the first line of the new file.
 print("not done yet: TODO 2")    # delete this line when TODO 2 is done
 
-# TODO 3: play Mallory, who copied server-locked.key: load it with password=None, then with b"123456".
+# TODO 3: play the attacker, who copied server-locked.key: load it with password=None, then with b"123456".
 #         Catch the errors (try / except (TypeError, ValueError) as e) and print them.
 #         Then load it with PASSPHRASE and print key.key_size.
 print("not done yet: TODO 3")    # delete this line when TODO 3 is done

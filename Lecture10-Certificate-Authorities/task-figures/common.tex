@@ -1,7 +1,7 @@
 % Shared preamble of the task figures of Lecture 10 (a copy of Lecture02-ChaCha20/task-figures/common.tex).
 % The colours and styles are copied from the preamble of ../main.tex (keep them in sync).
 % Roles as in ../main.tex (and Lectures 9 and 11): Alice, the client, indigo; Bob, the website owner,
-% and leaf certificates teal; Mallory pink, root CA violet, private keys amber, intermediate CAs brown.
+% and leaf certificates teal; the attacker pink, root CA violet, private keys amber, intermediate CAs brown.
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \renewcommand{\familydefault}{\sfdefault}
@@ -16,7 +16,7 @@
 \definecolor{LightGray}{HTML}{F5F6FA}
 % ---------- actors and categories (S1 to S6) ----------
 \definecolor{sIndigo}{HTML}{5C6BC0}   % Alice, the client
-\definecolor{sPink}{HTML}{EC407A}     % Mallory
+\definecolor{sPink}{HTML}{EC407A}     % the attacker
 \definecolor{sViolet}{HTML}{7E57C2}   % root CA
 \definecolor{sAmber}{HTML}{FFB300}    % private keys
 \definecolor{sTeal}{HTML}{26A69A}     % Bob, the website owner, leaf certificates
@@ -85,5 +85,9 @@
 \newcommand{\person}[4]{%
   \node[circle, fill=#3, text=white, minimum size=1.2cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faUser};
   \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
+  \node[circle, fill=sPink, text=white, minimum size=1.2cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 \tikzset{privkey/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
   sig/.style={-{Stealth}, very thick, nInk}}

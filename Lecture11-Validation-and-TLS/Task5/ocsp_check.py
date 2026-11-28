@@ -1,5 +1,5 @@
 """Task 5: ask the OCSP responder about two certificates, then decide like a browser.
-What happens when Mallory blocks the question, or answers it with an old answer?"""
+What happens when the attacker blocks the question, or answers it with an old answer?"""
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509 import ocsp
 
@@ -8,7 +8,7 @@ from ocsp_ready import NOW, Responder, load_cert, name_of, next_update_of, respo
 responder = Responder()
 ca = load_cert("issuing_ca.pem")            # the CA that issued the certificates and signs the answers
 
-# (the certificate, what Mallory does with the OCSP request: None, "blocks" or "replays")
+# (the certificate, what the attacker does with the OCSP request: None, "blocks" or "replays")
 CASES = [("bob.pem", None), ("carol.pem", None), ("carol.pem", "blocks"), ("carol.pem", "replays")]
 
 
@@ -33,10 +33,10 @@ def decide(status, policy):
     return "not done yet: TODO 5"
 
 
-NOTES = {None: "", "blocks": "Mallory blocks OCSP", "replays": "Mallory replays an old answer"}
+NOTES = {None: "", "blocks": "attacker blocks OCSP", "replays": "attacker replays an old answer"}
 for k in range(len(CASES)):
     cert = load_cert(CASES[k][0])
-    responder.mallory = CASES[k][1]
+    responder.attacker = CASES[k][1]
     status = ask_status(cert)
-    print("%-14s %-30s answer: %-8s soft-fail: %-7s hard-fail: %s"
+    print("%-14s %-31s answer: %-8s soft-fail: %-7s hard-fail: %s"
           % (name_of(cert), NOTES[CASES[k][1]], status, decide(status, "soft-fail"), decide(status, "hard-fail")))

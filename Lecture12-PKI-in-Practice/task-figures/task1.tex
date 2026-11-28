@@ -2,7 +2,7 @@
 % CHECKED (python3, Task1/solution/check_updates.py, 2026-11-15):
 %   publisher.pem: CN = Alice Software Ltd, issuer Trusty Code CA, 2024-01-01 to 2025-01-01, EKU Code Signing
 %   2.1 setup: TSA time 2024-06-12; 2.2: no timestamp; 2.3: TSA time 2025-03-02;
-%   2.4: the token says 2024-05-20 (edited by Mallory, the TSA signed 2025-05-20); 2.1 mirror: data changed;
+%   2.4: the token says 2024-05-20 (edited by the attacker, the TSA signed 2025-05-20); 2.1 mirror: data changed;
 %   2.2 hotfix: TSA time 2024-10-15; code-ca.crl: invalidity date 2024-09-01 (revoked 2024-09-03)
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
@@ -51,7 +51,7 @@
     \node[circle, draw=AccentOrange, thick, fill=white, minimum size=0.7cm, font=\bfseries, text=AccentOrange] at (34.5,\y) {?};
   }
   % notes on two files
-  \node[font=\scriptsize, text=sPinkText, anchor=north east] at (-0.6,-6.05) {Mallory edited the time in the token};
+  \node[font=\scriptsize, text=sPinkText, anchor=north east] at (-0.6,-6.05) {the attacker edited the time in the token};
   \node[font=\scriptsize, text=sPinkText, anchor=north east] at (-0.6,-7.5) {a mirror site: same signature, changed bytes};
   % ---------- legend ----------
   \node[note, anchor=west, align=left] at (-14,-10.5)

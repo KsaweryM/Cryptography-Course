@@ -4,7 +4,7 @@
 
 Alice typed `bob.example`. Six servers sent her six chains (the leaf first, then the certificates above it), and her trust store holds one root, the **Trusty Root CA**. Each chain breaks at most one rule. In Task 1 a library did all the checks for you; now you write them yourself, one by one, and find which rule each chain breaks.
 
-![Six chains, leaf first. case1: bob.example signed by Trusty Issuing CA 1. case2: bob.example signed by Trusty Issuing CA 0, valid until 30 Jun 2026. case3: *.bob.example signed by Trusty Issuing CA 1. case4: bob.example signed by mallory.example, signed by Trusty Issuing CA 1. case5: bob.example signed by Trusty Issuing CA 1. case6: bob.example for clientAuth only, signed by Trusty Issuing CA 1. The trust store holds Trusty Root CA. Your checks in check(): 1 signatures up to a trusted root, 2 dates of every certificate, 3 the name with the wildcard rule, 4 every issuer is a CA, 5 the leaf is for a server.](figure.svg)
+![Six chains, leaf first. case1: bob.example signed by Trusty Issuing CA 1. case2: bob.example signed by Trusty Issuing CA 0, valid until 30 Jun 2026. case3: *.bob.example signed by Trusty Issuing CA 1. case4: bob.example signed by attacker.example, signed by Trusty Issuing CA 1. case5: bob.example signed by Trusty Issuing CA 1. case6: bob.example for clientAuth only, signed by Trusty Issuing CA 1. The trust store holds Trusty Root CA. Your checks in check(): 1 signatures up to a trusted root, 2 dates of every certificate, 3 the name with the wildcard rule, 4 every issuer is a CA, 5 the leaf is for a server.](figure.svg)
 
 ## Goal
 
@@ -51,12 +51,12 @@ One line per case: one good chain and five different failures.
 case1.pem  2 certificates  OK
 case2.pem  2 certificates  check 2: certificate 1 is not valid now (until 2026-06-30)
 case3.pem  2 certificates  check 3: bob.example is not in ['*.bob.example']
-case4.pem  3 certificates  check 4: certificate 1 (mallory.example) is not a CA
+case4.pem  3 certificates  check 4: certificate 1 (attacker.example) is not a CA
 case5.pem  2 certificates  check 1: certificate 1 is not signed by a trusted root
 case6.pem  2 certificates  check 5: the leaf is for ['clientAuth'], not for a server
 ```
 
-OpenSSL agrees (`openssl verify -purpose sslserver -verify_hostname bob.example`): errors 10 (expired), 62 (hostname mismatch), 79 (invalid CA certificate), 7 (signature failure) and 26 (unsuitable purpose). In case 4 every signature, date and name is fine: Mallory used her real leaf as a CA, and only Basic Constraints stops her. In case 5 she made her own "Trusty Issuing CA 1" with the right name, but she cannot make the root's signature.
+OpenSSL agrees (`openssl verify -purpose sslserver -verify_hostname bob.example`): errors 10 (expired), 62 (hostname mismatch), 79 (invalid CA certificate), 7 (signature failure) and 26 (unsuitable purpose). In case 4 every signature, date and name is fine: the attacker used a real leaf as a CA, and only Basic Constraints stops the attack. In case 5 the attacker made their own "Trusty Issuing CA 1" with the right name, but cannot make the root's signature.
 
 </details>
 

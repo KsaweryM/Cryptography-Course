@@ -2,9 +2,9 @@
 
 ## The situation
 
-Alice wants to know whether two certificates from **Trusty Issuing CA 1** are still good: Bob's (serial `0x1001`) and Carol's (serial `0x1002`, revoked on 10 November 2026). She asks the CA's OCSP responder, which sends back a signed answer: good, revoked or unknown. In the third case Carol's stolen key is in Mallory's hands, and Mallory, who sits between Alice and the network, simply drops Alice's question. What should Alice do when no answer comes? In the fourth case Mallory is smarter: she sends back an answer she recorded on 5 November, before the revocation. It says "good" and it really is signed by the CA, but it was valid only until 12 November.
+Alice wants to know whether two certificates from **Trusty Issuing CA 1** are still good: Bob's (serial `0x1001`) and Carol's (serial `0x1002`, revoked on 10 November 2026). She asks the CA's OCSP responder, which sends back a signed answer: good, revoked or unknown. In the third case Carol's stolen key is in the hands of an attacker who sits between Alice and the network and simply drops Alice's question. What should Alice do when no answer comes? In the fourth case the attacker is smarter and sends back an answer recorded on 5 November, before the revocation. It says "good" and it really is signed by the CA, but it was valid only until 12 November.
 
-![Alice's program ocsp_check.py and the OCSP responder of Trusty Issuing CA 1. Four questions: about bob.example serial 0x1001, about carol.example serial 0x1002, again about carol.example, but Mallory drops the request, and once more about carol.example, but Mallory answers with an answer she recorded on 5 Nov: good, signed by the CA, This Update 5 Nov 2026, Next Update 12 Nov 2026. 1 the request goes out as DER bytes, 2 a signed answer comes back. 3 is the answer still fresh? 4 good, revoked or unknown? 5 decide, with soft-fail and with hard-fail: accept or reject, for each of the four cases?](figure.svg)
+![Alice's program ocsp_check.py and the OCSP responder of Trusty Issuing CA 1. Four questions: about bob.example serial 0x1001, about carol.example serial 0x1002, again about carol.example, but the attacker drops the request, and once more about carol.example, but the attacker answers with an answer recorded on 5 Nov: good, signed by the CA, This Update 5 Nov 2026, Next Update 12 Nov 2026. 1 the request goes out as DER bytes, 2 a signed answer comes back. 3 is the answer still fresh? 4 good, revoked or unknown? 5 decide, with soft-fail and with hard-fail: accept or reject, for each of the four cases?](figure.svg)
 
 ## Goal
 
@@ -13,7 +13,7 @@ Ask the responder about the certificates, check the signed answer, then decide l
 ## Ready for you
 
 - `ocsp_ready.py` (do not change it):
-  - `Responder`: the CA's OCSP responder, running inside your program (no network). `responder.ask(request_bytes)` takes the bytes of an OCSP request and returns the bytes of a signed OCSP response. `responder.mallory` says what Mallory does: `None` (nothing), `"blocks"` (`ask` raises `ConnectionError`, as if she dropped the request) or `"replays"` (`ask` returns her recorded old answer).
+  - `Responder`: the CA's OCSP responder, running inside your program (no network). `responder.ask(request_bytes)` takes the bytes of an OCSP request and returns the bytes of a signed OCSP response. `responder.attacker` says what the attacker does: `None` (nothing), `"blocks"` (`ask` raises `ConnectionError`, as if the request was dropped) or `"replays"` (`ask` returns the recorded old answer).
   - `response_signed_by(response, issuer)`: `True` if the response was signed with the issuer's private key.
   - `next_update_of(response)`: the Next Update of the answer; `NOW`: the time now. They can be compared with `<`.
   - `load_cert(filename)`, `name_of(cert)`.
@@ -57,13 +57,13 @@ Four lines. Look at the last two: Carol's certificate is revoked, but what does 
 <summary>Check your answer</summary>
 
 ```
-bob.example                                   answer: good     soft-fail: accept  hard-fail: accept
-carol.example                                 answer: revoked  soft-fail: reject  hard-fail: reject
-carol.example  Mallory blocks OCSP            answer: None     soft-fail: accept  hard-fail: reject
-carol.example  Mallory replays an old answer  answer: None     soft-fail: accept  hard-fail: reject
+bob.example                                    answer: good     soft-fail: accept  hard-fail: accept
+carol.example                                  answer: revoked  soft-fail: reject  hard-fail: reject
+carol.example  attacker blocks OCSP            answer: None     soft-fail: accept  hard-fail: reject
+carol.example  attacker replays an old answer  answer: None     soft-fail: accept  hard-fail: reject
 ```
 
-With soft-fail, one dropped question turns a revoked certificate into an accepted one; Mallory, who has Carol's key, is exactly the person who can drop it. The old answer is a real signature of the CA, so step 2 lets it through; only step 3 stops it. Without step 3 the last line says `answer: good`, and even hard-fail accepts. The request is 69 bytes; the answer is about 260 bytes for `good` and about 290 for `revoked` (an ECDSA signature is 70 to 72 bytes, so the size changes a little from run to run).
+With soft-fail, one dropped question turns a revoked certificate into an accepted one; the attacker, who has Carol's key, is exactly the one who can drop it. The old answer is a real signature of the CA, so step 2 lets it through; only step 3 stops it. Without step 3 the last line says `answer: good`, and even hard-fail accepts. The request is 69 bytes; the answer is about 260 bytes for `good` and about 290 for `revoked` (an ECDSA signature is 70 to 72 bytes, so the size changes a little from run to run).
 
 </details>
 

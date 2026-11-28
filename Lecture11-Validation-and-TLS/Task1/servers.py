@@ -4,7 +4,7 @@ Each server pretends to be bob.example and sends its own certificate file from c
     good             the leaf of bob.example and the intermediate, both from the Trusty CA
     expired          the same, but the leaf ended on 1 October 2026
     wrong_name       a good certificate, but for carol.example
-    unknown_ca       a certificate for bob.example from "Mallory Root CA"
+    unknown_ca       a certificate for bob.example from "Attacker Root CA"
     self_signed      a certificate for bob.example signed with its own key
     no_intermediate  the good leaf, but the server forgot to send the intermediate
 """

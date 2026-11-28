@@ -1,5 +1,5 @@
 # Task 5: one signature, two certificates.
-# Mallory prepared the to-be-signed parts (tbsCertificate) of two certificates that differ in 6 bytes.
+# An attacker prepared the to-be-signed parts (tbsCertificate) of two certificates that differ in 6 bytes.
 # Trusty CA signed A, the harmless one.
 import hashlib
 from trusty import load_file, verify, what_it_says

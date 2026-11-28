@@ -2,17 +2,17 @@
 
 ## The situation
 
-Bob's server `bob.example` does not use passwords. It uses **mutual TLS**: during the handshake it asks the client for a certificate, and it lets in only clients whose certificate was issued by **Bob Staff CA**, Bob's private CA for his staff. Alice has such a certificate. Mallory made her own certificate that also says `CN = Alice`, signed by herself.
+Bob's server `bob.example` does not use passwords. It uses **mutual TLS**: during the handshake it asks the client for a certificate, and it lets in only clients whose certificate was issued by **Bob Staff CA**, Bob's private CA for his staff. Alice has such a certificate. An attacker made their own certificate that also says `CN = Alice`, signed by itself.
 
-![Three clients connect to Bob's server bob.example: Alice with a certificate CN = Alice issued by Bob Staff CA; Alice with no certificate; Mallory with a certificate CN = Alice issued by "Alice", made by Mallory. For clients, the server trusts only Bob Staff CA. What does the server say to each? Steps: 1 trust the server's root, 2 load your certificate and key, 3 connect and read the answer.](figure.svg)
+![Three clients connect to Bob's server bob.example: Alice with a certificate CN = Alice issued by Bob Staff CA; Alice with no certificate; the attacker with a certificate CN = Alice issued by "Alice", made by the attacker. For clients, the server trusts only Bob Staff CA. What does the server say to each? Steps: 1 trust the server's root, 2 load your certificate and key, 3 connect and read the answer.](figure.svg)
 
 ## Goal
 
-Connect to Bob's server three times: as Alice with her certificate, without a certificate, and as Mallory, and print what happens.
+Connect to Bob's server three times: as Alice with her certificate, without a certificate, and as the attacker, and print what happens.
 
 ## Ready for you
 
-- `mtls_ready.py` (do not change it): `start_server()` starts Bob's server on 127.0.0.1 and returns its port. The server greets the client by the name in its certificate. `SERVER_ROOT` is the root that the client trusts for the server; `ALICE` and `MALLORY` are pairs `(certificate file, key file)`.
+- `mtls_ready.py` (do not change it): `start_server()` starts Bob's server on 127.0.0.1 and returns its port. The server greets the client by the name in its certificate. `SERVER_ROOT` is the root that the client trusts for the server; `ALICE` and `ATTACKER` are pairs `(certificate file, key file)`.
 - `certs/`: all the certificates and keys.
 - `client.py`: the three cases and the loop that prints the result of `log_in()`.
 
@@ -38,10 +38,10 @@ Alice is let in; the other two are rejected, for two different reasons.
 ```
 Alice           hello, Alice: you are logged in
 no certificate  rejected: TLSV13_ALERT_CERTIFICATE_REQUIRED
-Mallory         rejected: TLSV1_ALERT_UNKNOWN_CA
+attacker        rejected: TLSV1_ALERT_UNKNOWN_CA
 ```
 
-Mallory's certificate says `CN = Alice` too, but the server checks who issued it before it reads the name: the issuer is not Bob Staff CA, so the server answers with the alert `unknown_ca`.
+The attacker's certificate says `CN = Alice` too, but the server checks who issued it before it reads the name: the issuer is not Bob Staff CA, so the server answers with the alert `unknown_ca`.
 
 </details>
 

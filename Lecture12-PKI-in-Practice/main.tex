@@ -218,7 +218,7 @@
 % ======================================================================
 % Colour mapping for this lecture (colour rules, section 6)
 %   S1 sIndigo : Alice: signs code, documents and mail; in HTTPS the browser (as in Lectures 9 to 11)
-%   S2 sPink   : Mallory, the attacker, and a fake or rogue certificate
+%   S2 sPink   : the attacker, and a fake or rogue certificate
 %   S3 sViolet : a certificate (it carries the public key)
 %   S4 sAmber  : a private key (black text on it)
 %   S5 sTeal   : Bob: checks code and mail (the user, the relying party); in HTTPS the owner of the website
@@ -241,9 +241,10 @@
 \newcommand{\personnode}[4]{%
   \node[person=#3] (#1) at (#2) {\faUser};
   \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
-\newcommand{\mallorynode}[2]{%
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
   \node[person=sPink] (#1) at (#2) {\faUserSecret};
-  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Mallory};}
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 % a tile with a big icon, a name and a line under it: \icontile{x,y}{width}{icon}{name}{text}
 \newcommand{\icontile}[5]{%
   \node[hw, minimum width=#2, minimum height=3.0cm] (t) at (#1) {};
@@ -457,8 +458,8 @@
       \draw[data] (a) -- (f);
       \draw[data] (f) -- (net);
       \draw[data] (net) -- (b);
-      \mallorynode{m}{7.2,2.4}
-      \draw[data, sPink, dashed] (m.south) -- (net.north);
+      \attackernode{m}{7.2,2.4}
+      \draw[data, sPink, dashed] (mlbl.south) -- (net.north);
       \node[font=\scriptsize, text=sPinkText, anchor=west] at (7.9,2.4) {adds malware?};
       \node[qmark] at (11.4,1.3) {?};
     \end{tikzpicture}
@@ -530,7 +531,7 @@
       \probbox{Stuxnet, 2010: stolen keys}{The worm's drivers were signed with the real private keys of two hardware companies, Realtek and JMicron. Windows saw valid signatures.}
       \centering
       \begin{tikzpicture}
-        \mallorynode{m}{0,0}
+        \attackernode{m}{0,0}
         \node[privval, font=\scriptsize] (k) at (2.4,0.2) {\faKey\ Realtek's key};
         \draw[data, sPink] (k) -- (m);
       \end{tikzpicture}
@@ -626,7 +627,7 @@
       \node[font=\large, anchor=east] at (t1.west) {\ok\ };
       \node[cabox, font=\scriptsize] (t2) at (10.0,-1.05) {\faClock\ stamp: Oct};
       \node[font=\large, anchor=west] (x2) at (t2.east) {\ \nok};
-      \mallorynode{m}{18.0,-0.55}
+      \attackernode{m}{18.0,-0.55}
       \draw[data, sPink] (m.west) -- (x2.east);
     \end{tikzpicture}
   \end{center}
@@ -674,7 +675,7 @@
       \texttt{photoedit-2.1-setup.exe} & \ok\ accept & signed 2024-06-12, inside the validity period \\
       \texttt{photoedit-2.2-update.exe} & \nok\ reject & no timestamp, the certificate expired on 2025-01-01 \\
       \texttt{photoedit-2.3-update.exe} & \nok\ reject & signed 2025-03-02, after the certificate expired \\
-      \texttt{photoedit-2.4-update.exe} & \nok\ reject & bad timestamp: Mallory moved the time back \\
+      \texttt{photoedit-2.4-update.exe} & \nok\ reject & bad timestamp: the attacker moved the time back \\
       \texttt{photoedit-2.1-setup-mirror.exe} & \nok\ reject & bad signature: the file was changed \\
       \texttt{photoedit-2.2-hotfix.exe} & \nok\ reject & signed 2024-10-15, after the key was stolen (2024-09-01) \\
       \bottomrule
@@ -800,7 +801,7 @@
     \column{0.47\textwidth}
       \small The output:\\[4pt]
       \terminal{CMS Verification successful}\\[8pt]
-      \small Mallory changes ``at 10'' to ``at 11'':\\[4pt]
+      \small The attacker changes ``at 10'' to ``at 11'':\\[4pt]
       \terminal{CMS Verification failure}\\[8pt]
       \scriptsize\textcolor{gray}{The mail starts with\\ \texttt{Content-Type: multipart/signed;}\\ \texttt{protocol="application/pkcs7-signature"}}
   \end{columns}
@@ -876,14 +877,14 @@
       \draw[data] (pc) -- (ap);
       \draw[data] (ap) -- (r);
       \node[circle, fill=sPink, text=white, font=\fontsize{20}{22}\selectfont, minimum size=1.1cm] (fake) at (4.4,-1.7) {\faWifi};
-      \node[font=\scriptsize\bfseries, text=sPinkText, right=0.1cm of fake, align=left] {Mallory's ``eduroam''\\ \normalfont any certificate};
+      \node[font=\scriptsize\bfseries, text=sPinkText, right=0.1cm of fake, align=left] {the attacker's ``eduroam''\\ \normalfont any certificate};
       \draw[data, sPink, dashed] (pc) to node[below left, font=\scriptsize, text=sPinkText] {password} (fake);
     \end{tikzpicture}
   \end{center}
   \vfill
   \probbox{A common mistake}{The laptop does not check the RADIUS server's certificate, so it sends the login to a fake access point.}
   \keymsg{Set the CA and the server name in the Wi-Fi profile: the client must check the server's certificate.}
-  \say{802.1X: laptop, punkt dostępowy i serwer RADIUS, który decyduje. Przy logowaniu hasłem (PEAP) serwer i tak pokazuje certyfikat; jeśli urządzenie go nie sprawdza, Mallory stawia sieć o tej samej nazwie i zbiera loginy. Dlatego eduroam każe instalować profil (narzędzie geteduroam), w którym są CA i nazwa serwera.}
+  \say{802.1X: laptop, punkt dostępowy i serwer RADIUS, który decyduje. Przy logowaniu hasłem (PEAP) serwer i tak pokazuje certyfikat; jeśli urządzenie go nie sprawdza, atakujący stawia sieć o tej samej nazwie i zbiera loginy. Dlatego eduroam każe instalować profil (narzędzie geteduroam), w którym są CA i nazwa serwera.}
 \end{frame}
 
 \begin{frame}{Five uses side by side}
@@ -935,7 +936,7 @@
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \mallorynode{m}{0,0}
+      \attackernode{m}{0,0}
       \node[privval, font=\small] (k) at (3.0,0.7) {\faKey\ shop's private key};
       \node[certbox, font=\small] (c) at (3.0,-0.7) {\faCertificate\ shop.bob.example};
       \draw[data, sPink] (k.west) -- (m);
@@ -944,16 +945,16 @@
       \node[win, minimum width=4.4cm, minimum height=2.2cm] (w) at (8.8,0) {};
       \fill[nFill] ([shift={(0.03,-0.03)}]w.north west) rectangle ([shift={(-0.03,-0.5)}]w.north east);
       \node[font=\scriptsize, text=nInk] at ([yshift=-0.27cm]w.north) {\faLock\ https://shop.bob.example};
-      \node[font=\small\bfseries, text=sPinkText] at (8.8,-0.3) {Mallory's server};
+      \node[font=\small\bfseries, text=sPinkText] at (8.8,-0.3) {the attacker's server};
       \draw[data] (4.9,0) -- (w.west);
       \personnode{a}{12.4,0}{sIndigo}{Alice}
       \node[font=\large] at (11.5,0.9) {\ok};
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small With the key, Mallory passes every check, until the certificate expires or is revoked.\end{center}
+  \begin{center}\small With the key, the attacker passes every check, until the certificate expires or is revoked.\end{center}
   \keymsg{Whoever holds the private key is the server: the certificate is public, the key is everything.}
-  \say{Certyfikat i tak jest publiczny, każdy może go pobrać. Cała tożsamość to klucz prywatny. Z kluczem Mallory przechodzi wszystkie testy przeglądarki; ratuje tylko odwołanie (wykład 11) albo koniec ważności.}
+  \say{Certyfikat i tak jest publiczny, każdy może go pobrać. Cała tożsamość to klucz prywatny. Z kluczem atakujący przechodzi wszystkie testy przeglądarki; ratuje tylko odwołanie (wykład 11) albo koniec ważności.}
 \end{frame}
 
 \samedot
@@ -1004,7 +1005,7 @@
 \begin{frame}{Task 2: lock the key file}
   \begin{columns}[c,onlytextwidth]
     \column{0.55\textwidth}
-      \taskgoal{encrypt a key file, try to open it as Mallory, and allow only the owner to read it.}
+      \taskgoal{encrypt a key file, try to open it as the attacker, and allow only the owner to read it.}
       \taskready{\texttt{server.key} (RSA, 2048 bits, not encrypted) and a passphrase.}
     \column{0.43\textwidth}
       \centering
@@ -1012,7 +1013,7 @@
         \node[privval, font=\scriptsize\ttfamily] (a) at (0,0) {server.key};
         \node[draw=sAmber, thick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily] (b) at (3.4,0) {\faLock\ server-locked.key};
         \draw[data] (a) -- (b);
-        \mallorynode{m}{3.4,-1.6}
+        \attackernode{m}{3.4,-1.6}
         \draw[data, sPink, dashed] (m) -- (b);
         \node[qmark] at (4.5,-1.3) {?};
       \end{tikzpicture}
@@ -1030,7 +1031,7 @@
     \renewcommand{\arraystretch}{1.35}
     \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.6cm}l@{}}
       \toprule
-      \textbf{Mallory tries} & \textbf{result} & \\
+      \textbf{The attacker tries} & \textbf{result} & \\
       \midrule
       \texttt{server.key}, no password & loaded, RSA 2048 bits & \nok \\
       \texttt{server-locked.key}, no password & \texttt{TypeError: Password was not given but private key is encrypted} & \ok \\
@@ -1041,7 +1042,7 @@
   \end{center}
   \vfill
   \keymsg{An encrypted key file is useless to a thief without the passphrase; mode 600 keeps others from even copying it.}
-  \say{Znaczek ok oznacza: dobrze dla nas, Mallory przegrała. Pierwszy tryb zależy od systemu (u mnie 0o664, zwykle 0o644). Przy słabym haśle Mallory może próbować offline; dlatego długie hasło albo sprzęt.}
+  \say{Znaczek ok oznacza: dobrze dla nas, atakujący przegrał. Pierwszy tryb zależy od systemu (u mnie 0o664, zwykle 0o644). Przy słabym haśle atakujący może próbować offline; dlatego długie hasło albo sprzęt.}
 \end{frame}
 
 \begin{frame}{Level 2: keys in hardware}
@@ -1056,7 +1057,7 @@
         \node[text=white, font=\scriptsize, anchor=south] at (hsm.south) {\faLock\ never leaves};
         \draw[data] (1.1,0.45) to node[above, font=\scriptsize] {hash to sign} (3.2,0.45);
         \draw[data] (3.2,-0.45) to node[below, font=\scriptsize] {signature} (1.1,-0.45);
-        \mallorynode{m}{4.6,-2.6}
+        \attackernode{m}{4.6,-2.6}
         \draw[data, sPink, dashed] (m) -- (hsm.south);
         \node[font=\large] at (5.4,-1.75) {\nok};
       \end{tikzpicture}
@@ -1145,7 +1146,7 @@
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \personnode{a}{0,0}{sIndigo}{Alice's program}
-      \mallorynode{m}{5.2,0}
+      \attackernode{m}{5.2,0}
       \node[hwmain, minimum width=2.2cm, minimum height=1.4cm] (s) at (10.4,0) {\faServer\\ real shop};
       \node[fakebox, font=\scriptsize, anchor=south] at (5.2,0.75) {\faCertificate\ shop.bob.example, self-signed};
       \draw[data] (a) to node[below, font=\scriptsize] {password, card number} (m);
@@ -1155,9 +1156,9 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small Mallory makes any certificate she likes, and the program talks to her.\\ She reads everything and passes it on to the real shop.\end{center}
+  \begin{center}\small The attacker makes any certificate, and the program accepts it.\\ The attacker reads everything and passes it on to the real shop.\end{center}
   \keymsg{With validation off, TLS still encrypts, but to whoever is in the middle.}
-  \say{To jest atak Mallory w środku z wykładu 9. Szyfrowanie nadal działa, tylko klucz uzgadniamy z Mallory. Alice nic nie widzi.}
+  \say{To jest atak man-in-the-middle z wykładu 9. Szyfrowanie nadal działa, tylko klucz uzgadniamy z atakującym. Alice nic nie widzi.}
 \end{frame}
 
 \samedot
@@ -1203,8 +1204,8 @@
     \column{0.48\textwidth}
       \centering
       \begin{tikzpicture}
-        \foreach \p/\w/\st [count=\k from 0] in {8443/the real shop/certbox, 8444/{Mallory, self-signed}/fakebox,
-            8445/{Mallory, her own name}/fakebox, 8446/an expired copy/certbox} {
+        \foreach \p/\w/\st [count=\k from 0] in {8443/the real shop/certbox, 8444/{attacker, self-signed}/fakebox,
+            8445/{attacker, own name}/fakebox, 8446/an expired copy/certbox} {
           \node[\st, font=\scriptsize, minimum width=4.4cm, anchor=west] at (0,{-0.62*\k}) {\faServer\ \p: \w};
           \node[qmark, minimum size=0.45cm, font=\scriptsize\bfseries] at (4.9,{-0.62*\k}) {?};
         }
@@ -1215,7 +1216,7 @@
   \say{Około 12 minut. Wszystkie cztery serwery mówią, że są shop.bob.example. Najpierw klient z CERT\_NONE, potem create\_default\_context z naszym CA. Porty 8443 do 8446 na 127.0.0.1, bez internetu.}
 \end{frame}
 
-% CHECKED: Task3/solution/client.py, Python 3.12.3, OpenSSL 3.0.13, 2026-11-26 (certificates regenerated that day,
+% CHECKED: Task3/solution/client.py, Python 3.12.3, OpenSSL 3.0.13, 2026-11-28 (certificates regenerated that day,
 %   the three good ones valid until 2045-09-01, the expired copy until 2025-08-20)
 \samedot
 \begin{frame}{Task 3: what we saw}
@@ -1227,8 +1228,8 @@
       \textbf{port} & \textbf{server} & \textbf{broken client} & \textbf{correct client} \\
       \midrule
       8443 & the real shop & talks \ok & talks \ok \\
-      8444 & Mallory, self-signed & talks \nok & refused: \texttt{self-signed certificate} \\
-      8445 & Mallory, her own name & talks \nok & refused: \texttt{Hostname mismatch, certificate is not valid for 'shop.bob.example'.} \\
+      8444 & attacker, self-signed & talks \nok & refused: \texttt{self-signed certificate} \\
+      8445 & attacker, own name & talks \nok & refused: \texttt{Hostname mismatch, certificate is not valid for 'shop.bob.example'.} \\
       8446 & an expired copy & talks \nok & refused: \texttt{certificate has expired} \\
       \bottomrule
     \end{tabular}
@@ -1481,7 +1482,7 @@
       \centering
       \begin{tikzpicture}
         \node[actorlight=sTeal, font=\scriptsize, text width=4.6cm] at (0,0.7) {A: shop.bob.example is a website. It may NOT sign certificates.};
-        \node[actorlight=sPink, font=\scriptsize, text width=4.6cm] at (0,-0.7) {B: Mallory is a CA. She may sign certificates for any website.};
+        \node[actorlight=sPink, font=\scriptsize, text width=4.6cm] at (0,-0.7) {B: attacker.example is a CA. It may sign certificates for any website.};
         \node[qmark] at (3.0,0) {?};
       \end{tikzpicture}
   \end{columns}
@@ -1490,7 +1491,7 @@
   \say{Około 5 minut. Liczenie różnych bajtów i skróty są gotowe w pliku, bo to było zadanie 4 z wykładu 7 na tej samej parze Wanga; nowe jest tylko sprawdzenie podpisu CA. tbsCertificate to część certyfikatu, którą CA podpisuje (wykład 9), a nie CSR: CSR podpisuje wnioskodawca. Pierwsze 128 bajtów to słynna kolizja MD5 z 2004; jeden bajt z nich wybiera zdanie, które pokazuje program. Uproszczenie: w prawdziwym certyfikacie bajty kolizji siedzą w polu klucza publicznego, a rolę zdania gra flaga CA.}
 \end{frame}
 
-% CHECKED: Task5/solution/collide.py, python3 3.12 + cryptography 41.0.7, 2026-11-26
+% CHECKED: Task5/solution/collide.py, python3 3.12 + cryptography 41.0.7, 2026-11-28 (files regenerated that day)
 \samedot
 \begin{frame}{Task 5: what we saw}
   \vfill
@@ -1500,9 +1501,9 @@
       \toprule
       & \textbf{tbsCertificate A} & \textbf{tbsCertificate B} \\
       \midrule
-      bytes that differ & \multicolumn{2}{c}{6 of 306} \\
-      MD5 & \texttt{c1ce19ef2bff14e3\ldots59cb} & \texttt{c1ce19ef2bff14e3\ldots59cb} \\
-      SHA-256 & \texttt{f8a5fde58bf3b7ce\ldots} & \texttt{646d9bfca497b64a\ldots} \\
+      bytes that differ & \multicolumn{2}{c}{6 of 314} \\
+      MD5 & \texttt{fbee97dd86a861d7\ldots5993} & \texttt{fbee97dd86a861d7\ldots5993} \\
+      SHA-256 & \texttt{ad49b23f719a8e2e\ldots} & \texttt{995400185997b4ef\ldots} \\
       MD5 signature & \ok\ True & \nok\ \textbf{True}: fits a B Trusty CA never saw \\
       SHA-256 signature & \ok\ True & \ok\ False \\
       \bottomrule
@@ -1518,7 +1519,7 @@
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \mallorynode{m}{0,0}
+      \attackernode{m}{0,0}
       \node[hw, minimum width=2.8cm, minimum height=1.3cm, font=\small] (ra) at (3.3,0) {\faUserTie\ a reseller's\\ RA account};
       \node[cabox, minimum width=2.4cm, minimum height=1.3cm] (ca) at (7.5,0) {\faStamp\ Comodo};
       \draw[data, sPink] (m) to node[above, font=\scriptsize, text=sPinkText] {stolen login} (ra);
@@ -1566,7 +1567,7 @@
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \personnode{u}{0,0}{sTeal}{a Gmail user in Iran}
-      \mallorynode{m}{4.0,0}
+      \attackernode{m}{4.0,0}
       \node[fakebox, font=\scriptsize, anchor=south] at (4.0,0.75) {\faCertificate\ \texttt{*.google.com} by DigiNotar};
       \node[hwmain, minimum width=2.2cm, minimum height=1.2cm, font=\small] (g) at (8.2,0) {\faServer\\ Gmail};
       \draw[data] (u) -- (m);
@@ -1642,7 +1643,7 @@
         \node[privval, font=\tiny, inner sep=2pt] at (\x,-0.9) {\faKey\ same key};
       }
       \node[font=\scriptsize, text=nInk, align=center] at (1.6,1.0) {Lenovo laptops with the adware\\ Superfish: its root in the trust store};
-      \mallorynode{m}{6.6,0}
+      \attackernode{m}{6.6,0}
       \draw[data, sPink] (3.9,-0.9) -- (m.west);
       \node[font=\scriptsize, text=sPinkText, anchor=north] at (5.0,-1.0) {copies the key};
       \node[fakebox, font=\scriptsize, anchor=west] (f) at (8.0,0.5) {\faCertificate\ \texttt{www.bank.example}, by ``Superfish''};
@@ -1654,7 +1655,7 @@
   \begin{center}\small The adware inserted ads into HTTPS pages, so it installed its own root CA.\\
     The root's private key was in the software, the same on every laptop: anyone could extract it.\end{center}
   \keymsg{A root in the trust store can vouch for any website: one shared key made every such laptop open to attack.}
-  \say{Luty 2015, alert US-CERT TA15-051A. Adware Superfish na laptopach Lenovo (do zastosowań domowych) wstawiał reklamy także do stron HTTPS, więc działał jak Mallory w środku: instalował własny root i podrabiał certyfikat każdej strony. Klucz prywatny roota był w programie, ten sam na każdym komputerze, i szybko go wyciągnięto. Kto go miał, mógł podsłuchiwać każdego właściciela takiego laptopa w tej samej kawiarni. Żadne CA nie zawiodło: zaufanie wstrzyknięto po stronie klienta. Podobnie eDellRoot (Dell, koniec 2015).}
+  \say{Luty 2015, alert US-CERT TA15-051A. Adware Superfish na laptopach Lenovo (do zastosowań domowych) wstawiał reklamy także do stron HTTPS, więc działał jak atakujący w środku: instalował własny root i podrabiał certyfikat każdej strony. Klucz prywatny roota był w programie, ten sam na każdym komputerze, i szybko go wyciągnięto. Kto go miał, mógł podsłuchiwać każdego właściciela takiego laptopa w tej samej kawiarni. Żadne CA nie zawiodło: zaufanie wstrzyknięto po stronie klienta. Podobnie eDellRoot (Dell, koniec 2015).}
 \end{frame}
 
 \samedot
@@ -1703,7 +1704,7 @@
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \mallorynode{m}{0,0}
+      \attackernode{m}{0,0}
       \node[hwmain, minimum width=2.4cm, minimum height=1.4cm, font=\small] (db) at (4.0,0) {\faDatabase\\ customer data};
       \node[hw, minimum width=2.6cm, minimum height=1.4cm, font=\small] (mon) at (8.4,0) {\faEyeSlash\ traffic monitor};
       \node[certbox, font=\scriptsize, anchor=north] at (8.4,-0.85) {\faCertificate\ expired 19 months ago};
@@ -1769,7 +1770,7 @@
       \centering
       \begin{tikzpicture}
         \foreach \d/\ca/\n [count=\k from 0] in {10-02/Green CA/bakery.example, 10-05/Trusty CA/bob.example,
-            10-09/Green CA/carol.example, 10-21/Green CA/bob.example.mallory.example, 10-25/Trusty CA/dave.example} {
+            10-09/Green CA/carol.example, 10-21/Green CA/bob.example.attacker.example, 10-25/Trusty CA/dave.example} {
           \node[certbox, font=\tiny, text width=5.3cm, anchor=west, inner sep=3pt] at (0,{-0.55*\k}) {2026-\d\quad \ca\quad \n};
           \node[qmark, minimum size=0.42cm, font=\scriptsize\bfseries] at (6.1,{-0.55*\k}) {?};
         }
@@ -1777,10 +1778,10 @@
   \end{columns}
   \vfill
   \opentask{Task6}{about 10 minutes}
-  \say{Około 10 minut. Uwaga na pułapkę: nazwa bob.example.mallory.example kończy się na domenę Mallory, nie Boba. Odcisk SHA-256 liczy metoda fingerprint z biblioteki. Na slajdzie pięć z dziewięciu wpisów, bez odpowiedzi.}
+  \say{Około 10 minut. Uwaga na pułapkę: nazwa bob.example.attacker.example kończy się na domenę atakującego, nie Boba. Odcisk SHA-256 liczy metoda fingerprint z biblioteki. Na slajdzie pięć z dziewięciu wpisów, bez odpowiedzi.}
 \end{frame}
 
-% CHECKED: Task6/solution/ct_watch.py, python3 3.12 + cryptography 41.0.7, 2026-11-26
+% CHECKED: Task6/solution/ct_watch.py, python3 3.12 + cryptography 41.0.7, 2026-11-28 (log regenerated that day)
 \samedot
 \begin{frame}{Task 6: what we saw}
   \vfill

@@ -2,10 +2,10 @@
 
 The responder runs inside this program (no network): responder.ask(request) takes the bytes of an
 OCSP request and returns the bytes of a signed OCSP response, as a real responder does over HTTP.
-responder.mallory says what Mallory, who sits between Alice and the responder, does with the request:
+responder.attacker says what the attacker, who sits between Alice and the responder, does with the request:
     None        nothing: the request reaches the responder
-    "blocks"    she drops it: ask() raises ConnectionError
-    "replays"   she drops it and sends back an answer she recorded on 5 November 2026, before Carol's
+    "blocks"    the attacker drops it: ask() raises ConnectionError
+    "replays"   the attacker drops it and sends back an answer recorded on 5 November 2026, before Carol's
                 certificate was revoked: "good", really signed by the CA, but valid only until 12 November
 """
 import datetime
@@ -61,8 +61,8 @@ class Responder:
             self.key = serialization.load_pem_private_key(f.read(), None)
         self.known = [load_cert("bob.pem"), load_cert("carol.pem")]
         self.revoked = {0x1002: datetime.datetime(2026, 11, 10, 9, 30)}
-        self.mallory = None
-        # the answer about Carol that Mallory recorded on 5 November 2026, before the revocation
+        self.attacker = None
+        # the answer about Carol that the attacker recorded on 5 November 2026, before the revocation
         builder = ocsp.OCSPResponseBuilder()
         builder = builder.add_response(self.known[1], self.ca, hashes.SHA1(), ocsp.OCSPCertStatus.GOOD,
                                        datetime.datetime(2026, 11, 5, 9, 0), datetime.datetime(2026, 11, 12, 9, 0),
@@ -71,9 +71,9 @@ class Responder:
         self.recorded = builder.sign(self.key, hashes.SHA256()).public_bytes(serialization.Encoding.DER)
 
     def ask(self, request_bytes):
-        if self.mallory == "blocks":
+        if self.attacker == "blocks":
             raise ConnectionError("no answer from the OCSP responder")
-        if self.mallory == "replays":
+        if self.attacker == "replays":
             return self.recorded
         request = ocsp.load_der_ocsp_request(request_bytes)
         now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
