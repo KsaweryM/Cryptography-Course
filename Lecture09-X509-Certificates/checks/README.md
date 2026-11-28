@@ -3,8 +3,8 @@
 Not for students.
 
 - `make_files.py`: makes every ready file of the tasks (Ed25519 keys from fixed seeds, the four simple
-  certificates of Task 2 in `certificates.txt`, the certificates of Tasks 6 and 7, copies of `signing.py`, `simple_certs.py` and `cert_tools.py`,
-  the two real certificates of Task 8) and `bob.pem` for the slides. Task 1 has no files: it is done in the browser. `python3 make_files.py` (cryptography 41 or newer). Ed25519 signatures are deterministic, so
+  certificates of Task 2 in `certificates.txt`, the certificates of Tasks 6 and 7, copies of `signing.py`, `simple_certs.py` and `cert_tools.py`)
+  and `bob.pem` for the slides. Task 1 has no files: it is done in the browser. `python3 make_files.py` (cryptography 41 or newer). Ed25519 signatures are deterministic, so
   every run gives the same bytes.
 - `signing.py`, `simple_certs.py`, `cert_tools.py`: the masters of the helper modules copied into the task folders.
 - `bob.pem`: the certificate of bob.example (the result of Task 4), the source of the values on the slides in

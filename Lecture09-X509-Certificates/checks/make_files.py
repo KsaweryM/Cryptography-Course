@@ -171,17 +171,11 @@ def main():
     t = os.path.join(L6, "Task7")
     if os.path.exists(os.path.join(t, "alice_private.pem")):
         os.remove(os.path.join(t, "alice_private.pem"))
+    if os.path.exists(os.path.join(t, "attacker_private.pem")):
+        os.remove(os.path.join(t, "attacker_private.pem"))
     write_private(BOB, os.path.join(t, "bob_private.pem"))
-    write_private(ATTACKER, os.path.join(t, "attacker_private.pem"))
     copy("cert_tools.py", "Task7")
     copy("signing.py", "Task7")
-
-    # Task 8: two real certificates, saved on 15 November 2026
-    t = os.path.join(L6, "Task8")
-    shutil.copy(os.path.join(HERE, "cov_leaf.pem"), os.path.join(t, "coventry.pem"))
-    shutil.copy(os.path.join(HERE, "bbc_leaf.pem"), os.path.join(t, "bbc.pem"))
-    shutil.copy(os.path.join(L6, "Task6", "cert_D.pem"), os.path.join(t, "cert_D.pem"))
-    copy("cert_tools.py", "Task8")
 
     # for the slides
     write_cert(bob_cert(), os.path.join(HERE, "bob.pem"))

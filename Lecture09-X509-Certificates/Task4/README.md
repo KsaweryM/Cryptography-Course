@@ -70,7 +70,6 @@ The check is the same `verify` as in Task 2, only the signed bytes are now the t
 
 ```
 python3 make_cert.py
-openssl x509 -in bob.pem -noout -text
 ```
 
-About 14 minutes. Python 3 and the library `cryptography` (version 41 or newer). The second command is optional: it shows the certificate as OpenSSL reads it.
+About 14 minutes. Python 3 and the library `cryptography` (version 41 or newer). Finished early? Open `bob.pem` in a text editor: what you see there is the topic of the next section, Encoding.

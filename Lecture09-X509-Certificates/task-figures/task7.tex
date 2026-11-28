@@ -1,26 +1,31 @@
-% Task 7: a self-signed certificate. CHECKED: Task7/solution/self_signed.py (True, True; fingerprints True, False), BOB_FP from Task7/solution
+% Task 7: a self-signed certificate for Bob's test server. CHECKED: Task7/solution/self_signed.py, 2026-11-29
+%   (issuer == subject: True; signature checked with its own key: True; fingerprint 2C:C2:1F:E2:...)
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth, card]
-  \foreach \x/\t/\key/\sig/\n in {0/{Bob's certificate}/{Bob's key}/{Bob's}/{\badge{1}\ \badge{2}\ \badge{3}},
-      7.0/{The attacker's own}/{\textbf{the attacker's} key}/{\textbf{the attacker's}}/{\badge{4}}} {
-    \node[font=\bfseries, text=nInk] at (\x,2.0) {\t};
-    \node[cardbox, minimum width=5.9cm, minimum height=3.0cm] at (\x,0.2) {};
-    \node[font=\scriptsize\ttfamily, text=nInk] at (\x,1.2) {issuer = subject =};
-    \node[font=\scriptsize\ttfamily, text=nInk] at (\x,0.8) {CN=test.bob.example};
-    \node[pubval, font=\small] at (\x,0.15) {\faKey\ \key};
-    \node[privval, font=\small] at (\x,-0.65) {signed with \sig\ private key};
-    \node[font=\Large\bfseries, text=AccentOrange] at (\x,-1.75) {verify: ?};
-    \node at (\x,-2.45) {\n};
-    \node[font=\small, text=nInk] at (\x,-3.3) {fingerprint = BOB\_FP ?};
-  }
-  % step 5: the fingerprint Bob read out on the phone
-  \personnode{bob}{-1.2,-5.4}{sTeal}{Bob}
-  \node[font=\Huge, text=nInk] at (1.1,-5.4) {\faPhone};
-  \personnode{al}{3.4,-5.4}{sIndigo}{Alice}
-  \node[term, font=\ttfamily\scriptsize, anchor=west] at (4.6,-5.4) {BOB\_FP = 2C:C2:1F:E2:52:34:76:65:\ldots};
-  \node[font=\small, anchor=west] at (11.4,-5.4) {\badge{5}};
+  % Bob and the server's key pair
+  \personnode{bob}{0,0}{sTeal}{Bob}
+  \node[privval, font=\small, align=center, anchor=north] (k) at (0,-1.55) {\faKey\ \texttt{bob\_private}};
+  % step 1: make_cert
+  \node[hwmain, font=\small\ttfamily, align=center, minimum height=1.2cm] (m) at (4.2,0) {make\_cert(name, name,\\ public key, private key)};
+  \draw[data] (bob.east) -- (m.west);
+  \node at (4.2,1.05) {\badge{1}};
+  % the certificate
+  \node[cardbox, minimum width=7.6cm, minimum height=3.9cm] (c) at (11.0,0) {};
+  \node[font=\bfseries, text=nInk, anchor=north west] at (7.35,1.85) {\faCertificate\ certificate};
+  \node[font=\small\ttfamily, text=nInk, anchor=west] at (7.4,0.95) {issuer\ \ = CN=test.bob.example};
+  \node[font=\small\ttfamily, text=nInk, anchor=west] at (7.4,0.5) {subject = CN=test.bob.example};
+  \node[pubval, font=\small, anchor=west] (pk) at (7.4,-0.25) {\faKey\ Bob's public key};
+  \node[privval, font=\small, anchor=west] (sg) at (7.4,-1.1) {\faStamp\ signed with Bob's private key};
+  \draw[data] (m.east) -- (c.west);
+  % step 2: the key inside checks the signature
+  \draw[-{Stealth}, very thick, AccentOrange] (pk.east) to[bend left=50] node[right, font=\small, text=nInk, align=left] {checks?\ \badge{2}} (sg.east);
+  % step 3: the file and the fingerprint
+  \node[draw=nLine, thick, fill=white, rounded corners=3pt, font=\small\ttfamily, text=nInk, align=left, anchor=north] (f) at (11.0,-2.5)
+    {\textbf{test\_server.crt}\\-{}-{}-{}-{}-BEGIN CERTIFICATE-{}-{}-{}-{}-\\MIIB\ldots\\-{}-{}-{}-{}-END CERTIFICATE-{}-{}-{}-{}-};
+  \draw[data] (c.south) -- (f.north);
+  \node[font=\small, text=nInk, anchor=west] at (f.east) {\ \badge{3}\ fingerprint: 2C:C2:1F:E2:\ldots};
 \end{tikzpicture}
 \end{document}
