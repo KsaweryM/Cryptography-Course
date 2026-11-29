@@ -1,35 +1,27 @@
 # Task 7: did the log only grow?
 
-## The situation
-
-Bob's monitor watches a small Certificate Transparency log. On 10 November it saved the Signed Tree Head (`sth-old.txt`): 4 entries and their root. Entry 2 is a certificate for `bob.example` that an attacker got from "Other CA"; Bob never asked for it. Today the log has 8 entries. Log A is what an honest log shows: the 4 old entries and 4 new ones. Log B is what the log would show if the attacker made it drop entry 2. Both send a new root and a consistency proof: one hash that should turn the old root into the new one. Who is honest?
-
 ![Left: the tree that Bob's monitor saved on 10 November, 4 entries, root 0e166364; entry 2 is the attacker's certificate for bob.example. Right: log A today, 8 entries, root acbf332a; log B today, 8 entries without entry 2, root a16e803c. Question for both: old root + proof hash = new root?](figure.svg)
 
-## Goal
+On 10 November Bob's monitor saved the root of a CT log with 4 entries (`sth-old.txt`); one of them is a certificate for `bob.example` that Bob never asked for. Today the log has 8 entries, and you get two versions of it: log A (4 entries added) and log B (the attacker made it drop that certificate). Find the certificate, then catch the log that removed it.
 
-Find the certificate Bob did not ask for, and catch the log that removed it.
+## Functions in `merkle_ready.py`
 
-## Ready for you
-
-- `log.txt`, `sth-a.txt`, `proof-a.txt` (log A), `log-b.txt`, `sth-b.txt`, `proof-b.txt` (log B), `sth-old.txt`: example data made for this task.
-- `merkle_ready.py` (a black box), the Merkle tree of Lecture 6 with the extra first byte of RFC 6962: `node_hash(left, right)` is the parent of two nodes, `tree_root(entries)` the root of a whole tree, `short(h)` the first 8 hex digits of a hash.
-- In `check_log.py` everything is loaded: `entries_a`, `root_a`, `proof_a`, the same for `b`, and `old_root`. An entry is `bytes`; `.decode()` turns it into text.
-
-The old log had 4 entries, a full half of the new tree of 8. So the new root must be `node_hash(old_root, proof)`, where `proof` is the root of the right half. (For other sizes a consistency proof has a few more hashes.)
+```python
+entries_a[0]                       # b"0 | 2026-11-02 | Trusty Issuing CA 1 | carol.example | serial ...": one entry, bytes
+entries_a[0].decode()              # the same entry as text
+"| bob.example |" in line          # True if the text line contains "| bob.example |" (`in` looks for a piece of text inside a longer text)
+tree_root(entries_a)               # the root of the Merkle tree over a list of entries (32 bytes)
+node_hash(old_root, proof_a)       # the hash of a node from its left and its right child (32 bytes)
+```
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `check_log.py`. Under each `TODO` there is a line `print("not done yet: TODO n")`: replace it with your code.
+In `check_log.py`, replace the `None`s. Everything is loaded (`entries_a`, `root_a`, `proof_a`, the same for `b`, and `old_root`), and the printing is ready.
 
-1. Be Bob's monitor: in a loop over log A print every entry that contains `"| bob.example |"` and not `"| Trusty Issuing CA 1 |"` (`"x" in line` is like `strstr(line, "x") != NULL` in C).
-2. Print whether `tree_root(entries_a)` equals `root_a`.
-3. Print whether `node_hash(old_root, proof_a)` equals `root_a`.
-4. Do steps 2 and 3 for log B.
-
-## Expected output
-
-Predict first: which of the two checks does log B pass?
+1. `not_mine`: be Bob's monitor. The list of every entry of log A, as text, that contains `"| bob.example |"` and not `"| Trusty Issuing CA 1 |"`.
+2. `root_ok_a`: is `root_a` the root of the whole tree over `entries_a`?
+3. `grew_a`: the old 4 entries are the full left half of the new tree of 8, and `proof_a` is the root of the right half. Does the node over `old_root` and `proof_a` equal `root_a`?
+4. `root_ok_b`, `grew_b`: steps 2 and 3 for log B.
 
 <details>
 <summary>Check your answer</summary>
@@ -43,7 +35,9 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
    log B only grew: False
 ```
 
-Log B is a correct Merkle tree of its own 8 entries, so a look at today's root alone shows nothing wrong. But it does not grow out of the root that Bob's monitor saved. No hash can repair that: to get `root_b` from `old_root`, the log would need a second preimage of SHA-256. A log signs every tree head, so the two signed roots together are proof that it cheated.
+- Log B is a correct tree of its own 8 entries: today's root alone shows nothing wrong.
+- But it does not grow out of the root Bob's monitor saved, and no hash can repair that (it would need a second preimage of SHA-256).
+- A log signs every tree head, so the two signed roots together prove that it cheated.
 
 </details>
 
@@ -52,5 +46,3 @@ Log B is a correct Merkle tree of its own 8 entries, so a look at today's root a
 ```
 python3 check_log.py
 ```
-
-Run it inside the `Task7` folder. About 8 minutes. Python 3, no other library, no internet.

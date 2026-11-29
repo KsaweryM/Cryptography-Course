@@ -495,8 +495,8 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
 
 \begin{frame}{Task 1: six servers, one name}
   \vfill
-  \taskgoal{connect to six local servers that all claim to be \texttt{bob.example}, and see which ones Python trusts.}
-  \taskready{\texttt{servers.py} starts the six servers on 127.0.0.1; \texttt{certs/root.pem} is the trust store.}
+  \taskgoal{see which of six servers named \texttt{bob.example} Python trusts.}
+  \taskready{\texttt{servers.py} (six local servers) and the trust store \texttt{certs/root.pem}.}
   \vfill
   \opentask{Task1}{about 8 minutes}
   \vfill
@@ -711,6 +711,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 \newcommand{\pcard}[6]{% x,y; letter; subject; issuer; ids; ca
   \node[card=nLine, fill=white, text width=4.0cm, font=\scriptsize] (#2) at (#1) {\textbf{\large #2}\ \ Subject: \textbf{#3}\\ Issuer: #4\\ \texttt{#5}\ \ #6};}
 \begin{frame}{Task 2: build the path}
+  \vfill
   \begin{center}
     \begin{tikzpicture}[font=\scriptsize]
       \pcard{0,0}{A}{www.bob.example}{Trusty Issuing CA 2}{AKI 7C1D}{CA:FALSE}
@@ -725,10 +726,11 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
     \end{tikzpicture}
   \end{center}
   \vspace{-0.1cm}
-  {\centering\small Which cards make a path from \textbf{A} to the trust store? Is there more than one?
+  {\centering\small Which cards make a path from \textbf{A} to the trust store? More than one?
     Which cards are not used, and why?\par}
-  \vspace{0.15cm}
+  \vfill
   \onpaper{about 5 minutes}
+  \vfill
   \say{Około 5 minut, na kartce. Identyfikatory skrócone do 2 bajtów, prawdziwe mają 20. Karty są celowo szare, żeby kolor nie zdradzał rozwiązania. Podpowiedź dla tych, którzy utkną: porównajcie AKI z SKI, nie tylko nazwy.}
 \end{frame}
 
@@ -952,9 +954,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 
 \begin{frame}{Task 3: check six chains yourself}
   \vfill
-  \taskgoal{write the checks 1 to 5 yourself and find the one rule that each of six chains breaks.}
-  \taskready{\texttt{certs\_ready.py} reads the fields: \texttt{signed\_by}, \texttt{valid\_from}, \texttt{valid\_until},
-    \texttt{dns\_names}, \texttt{is\_ca}, \texttt{key\_purposes}.}
+  \taskgoal{write the checks 1 to 5 and find the rule each of six chains breaks.}
+  \taskready{\texttt{certs\_ready.py}, which reads the fields of the certificates.}
   \vfill
   \opentask{Task3}{about 15 minutes}
   \vfill
@@ -1126,8 +1127,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 
 \begin{frame}{Task 4: check a CRL}
   \vfill
-  \taskgoal{decide if Bob's and Carol's certificates are revoked, and refuse a list that is old or fake.}
-  \taskready{\texttt{crl\_ready.py} loads the files and reads \texttt{next\_update}, \texttt{revoked\_on}, \texttt{reason\_of}.}
+  \taskgoal{check two certificates against a CRL; refuse a list that is old or fake.}
+  \taskready{\texttt{crl\_ready.py} and three CRLs: a good one, an old one, a fake one.}
   \vfill
   \opentask{Task4}{about 10 minutes}
   \vfill
@@ -1258,8 +1259,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 
 \begin{frame}{Task 5: OCSP and soft-fail}
   \vfill
-  \taskgoal{ask an OCSP responder about Bob's and Carol's certificates, check the answer, then decide with soft-fail and hard-fail.}
-  \taskready{\texttt{ocsp\_ready.py}: the CA's responder, inside the program; the attacker can block it or replay an old answer.}
+  \taskgoal{ask OCSP about two certificates, then decide by soft-fail and hard-fail.}
+  \taskready{\texttt{ocsp\_ready.py}, with the CA's OCSP responder inside the program.}
   \vfill
   \opentask{Task5}{about 14 minutes}
   \vfill
@@ -1556,8 +1557,8 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
 
 \begin{frame}{Task 6: CertificateVerify by hand}
   \vfill
-  \taskgoal{build the 130 bytes a TLS 1.3 server signs, and check three CertificateVerify signatures.}
-  \taskready{\texttt{handshake\_ready.py}: Bob's certificate, today's transcript hash and three signatures.}
+  \taskgoal{build the 130 bytes a TLS 1.3 server signs and check three signatures.}
+  \taskready{\texttt{handshake\_ready.py}: Bob's certificate, the hash, three signatures.}
   \vfill
   \opentask{Task6}{about 10 minutes}
   \vfill
@@ -1654,8 +1655,8 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
 
 \begin{frame}{Task 7: log in with a certificate}
   \vfill
-  \taskgoal{connect to Bob's server as Alice with her certificate, then without one, then as the attacker.}
-  \taskready{\texttt{mtls\_ready.py} starts the server; for clients it trusts only Bob Staff CA.}
+  \taskgoal{log in to Bob's server as Alice, then without a certificate, then as the attacker.}
+  \taskready{\texttt{mtls\_ready.py}, which starts Bob's server.}
   \vfill
   \opentask{Task7}{about 10 minutes}
   \vfill
@@ -1794,8 +1795,8 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
 
 \begin{frame}{Task 8: pins and renewals}
   \vfill
-  \taskgoal{compute certificate pins and key pins, and see which renewals Bob's app still accepts.}
-  \taskready{\texttt{pins\_ready.py} loads four certificates of \texttt{api.bob.example}.}
+  \taskgoal{compute two kinds of pins and see which renewals Bob's app accepts.}
+  \taskready{\texttt{pins\_ready.py} and four certificates of \texttt{api.bob.example}.}
   \vfill
   \opentask{Task8}{about 10 minutes}
   \vfill

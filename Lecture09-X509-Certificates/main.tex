@@ -128,6 +128,8 @@
   \begin{beamercolorbox}[rounded=true,sep=0.09cm,wd=\linewidth]{block body}
     \footnotesize\textbf{#1}\\ #2
   \end{beamercolorbox}\vspace{0.06cm}}
+% a step box whose text has a fixed height of two lines, so boxes side by side match
+\newcommand{\ideabox}[2]{\stepbox{#1}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright #2}}}
 \newcommand{\keymsg}[1]{%
   \begin{beamercolorbox}[rounded=true,sep=0.1cm,wd=\textwidth]{block body example}
     \centering\footnotesize #1
@@ -391,9 +393,9 @@
   \end{center}
   \vfill
   \begin{columns}[t,onlytextwidth]
-    \column{0.32\textwidth}\stepbox{Fixed size}{Any input gives 32 bytes.}
-    \column{0.32\textwidth}\stepbox{One way}{From the hash you cannot get the input back.}
-    \column{0.32\textwidth}\stepbox{No collisions}{Nobody can find two inputs with the same hash.}
+    \column{0.32\textwidth}\ideabox{Fixed size}{Any input gives 32 bytes.}
+    \column{0.32\textwidth}\ideabox{One way}{From the hash you cannot get the input back.}
+    \column{0.32\textwidth}\ideabox{No collisions}{Nobody can find two inputs with the same hash.}
   \end{columns}
   \say{Z wykładu 6. Używamy jej jako czarnej skrzynki. Wartości policzone poleceniem sha256sum. Ten sam skrót wróci dziś jako odcisk palca certyfikatu.}
 \end{frame}
@@ -563,7 +565,6 @@
   \end{tikzpicture}}
 
 % pro, con and who uses it, in three boxes of the same height: \ideaboxes{pro}{con}{who: title}{who: text}
-\newcommand{\ideabox}[2]{\stepbox{#1}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright #2}}}
 \newcommand{\ideaboxes}[4]{%
   \begin{columns}[t,onlytextwidth]
     \column{0.32\textwidth}\ideabox{\ok\ Pro}{#1}
@@ -586,9 +587,9 @@
     {By hand, one key at a time. People rarely really compare.}
     {\hl{Who uses it? SSH}}{It shows the fingerprint and asks you (next slide). Also Signal.}
   \vfill
-  \keymsg{Idea 1 works, but only by hand, one key at a time.}
+  \keymsg{Idea 1 works, but does not scale. We need something automatic: idea 2.}
   \vfill
-  \say{Plusy i minusy pomysłu 1. Działa, bo telefon i głos Boba są poza siecią atakującego. Ale ręcznie, dla jednego klucza naraz, i mało kto naprawdę porównuje. Tak robi SSH (następny slajd) i komunikatory (numer bezpieczeństwa w Signal).}
+  \say{Plusy i minusy pomysłu 1. Działa, bo telefon i głos Boba są poza siecią atakującego. Ale ręcznie, dla jednego klucza naraz, i mało kto naprawdę porównuje. Tak robi SSH (następny slajd) i komunikatory (numer bezpieczeństwa w Signal). To się nie skaluje: potrzebujemy czegoś automatycznego, czyli pomysłu 2.}
 \end{frame}
 
 \begin{frame}[fragile]{Good to know: SSH asks you instead}
@@ -609,40 +610,69 @@
     \column{0.49\textwidth}\stepbox{No third party}{SSH shows the hash of the server's key and asks you. This is idea 1: the fingerprint.}
     \column{0.49\textwidth}\stepbox{Trust on first use}{After ``yes'' the key is saved in \texttt{known\_hosts}; a different key next time gives a loud warning.}
   \end{columns}
-  \say{Można pominąć. SSH zwykle nie używa certyfikatów: pokazuje odcisk klucza i zostawia decyzję użytkownikowi. Mało kto naprawdę porównuje odcisk, więc pierwsze połączenie jest słabym punktem. Odcisk na slajdzie to prawdziwy odcisk klucza Boba z zadania 2 (tu w formacie SSH: Base64 całego SHA-256 klucza w formacie ssh-ed25519, więc inne znaki niż 42c35372 z poprzedniego slajdu).}
+  \say{Można pominąć. server.bob.example to przykładowa nazwa serwera Boba; końcówka .example jest zarezerwowana na przykłady, wyjaśniamy ją przy pomyśle 2. SSH zwykle nie używa certyfikatów: pokazuje odcisk klucza i zostawia decyzję użytkownikowi. Mało kto naprawdę porównuje odcisk, więc pierwsze połączenie jest słabym punktem. Odcisk na slajdzie to prawdziwy odcisk klucza Boba z zadania 2 (tu w formacie SSH: Base64 całego SHA-256 klucza w formacie ssh-ed25519, więc inne znaki niż 42c35372 z poprzedniego slajdu).}
 \end{frame}
 
 % ======================================================================
 \section[A certificate]{Idea 2: a certificate}
 % ======================================================================
 
+% The ID card, one step per slide: \idcardpic{step}. The layout stays the same in every step.
+\newcommand{\idcardpic}[1]{%
+  \scalebox{0.92}{\begin{tikzpicture}[>=Stealth]
+    \useasboundingbox (-0.9,-2.0) rectangle (15.4,1.3);
+    % the office
+    \node[circle, fill=sBrown, text=white, minimum size=1.3cm, font=\LARGE, inner sep=0pt] (off) at (0,0) {\faLandmark};
+    \node[font=\small\bfseries, text=sBrown, below=0.08cm of off] {the office};
+    % Bob with his ID card
+    \personnode{bob}{5.6,0}{sTeal}{Bob}
+    \node[card, minimum width=2.6cm, minimum height=1.8cm, anchor=west] (id) at (6.5,0) {};
+    \node[font=\scriptsize, text=nInk, anchor=west] at (6.6,0.6) {Name: \textbf{Bob}};
+    \node[draw=nLine, fill=nFill, rounded corners=2pt, minimum width=0.6cm, minimum height=0.5cm, font=\small, text=nLine] at (6.95,-0.05) {\faUser};
+    \sealnode{st}{8.6,-0.5}{0.55cm}
+    % the guard
+    \node[circle, fill=nInk, text=white, minimum size=1.3cm, font=\LARGE, inner sep=0pt] (gd) at (13.6,0) {\faUserShield};
+    \node[font=\small\bfseries, text=nInk, below=0.08cm of gd] {a guard};
+    % the steps
+    \ifnum#1>0
+      \draw[data] (off.east) to node[above, font=\scriptsize, text=nInk, align=center] {\badge{1}\ checks Bob once,\\stamps his card} (bob.west);
+    \fi
+    \ifnum#1>1
+      \draw[data] (id.east) to node[above, font=\scriptsize, text=nInk, align=center] {\badge{2}\ Bob shows\\his card} (gd.west);
+    \fi
+    \ifnum#1>2
+      \node[font=\scriptsize, text=nInk, align=center, anchor=north] at (13.6,-1.05) {\badge{3}\ has never met Bob,\\but knows the office's stamp};
+    \fi
+  \end{tikzpicture}}}
+
 \begin{frame}{In real life, an ID card proves who you are}
   \vfill
-  \begin{center}
-    \scalebox{0.92}{\begin{tikzpicture}[>=Stealth]
-      % the office
-      \node[circle, fill=sBrown, text=white, minimum size=1.3cm, font=\LARGE, inner sep=0pt] (off) at (0,0) {\faLandmark};
-      \node[font=\small\bfseries, text=sBrown, below=0.08cm of off] {the office};
-      % Bob with his ID card
-      \personnode{bob}{5.6,0}{sTeal}{Bob}
-      \node[card, minimum width=2.6cm, minimum height=1.8cm, anchor=west] (id) at (6.5,0.15) {};
-      \node[font=\scriptsize, text=nInk, anchor=west] at (6.6,0.75) {Name: \textbf{Bob}};
-      \node[draw=nLine, fill=nFill, rounded corners=2pt, minimum width=0.6cm, minimum height=0.5cm, font=\small, text=nLine] at (6.95,0.1) {\faUser};
-      \sealnode{st}{8.6,-0.35}{0.55cm}
-      % the guard
-      \node[circle, fill=nInk, text=white, minimum size=1.3cm, font=\LARGE, inner sep=0pt] (gd) at (13.6,0) {\faUserShield};
-      \node[font=\small\bfseries, text=nInk, below=0.08cm of gd] {a guard};
-      % the steps
-      \draw[data] (off.east) to node[above, font=\scriptsize, text=nInk, align=center] {\badge{1}\ checks Bob once,\\stamps his card} (bob.west);
-      \draw[data] (id.east) to node[above, font=\scriptsize, text=nInk, align=center] {\badge{2}\ Bob shows\\his card} (gd.west);
-      \node[font=\scriptsize, text=nInk, align=center, anchor=north] at (13.6,-1.05) {\badge{3}\ has never met Bob,\\but knows the office's stamp};
-    \end{tikzpicture}}
-  \end{center}
+  \begin{center}\idcardpic{1}\end{center}
+  \vfill
+  \begin{center}\small The office checks who Bob is \textbf{once} and stamps his ID card.\end{center}
+  \vfill
+  \say{Zanim przejdziemy do kluczy, sytuacja z życia. Urząd raz sprawdził, kim jesteśmy, i ostemplował nasz dowód osobisty.}
+\end{frame}
+
+\samedot
+\begin{frame}{In real life, an ID card proves who you are}
+  \vfill
+  \begin{center}\idcardpic{2}\end{center}
+  \vfill
+  \begin{center}\small Later Bob shows the card to anybody who asks, e.g.\ a guard at the door.\end{center}
+  \vfill
+  \say{Potem, na lotnisku albo przy wejściu do budynku, pokazujemy ten dowód ochroniarzowi, który nie zna nas osobiście.}
+\end{frame}
+
+\samedot
+\begin{frame}{In real life, an ID card proves who you are}
+  \vfill
+  \begin{center}\idcardpic{3}\end{center}
   \vfill
   \begin{center}\small The guard does not need to know you. It is enough to trust the \textbf{office} that stamped your card.\end{center}
   \vfill
   \keymsg{In computing we have something similar for a public key: a \textbf{certificate}.}
-  \say{Zanim przejdziemy do kluczy, sytuacja z życia. Na lotnisku albo przy wejściu do budynku ochroniarz nie zna nas osobiście. Pokazujemy dowód osobisty: urząd raz sprawdził, kim jesteśmy, i ostemplował dokument. Ochroniarz ufa nie nam, tylko urzędowi, którego pieczęć rozpoznaje. Dokładnie ten pomysł przeniesiemy na klucze publiczne.}
+  \say{Ochroniarz ufa nie nam, tylko urzędowi, którego pieczęć rozpoznaje. Dokładnie ten pomysł przeniesiemy na klucze publiczne.}
 \end{frame}
 
 \samedot
@@ -672,19 +702,18 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small From now on Bob runs a website, \texttt{bob.example}: the name on the card is its address.\\
-    Alice does not know Bob's key, but she can trust somebody who \textbf{vouches} for it.\end{center}
+  \begin{center}\small From now on Bob runs a website. Its \textbf{domain name} (like \texttt{google.com}) is \texttt{bob.example}: the name on the card.\end{center}
   \keymsg{Idea 2: somebody Alice already trusts signs ``this public key belongs to bob.example''.}
-  \say{Od tego slajdu Bob prowadzi stronę bob.example, a Alice otwiera ją w przeglądarce; w miejscu imienia na dowodzie stoi więc adres strony. Dla klucza robimy to samo co z dowodem: nazwa serwera zamiast imienia, klucz publiczny zamiast zdjęcia, podpis cyfrowy zamiast pieczęci. Podpis znamy z wykładu 8: kto ma klucz publiczny podpisującego, może sprawdzić, że nikt nic nie zmienił. Na następnych slajdach: kto podpisuje i jak Bob dostaje taki dokument.}
+  \say{Od tego slajdu Bob prowadzi stronę bob.example, a Alice otwiera ją w przeglądarce; w miejscu imienia na dowodzie stoi więc nazwa domeny, tak jak google.com czy coventry.ac.uk. Końcówka .example jest prawdziwa, ale zarezerwowana na przykłady (RFC 2606): taka strona nigdy nie będzie istnieć, więc nikt z sali nie trafi na czyjąś prawdziwą stronę. Dla klucza robimy to samo co z dowodem: nazwa serwera zamiast imienia, klucz publiczny zamiast zdjęcia, podpis cyfrowy zamiast pieczęci. Podpis znamy z wykładu 8: kto ma klucz publiczny podpisującego, może sprawdzić, że nikt nic nie zmienił. Na następnych slajdach: kto podpisuje i jak Bob dostaje taki dokument.}
 \end{frame}
 
 % Bob gets a certificate, one step per slide: \issuepic{step}. The layout stays the same in every step.
 % CHECKED: checks/make_files.py (simple_certs): Bob's key 2fa8b9a6...702e3c40, signed by Trusty CA (Task 2, certificates.txt, no. 1)
 \newcommand{\issuepic}[1]{%
   \begin{tikzpicture}[>=Stealth]
-    \useasboundingbox (-1.3,-2.1) rectangle (14.0,1.3);
+    \useasboundingbox (-1.3,-3.3) rectangle (14.0,1.3);
     \personnode{bob}{0,0}{sTeal}{Bob}
-    \node[privval, font=\scriptsize, align=center, anchor=north] at (0,-1.0) {\faKey\ his private key\\stays with him};
+    \node[privval, font=\scriptsize, align=center, below=0.12cm of boblbl] {\faKey\ his private key\\stays with him};
     \canode{ca}{6.2,0}{Trusty CA}
     \ifnum#1>0
       \draw[data] (bob.east) to node[above, font=\scriptsize, text=nInk, align=center] {\badge{1}\ ``bob.example is mine,\\here is my public key''} (ca.west);
@@ -701,23 +730,27 @@
       \draw[data] (ca.east) to node[above, font=\scriptsize, text=nInk] {\badge{3}\ signs} (c.west);
     \fi
     \ifnum#1>3
-      \node[font=\scriptsize, text=nInk, align=center, anchor=north] at (11.6,-1.45) {\badge{4}\ Bob puts it on his server:\\it goes to everybody who connects};
+      \node[actor=sTeal, minimum width=2.4cm, minimum height=0.8cm] (srv) at (11.6,-2.55) {\faServer\ Bob's server};
+      \draw[data] (c.south) to node[right, font=\scriptsize, text=nInk] {\badge{4}\ Bob puts it here} (srv.north);
+      \personnode{vis}{7.6,-2.55}{sIndigo}{Alice}
+      \draw[data] (srv.west) to node[above, font=\scriptsize, text=nInk, align=center] {sends it to\\everybody} (vis.east);
     \fi
   \end{tikzpicture}}
 
-\begin{frame}{Bob gets a certificate, step 1: he asks a CA}
-  \begin{center}\issuepic{1}\end{center}
-  \vfill
+\begin{frame}[t]{Bob gets a certificate, step 1: he asks a CA}
+  \vspace*{0.05cm}
+  \begin{center}\scalebox{0.85}{\issuepic{1}}\end{center}
+  \vspace{0.1cm}
   \begin{center}\small Bob sends his server name and his \textbf{public} key. His private key never leaves him.\end{center}
-  \bigdef{\textbf{Certificate authority (CA)}: an organisation that checks who owns a name, then signs the name together with its public key.}
-  \say{Urząd certyfikacji (CA, certificate authority) gra rolę urzędu z dowodem osobistym. Bob prosi CA o certyfikat dla nazwy bob.example i wysyła swój klucz publiczny. Klucz prywatny nigdy nie opuszcza Boba. Trusty CA to wymyślone CA do naszych przykładów, a bob.example to nazwa zarezerwowana na przykłady (RFC 2606): taka strona nigdy nie będzie istnieć.}
+  \keymsg{\textbf{Certificate authority (CA)}: an organisation that checks who owns a name, then signs the name together with its public key.}
+  \say{Urząd certyfikacji (CA, certificate authority) gra rolę urzędu z dowodem osobistym. Bob prosi CA o certyfikat dla nazwy bob.example i wysyła swój klucz publiczny. Klucz prywatny nigdy nie opuszcza Boba. Trusty CA to wymyślone CA do naszych przykładów.}
 \end{frame}
 
 \samedot
-\begin{frame}{Bob gets a certificate, step 2: the CA checks}
-  \vfill
-  \begin{center}\issuepic{2}\end{center}
-  \vfill
+\begin{frame}[t]{Bob gets a certificate, step 2: the CA checks}
+  \vspace*{0.05cm}
+  \begin{center}\scalebox{0.85}{\issuepic{2}}\end{center}
+  \vspace{0.1cm}
   \begin{center}\small Trusty CA checks that bob.example really belongs to Bob, as the office checks who you are.\\
     How a CA checks this: \textbf{Lecture 10}.\end{center}
   \vfill
@@ -725,20 +758,20 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob gets a certificate, step 3: the CA signs}
-  \vfill
-  \begin{center}\issuepic{3}\end{center}
-  \vfill
+\begin{frame}[t]{Bob gets a certificate, step 3: the CA signs}
+  \vspace*{0.05cm}
+  \begin{center}\scalebox{0.85}{\issuepic{3}}\end{center}
+  \vspace{0.1cm}
   \begin{center}\small Trusty CA signs the name and the key together, with its own private key.\end{center}
   \keymsg{\textbf{Certificate}: a name and a public key, signed by a CA.}
   \say{CA podpisuje swoim kluczem prywatnym parę: nazwę i klucz publiczny Boba. To jest certyfikat. Kto ma klucz publiczny Trusty CA, sprawdzi podpis: jeśli ktoś zmieni nazwę albo klucz, podpis przestanie pasować. To podpis z wykładu 8, użyty jako czarna skrzynka.}
 \end{frame}
 
 \samedot
-\begin{frame}{Bob gets a certificate, step 4: he puts it on his server}
-  \vfill
-  \begin{center}\issuepic{4}\end{center}
-  \vfill
+\begin{frame}[t]{Bob gets a certificate, step 4: he puts it on his server}
+  \vspace*{0.05cm}
+  \begin{center}\scalebox{0.85}{\issuepic{4}}\end{center}
+  \vspace{0.1cm}
   \begin{center}\small A certificate is not secret: Bob's server sends it to everybody who connects.\end{center}
   \keymsg{A certificate is public. What Bob keeps secret is only his private key.}
   \say{Certyfikat nie jest tajny: serwer Boba wysyła go każdemu, kto się połączy, także atakującemu. Tajny jest tylko klucz prywatny Boba. Za chwilę zobaczymy taki certyfikat w przeglądarce.}
@@ -788,25 +821,13 @@
 \end{frame}
 
 \begin{frame}{Task 1: open a real certificate}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.56\textwidth}
-      \taskgoal{in your browser, open the certificate of www.coventry.ac.uk, then of a site you use every day.}
-      \taskready{a web browser. No code in this task.}
-      {\centering\small\textcolor{AccentOrange}{\faQuestionCircle}\ \textbf{Predict first:} how long is a website certificate valid?\\ A week, three months, a year, ten years?\par}
-    \column{0.42\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[card, minimum width=5.0cm, minimum height=2.5cm] at (0,0) {};
-        \node[font=\small\bfseries, text=nInk, anchor=west] at (-2.3,0.85) {\faCertificate\ www.coventry.ac.uk};
-        \foreach \y/\k in {0.25/{who is it for?}, -0.3/{who signed it?}, -0.85/{until when?}} {
-          \node[font=\small, text=nInk, anchor=west] at (-2.2,\y) {\k};
-          \node[font=\small\bfseries, text=AccentOrange] at (2.0,\y) {?};
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{open the certificates of www.coventry.ac.uk and a site you use daily.}
+  \taskready{a web browser. No code in this task.}
   \vfill
   \opentask{Task1}{about 6 minutes}
-  \say{Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Kroki w README: jak otworzyć okno certyfikatu w Chrome, Edge, Firefoxie i Safari. Przed zadaniem zapytać salę: jak długo ważny jest certyfikat strony? Zapisać głosy. Zachęcić do porównania pierwszych bajtów odcisku z sąsiadem.}
+  \vfill
+  \say{Przed zadaniem zapytać salę: jak długo ważny jest certyfikat strony: tydzień, trzy miesiące, rok, dziesięć lat? Zapisać głosy. Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Kroki w README: jak otworzyć okno certyfikatu w Chrome, Edge, Firefoxie i Safari. Zachęcić do porównania pierwszych bajtów odcisku z sąsiadem.}
 \end{frame}
 
 \samedot
@@ -817,26 +838,25 @@
     \column{0.5\textwidth}
       \centering
       \begin{tikzpicture}
-        \node[card, minimum width=6.4cm, minimum height=3.6cm] at (0,0) {};
+        \node[card, minimum width=6.4cm, minimum height=3.1cm] at (0,0.25) {};
         \node[font=\small\bfseries, text=nInk, anchor=west] at (-3.0,1.4) {\faCertificate\ www.coventry.ac.uk};
         \foreach \y/\k/\v in {0.65/{Issued To}/{www.coventry.ac.uk},
             0.15/{Issued By}/{\cax{WE1, Google Trust Services}},
             -0.35/{Valid}/{13 Oct 2026 to 11 Jan 2027},
-            -0.85/{}/{\textbf{90 days}},
-            -1.35/{SHA-256}/{\texttt{8D:A9:3B:6D:}\ldots}} {
+            -0.85/{}/{\textbf{90 days}}} {
           \node[font=\scriptsize\bfseries, text=nInk, anchor=west] at (-2.9,\y) {\k};
           \node[font=\scriptsize, text=nInk, anchor=west] at (-1.4,\y) {\v};
         }
       \end{tikzpicture}\\[2pt]
       {\scriptsize\textcolor{gray}{as saved on 15 November 2026}}
     \column{0.48\textwidth}
-      \stepbox{The same fingerprint for everybody}{The server sends one certificate to all of us. It is public.}
-      \stepbox{Your site: often another CA}{For example Let's Encrypt, Google Trust Services, DigiCert, Sectigo, GlobalSign.}
-      \stepbox{Never years}{Since 15 March 2026 a website certificate is valid at most 200 days (Lecture 10).}
+      \stepbox{Issued To: the name of the site}{The name you typed in the address bar.}
+      \stepbox{Issued By: a CA}{The university: WE1 of Google Trust Services. Your site: maybe another CA, e.g.\ Let's Encrypt, DigiCert, Sectigo.}
+      \stepbox{Valid: days, not years}{The university: 90 days. No website certificate is valid for longer than 200 days (since 15 March 2026, Lecture 10).}
   \end{columns}
   \vfill
   \keymsg{Every certificate says: \textbf{who} it is for, \textbf{who signed} it, \textbf{until when}.}
-  \say{Porównać z przewidywaniami sali. Wszyscy widzą ten sam odcisk, bo serwer wysyła każdemu ten sam certyfikat; to nie jest tajemnica. Limit 200 dni wprowadziło CA/Browser Forum (głosowanie SC-081): od 15 marca 2026 200 dni, od 2027 100, od 2029 47 dni; szczegóły na wykładzie 10. Uczelnia ma 90 dni, typowe dla automatycznie odnawianych certyfikatów. Każde pole z tego okna omówimy dziś po kolei.}
+  \say{Zebrać od sali odpowiedzi dla ich drugiej strony: jakie CA, ile dni. Porównać z tym, co sala mówiła przed zadaniem o czasie ważności. Limit 200 dni wprowadziło CA/Browser Forum (głosowanie SC-081): od 15 marca 2026 200 dni, od 2027 100, od 2029 47 dni; szczegóły na wykładzie 10. Uczelnia ma 90 dni, typowe dla automatycznie odnawianych certyfikatów. Każde pole z tego okna omówimy dziś po kolei.}
 \end{frame}
 
 \begin{frame}{Alice keeps only one key: the CA's}
@@ -870,33 +890,51 @@
   \say{Porównanie z ideą 1: tam Alice musiałaby mieć z góry klucz każdej strony, każdy zdobyty osobnym kanałem, np. telefonem. Z CA ma z góry jeden klucz, i to nie klucz żadnej strony, tylko klucz publiczny Trusty CA; przyszedł razem z przeglądarką albo systemem, nie przez sieć atakującego. Na następnych slajdach: do czego go używa. W rzeczywistości przeglądarka ma listę kluczy wielu CA, a nie jeden; skąd się tam biorą, na wykładzie 10.}
 \end{frame}
 
-% Alice checks a certificate with her only key: \caverify{name}{the site's key}
-\newcommand{\caverify}[2]{%
+% Alice checks certificates with her only key, one row per certificate: \caverify{step}
+%   step 1: Bob's certificate; step 2: the top row faded, the shop's certificate below, the same CA key for both
+% one row: \caverifyrow{y}{node prefix}{name}{the site's key}{in of the certificate}{in of the CA key}
+\newcommand{\caverifyrow}[6]{%
+    \node[card, minimum width=3.6cm, minimum height=1.75cm] (#2c) at (0,#1) {};
+    \node[font=\small\bfseries\ttfamily, text=nInk] at (0,#1+0.5) {#3};
+    \node[pubval, font=\scriptsize, inner sep=2pt] at (0,#1) {\faKey\ #4};
+    \node[caval, font=\scriptsize, inner sep=2pt] at (0,#1-0.5) {\faStamp\ signed by Trusty CA};
+    \node[hwmain, minimum width=2.0cm, minimum height=1.6cm] (#2v) at (5.0,#1) {\Large\faCogs\\ \small\bfseries verify};
+    \draw[data] (#2c.east) to[out=0, in=180] ([yshift=#5]#2v.west);
+    % the label on the free side of the arrow: above when it goes up, below when it goes down
+    \ifdim#5>0pt
+      \node[font=\scriptsize, text=nInk, anchor=south west] at ([xshift=0.1cm, yshift=0.4cm]#2c.east) {the certificate};
+    \else
+      \node[font=\scriptsize, text=nInk, anchor=north west] at ([xshift=0.1cm, yshift=-0.45cm]#2c.east) {the certificate};
+    \fi
+    \draw[data] (cak.east) to[out=0, in=180] ([yshift=#6]#2v.west);
+    \node[font=\small, anchor=west] (#2r) at (6.6,#1) {\ok\ \texttt{True}};
+    \draw[data] (#2v.east) -- (#2r.west);
+    \node[pubval, font=\small, anchor=west] (#2u) at (9.3,#1) {\faKey\ #4};
+    \draw[data] (#2r.east) to node[above, font=\scriptsize, text=nInk, align=center] {she takes\\the key out} (#2u.west);
+    \node[font=\scriptsize, text=nInk, anchor=north, align=center] at (#2u.south) {used for #3};}
+\newcommand{\caverify}[1]{%
   \begin{tikzpicture}[>=Stealth]
-    % the certificate that arrived
-    \node[font=\scriptsize, text=gray] at (0,2.05) {arrives over the network};
-    \node[card, minimum width=3.6cm, minimum height=2.0cm] (c) at (0,0.75) {};
-    \node[font=\small\bfseries\ttfamily, text=nInk] at (0,1.4) {#1};
-    \node[pubval, font=\scriptsize, inner sep=2pt] (sk) at (0,0.8) {\faKey\ #2};
-    \node[caval, font=\scriptsize, inner sep=2pt] (sg) at (0,0.2) {\faStamp\ signed by Trusty CA};
-    % verify
-    \node[hwmain, minimum width=2.0cm, minimum height=1.9cm] (vf) at (5.0,0) {\Large\faCogs\\ \small\bfseries verify};
-    \draw[data] (c.east) to[out=0, in=180] node[above, font=\scriptsize, text=nInk, pos=0.45] {the certificate} ([yshift=0.5cm]vf.west);
-    \pkey{cak}{0,-1.3}{Trusty CA's public key}
-    \node[font=\scriptsize, text=gray, anchor=north] at (cak.south) {Alice's only key};
-    \draw[data] (cak.east) to[out=0, in=180] ([yshift=-0.5cm]vf.west);
-    % the result
-    \node[font=\small, anchor=west] (r) at (6.6,0) {\ok\ \texttt{True}};
-    \draw[data] (vf.east) -- (r.west);
-    \node[pubval, font=\small, anchor=west] (use) at (9.3,0) {\faKey\ #2};
-    \draw[data] (r.east) to node[above, font=\scriptsize, text=nInk, align=center] {she takes\\the key out} (use.west);
-    \node[font=\scriptsize, text=nInk, anchor=north, align=center] at (use.south) {used for #1};
+    \useasboundingbox (-2.0,-2.7) rectangle (12.6,3.0);
+    \pkey{cak}{0,0}{Trusty CA's public key}
+    \ifnum#1=1
+      \node[font=\scriptsize, text=gray, anchor=north] at (cak.south) {Alice's only key};
+      \node[font=\scriptsize, text=gray] at (0,2.85) {arrives over the network};
+      \caverifyrow{1.75}{b}{bob.example}{Bob's key}{0.35cm}{-0.35cm}
+    \else
+      \begin{scope}[opacity=0.35]
+        \node[font=\scriptsize, text=gray] at (0,2.85) {arrives over the network};
+        \caverifyrow{1.75}{b}{bob.example}{Bob's key}{0.35cm}{-0.35cm}
+      \end{scope}
+      \caverifyrow{-1.75}{s}{shop.example}{shop's key}{-0.35cm}{0.35cm}
+      \draw[annot] ([shift={(-0.12,-0.1)}]cak.south west) rectangle ([shift={(0.12,0.1)}]cak.north east);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=north] at ([yshift=-0.1cm]cak.south) {the same key};
+    \fi
   \end{tikzpicture}}
 
 \samedot
 \begin{frame}{Alice uses the CA's key, step 1: Bob's certificate}
   \vfill
-  \begin{center}\caverify{bob.example}{Bob's key}\end{center}
+  \begin{center}\scalebox{0.78}{\caverify{1}}\end{center}
   \vfill
   \begin{center}\small The CA's key goes into \textbf{verify}, as on the slide \emph{Recall: a digital signature}.\\
     It checks the CA's signature. The key Alice then uses comes \textbf{from the certificate}.\end{center}
@@ -906,16 +944,18 @@
 \samedot
 \begin{frame}{Alice uses the CA's key, step 2: the next certificate}
   \vfill
-  \begin{center}\caverify{shop.example}{shop's key}\end{center}
+  \begin{center}\scalebox{0.78}{\caverify{2}}\end{center}
   \vfill
   \begin{center}\small Another site, another certificate, another key inside. Alice's key is \textbf{the same}.\end{center}
   \keymsg{One key in advance (the CA's) checks every certificate that CA signed.}
-  \say{Ten sam rysunek, inny certyfikat: sklep. Zmienia się tylko to, co przychodzi przez sieć, i klucz, który Alice z niego wyjmuje. Klucz po lewej na dole jest ten sam co przed chwilą. Tak jeden klucz CA wystarcza dla wszystkich stron, którym to CA wystawiło certyfikat.}
+  \say{Na dole nowy wiersz: certyfikat sklepu. Bob z góry jest już wyszarzony. Klucz Trusty CA w środku jest ten sam i idzie do obu sprawdzeń; zmienia się tylko to, co przychodzi przez sieć, i klucz, który Alice z tego wyjmuje. Tak jeden klucz CA wystarcza dla wszystkich stron, którym to CA wystawiło certyfikat.}
 \end{frame}
 
 % the attacker tries again, now against a certificate: \certtry{name}{key}{seal}{result}
 % the certificate from Bob is kept; the one the attacker makes goes to Alice; under Alice: what her check says
 \newcommand{\certtrysent}{sent instead}
+% what changed in this step, marked on the attacker's certificate: \def\certtrymark{n|k|s}{label} before \certtry
+\newcommand*{\certtrymark}{}\newcommand{\certtrymarklabel}{}
 \newcommand{\certtry}[4]{%
   \begin{tikzpicture}[>=Stealth]
     \personnode{alice}{0,0}{sIndigo}{Alice}
@@ -933,9 +973,13 @@
     \draw[data] (cb.south west) to[bend right=20] node[pos=0.6, below right, font=\scriptsize, text=sPinkText] {kept} (mal.north east);
     % what the attacker sends to Alice
     \node[card, draw=sPink, minimum width=3.9cm, minimum height=1.9cm] (cm) at (2.7,1.75) {};
-    \node[font=\small\ttfamily, text=nInk] at (2.7,2.3) {#1};
-    \node[pubval, font=\scriptsize\ttfamily, inner sep=2pt] at (2.7,1.75) {\faKey\ #2};
-    \node[caval, font=\scriptsize, inner sep=2pt] at (2.7,1.2) {\faStamp\ #3};
+    \node[font=\small\ttfamily, text=nInk] (cmn) at (2.7,2.3) {#1};
+    \node[pubval, font=\scriptsize\ttfamily, inner sep=2pt] (cmk) at (2.7,1.75) {\faKey\ #2};
+    \node[caval, font=\scriptsize, inner sep=2pt] (cms) at (2.7,1.2) {\faStamp\ #3};
+    \ifx\certtrymark\empty\else
+      \draw[annot] ([shift={(-0.08,-0.05)}]cm\certtrymark.south west) rectangle ([shift={(0.08,0.05)}]cm\certtrymark.north east);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=south] at (2.7,2.75) {\certtrymarklabel};
+    \fi
     \draw[data] (mal.north west) to[bend right=20] node[pos=0.4, below left, font=\scriptsize, text=sPinkText] {\certtrysent} (cm.south east);
     \draw[data] (cm.west) to[bend right=15] (alice.north east);
     % Alice checks with the CA's key she already has
@@ -945,7 +989,8 @@
 \begin{frame}{The attacker tries again: 1. a swapped key}
   % CHECKED: Task2/solution/alice_checks.py, certificate 2: signature of Trusty CA fits: False
   \vfill
-  \begin{center}\scalebox{0.9}{\certtry{bob.example}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{Trusty CA}%
+  \renewcommand*{\certtrymark}{k}\renewcommand{\certtrymarklabel}{new: the attacker's key}%
+  \begin{center}\scalebox{0.84}{\certtry{bob.example}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{Trusty CA}%
     {verify with Trusty CA's key:\\ \nok\ \textbf{False}}}\end{center}
   \vfill
   \begin{center}\small The attacker puts their own key into Bob's certificate and keeps the CA's signature.\\
@@ -957,7 +1002,8 @@
 \begin{frame}{The attacker tries again: 2. their own signature}
   % CHECKED: Task2/solution/alice_checks.py, certificate 3: signature of Trusty CA fits: False
   \vfill
-  \begin{center}\scalebox{0.9}{\certtry{bob.example}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{\textcolor{sPinkText}{\textbf{the attacker}}}%
+  \renewcommand*{\certtrymark}{s}\renewcommand{\certtrymarklabel}{new: signed by the attacker}%
+  \begin{center}\scalebox{0.84}{\certtry{bob.example}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{\textcolor{sPinkText}{\textbf{the attacker}}}%
     {verify with Trusty CA's key:\\ \nok\ \textbf{False}}}\end{center}
   \vfill
   \begin{center}\small The attacker signs the certificate with their own private key: the signature is correct, but it is theirs.\\
@@ -969,7 +1015,8 @@
 \begin{frame}{The attacker tries again: 3. a real certificate for another name}
   % CHECKED: Task2/solution/alice_checks.py, certificate 4: signature of Trusty CA fits: True
   \vfill
-  \begin{center}\scalebox{0.9}{\certtry{\textcolor{sPinkText}{\textbf{attacker.example}}}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{Trusty CA}%
+  \renewcommand*{\certtrymark}{n}\renewcommand{\certtrymarklabel}{new: another name, a real certificate}%
+  \begin{center}\scalebox{0.84}{\certtry{\textcolor{sPinkText}{\textbf{attacker.example}}}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{Trusty CA}%
     {verify with Trusty CA's key:\\ \ok\ \textbf{True} \quad \textbf{\textcolor{AccentOrange}{accept it?}}}}\end{center}
   \vfill
   \begin{center}\small The attacker owns a site too: attacker.example. Trusty CA checked it and issued a real certificate.\\
@@ -978,31 +1025,17 @@
 \end{frame}
 
 \begin{frame}{Task 2: which certificate does Alice accept?}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.51\textwidth}
-      \taskgoal{play Alice: check four certificates by the CA's signature and by the name.}
-      \taskready{\texttt{signing.py} (\texttt{verify}), \texttt{simple\_certs.py} (\texttt{cert\_name}); four simple certificates in \texttt{certificates.txt}; the public key of Trusty CA.}
-      {\centering\small\textcolor{AccentOrange}{\faQuestionCircle}\ \textbf{Predict first:} which certificates does Alice accept?\par}
-    \column{0.47\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \n/\nm/\sg [count=\k from 0] in {1/bob/{CA}, 2/bob/{CA}, 3/bob/{att.}, 4/attacker/{CA}} {
-          \node[card, minimum width=1.6cm, minimum height=1.8cm] (c) at ({1.75*\k},0) {};
-          \node[font=\small\bfseries, text=nInk] at ({1.75*\k},0.5) {\n};
-          \node[font=\scriptsize\ttfamily, text=nInk] at ({1.75*\k},0.05) {\nm};
-          \node[caval, font=\scriptsize, inner sep=1.5pt] at ({1.75*\k},-0.45) {\faStamp\ \sg};
-          \node[font=\small\bfseries, text=AccentOrange] at ({1.75*\k},-1.25) {?};
-        }
-        \node[draw=nLine, thick, fill=white, rounded corners=6pt, font=\scriptsize, text=nInk, inner sep=3pt] at (2.625,1.5) {\faLock\ Alice typed: https://bob.example};
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{play Alice: check four certificates by the CA's signature and the name.}
+  \taskready{\texttt{certificates.txt}, the key of Trusty CA and the library \texttt{cryptography}.}
   \vfill
   \opentask{Task2}{about 8 minutes}
-  \say{Około 8 minut. W tym zadaniu certyfikat jest maksymalnie uproszczony: tylko bajty name=...;key=... i podpis CA; prawdziwy X.509 z większą liczbą pól budujemy w zadaniu 4. Moduły są gotowe; student pisze trzy linijki: sprawdzenie podpisu, sprawdzenie nazwy i ich koniunkcję. Biblioteka cryptography musi być zainstalowana (pip install cryptography). Przed zadaniem zapytać salę o certyfikat 4: przyjąć czy nie? Zapisać głosy.}
+  \vfill
+  \say{Przed zadaniem zapytać salę: które certyfikaty Alice przyjmie, a zwłaszcza certyfikat 4? Zapisać głosy. Około 8 minut. W tym zadaniu certyfikat jest maksymalnie uproszczony: tylko bajty name=...;key=... i podpis CA; prawdziwy X.509 z większą liczbą pól budujemy w zadaniu 4. Moduły są gotowe; student pisze trzy linijki: sprawdzenie podpisu, sprawdzenie nazwy i ich koniunkcję. Biblioteka cryptography musi być zainstalowana (pip install cryptography).}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 2: what we saw: Alice rejects certificate 4 (try 3)}
+\begin{frame}{Task 2: what we saw: Alice rejects attacker.example}
   % CHECKED: Task2/solution/alice_checks.py, certificate 4: signature True, name False, accepts False
   \begin{center}\scalebox{0.76}{\certtry{\textcolor{sPinkText}{\textbf{attacker.example}}}{\textcolor{sPinkText}{\textbf{4569}\ldots\textbf{5bcb}}}{Trusty CA}%
     {signature \ok\ \ name \nok\\ \textbf{\textcolor{aWrite}{rejected}}}}\end{center}
@@ -1081,7 +1114,7 @@
 
 \begin{frame}{The attacker tries again: 4. Bob's real certificate}
   \vfill
-  \begin{center}{\def\certtrysent{copied, sent on}\scalebox{0.9}{\certtry{bob.example}{2fa8\ldots3c40}{Trusty CA}%
+  \begin{center}{\def\certtrysent{copied, sent on}\scalebox{0.84}{\certtry{bob.example}{2fa8\ldots3c40}{Trusty CA}%
     {signature \ok\ \ name \ok\\ \textbf{\textcolor{aExec}{accepted}}}}}\end{center}
   \vfill
   \begin{center}\small A certificate is public: anybody may copy it. The attacker sends Bob's real certificate on.\\
@@ -1197,6 +1230,8 @@
 % Bob's certificate field by field: the card on the right, one row marked. \hlrow{y} marks the row at height y
 \newcommand{\hlrow}[1]{\draw[annot] (0.2,{#1+0.22}) rectangle (9.2,{#1-0.22});}
 \newcommand{\fieldcard}[1]{\scalebox{0.9}{\bobcert{#1}}}
+% the field frames are top-aligned ([t]) and start with this space, so the card is at the same place on every one
+\newcommand{\fieldcardtop}{\vspace*{0.3cm}}
 
 \begin{frame}{Bob's certificate}
   % CHECKED: openssl x509 -in Lecture09-X509-Certificates/checks/bob.pem -noout -text (the result of Task 4)
@@ -1207,7 +1242,8 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: version}
+\begin{frame}[t]{Bob's certificate: version}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{version}{Which version of X.509 the certificate follows.}
@@ -1217,14 +1253,15 @@
     \column{0.61\textwidth}
       \centering\fieldcard{\hlrow{-0.95}}
   \end{columns}
-  \say{Wersja 3 jest zapisana jako liczba 2; to częste źródło pomyłek przy czytaniu bajtów. v3 to wersja z rozszerzeniami, o których jest następna sekcja.}
+  \say{Wersja 3 jest zapisana jako liczba 2; to częste źródło pomyłek przy czytaniu bajtów. v3 to wersja z rozszerzeniami, o których jest sekcja Extensions, po Encoding.}
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: serialNumber}
+\begin{frame}[t]{Bob's certificate: serialNumber}
   % CHECKED 2026-11-25, read: RFC 5280, 4.1.2.2 (at most 20 octets); CA/Browser Forum Baseline Requirements, profiles in 7.1.2
   %   (at least 64 bits of CSPRNG output in the serial number): https://www.rfc-editor.org/rfc/rfc5280#section-4.1.2.2 ,
   %   https://raw.githubusercontent.com/cabforum/servercert/main/docs/BR.md
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{serialNumber}{A unique number of this certificate. A CA never gives the same number to two of its certificates.}
@@ -1239,7 +1276,8 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: signature}
+\begin{frame}[t]{Bob's certificate: signature}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{signature}{Despite the name, it holds \textbf{no signature}: only the name of the algorithm the CA uses to sign.}
@@ -1249,11 +1287,12 @@
     \column{0.61\textwidth}
       \centering\fieldcard{\hlrow{-1.81}}
   \end{columns}
-  \say{Mylące, ale tak się nazywa w RFC 5280: pole signature w środku certyfikatu nie zawiera podpisu, tylko nazwę algorytmu, którym CA podpisze (w bajtach: numer OID algorytmu). Na rysunku dopisaliśmy (alg.), żeby nie myliło. Sam podpis jest na samym dole. Ten sam algorytm pojawi się jeszcze raz poza podpisaną częścią; dlaczego dwa razy, powiemy przy signatureAlgorithm.}
+  \say{Mylące, ale tak się nazywa w RFC 5280: pole signature w środku certyfikatu nie zawiera podpisu, tylko nazwę algorytmu, którym CA podpisze (w bajtach: numer algorytmu). Na rysunku dopisaliśmy (alg.), żeby nie myliło. Sam podpis jest na samym dole. Ten sam algorytm pojawi się jeszcze raz poza podpisaną częścią; dlaczego dwa razy, powiemy przy signatureAlgorithm.}
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: issuer}
+\begin{frame}[t]{Bob's certificate: issuer}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{issuer}{The CA that signed this certificate.}
@@ -1272,8 +1311,8 @@
   %   openssl x509 -subject of checks/cov_leaf.pem (CN only) and checks/bbc_leaf.pem (C, ST, L, O, CN)
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[font=\small, text=gray, anchor=east] at (-0.3,0) {subject of Bob's certificate:};
-      \foreach \x/\a/\w in {0/{C=GB}/1.6, 2.0/{O=Bob Ltd}/2.6, 5.0/{CN=bob.example}/3.3} {
+      \node[font=\small, text=gray, anchor=east] at (-0.3,0) {issuer of Bob's certificate:};
+      \foreach \x/\a/\w in {0/{C=GB}/1.6, 2.0/{O=Trusty CA Ltd}/3.4, 5.8/{CN=Trusty CA}/2.9} {
         \node[msg, font=\normalsize\ttfamily, minimum width=\w cm, minimum height=0.75cm, anchor=west] at (\x,0) {\a};
       }
     \end{tikzpicture}
@@ -1281,50 +1320,24 @@
   \vspace{0.1cm}
   \begin{columns}[t,onlytextwidth]
     \column{0.32\textwidth}
-      \stepbox{C: country}{\parbox[t][5\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright Where the owner is: a two-letter code. \texttt{GB} is Great Britain, \texttt{PL} Poland, \texttt{US} the United States.}}
+      \stepbox{C: country}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The country of the organisation, as two letters (\texttt{GB}).}}
     \column{0.32\textwidth}
-      \stepbox{O: organisation}{\parbox[t][5\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The legal name of the company that owns the key. Only in some certificates: then the CA has checked the company too (Lecture 10).}}
+      \stepbox{O: organisation}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The legal name of the organisation (\texttt{Trusty CA Ltd}).}}
     \column{0.32\textwidth}
-      \stepbox{\hl{CN: common name}}{\parbox[t][5\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The name itself. For a CA: \texttt{Trusty CA}. For a website: the domain, but only as a label: the browser looks for the address in the SAN (next section).}}
+      \stepbox{CN: common name}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The name itself (\texttt{Trusty CA}).}}
   \end{columns}
   \vfill
   \keymsg{\textbf{Distinguished name (DN)}: a list of attributes like these. Issuer and subject are both DNs.}
-  \say{Nazwa w certyfikacie to nie jeden napis, tylko lista atrybutów: typ i wartość. Tak zapisuje się i issuer, i subject; tu subject Boba, bo w nim jest nazwa strony. C to kraj właściciela (dwuliterowy kod ISO). O to oficjalna nazwa firmy; jest tylko w części certyfikatów, gdy CA sprawdziło też firmę (OV, EV), a nie tylko domenę (DV): wykład 10. CN to sama nazwa: dla strony nazwa domeny, dla CA nazwa CA. Ważne: dziś przeglądarka porównuje adres z rozszerzeniem SAN, a nie z CN (następna sekcja); CN zostaje głównie do wyświetlania. Rzadziej spotkasz OU (dział), L (miasto) i ST (hrabstwo, stan). Prawdziwe przykłady: www.coventry.ac.uk ma tylko CN=www.coventry.ac.uk, a www.bbc.co.uk ma C, O, CN i jeszcze miasto. Nazwa distinguished name pochodzi z katalogu X.500.}
+  \say{Nazwa w certyfikacie to nie jeden napis, tylko lista atrybutów: typ i wartość. Tu nazwa wystawcy z poprzedniego slajdu; subject zapisuje się tak samo (za dwa slajdy). C to kraj (dwuliterowy kod ISO: GB, PL, US). O to oficjalna nazwa organizacji. CN to sama nazwa. Rzadziej spotkasz OU (dział), L (miasto) i ST (hrabstwo, stan). Prawdziwe przykłady: www.coventry.ac.uk ma tylko CN=www.coventry.ac.uk, a www.bbc.co.uk ma C, O, CN i jeszcze miasto. Nazwa distinguished name pochodzi z katalogu X.500.}
 \end{frame}
 
 
-\samedot
-\begin{frame}{In the bytes, an attribute type is a number: an OID}
-  \vfill
-  \begin{columns}[c,onlytextwidth]
-    \column{0.48\textwidth}
-      \centering
-      \renewcommand{\arraystretch}{1.3}
-      \small
-      \begin{tabular}{@{}l@{\quad}l@{\quad}l@{}}
-        \toprule
-        \textbf{short} & \textbf{type} & \textbf{OID} \\
-        \midrule
-        C & country & \texttt{2.5.4.6} \\
-        O & organisation & \texttt{2.5.4.10} \\
-        CN & common name & \texttt{2.5.4.3} \\
-        \textcolor{gray}{OU} & \textcolor{gray}{organisational unit} & \textcolor{gray}{\texttt{2.5.4.11}} \\
-        \textcolor{gray}{L, ST} & \textcolor{gray}{city, county or state} & \textcolor{gray}{\texttt{2.5.4.7}, \texttt{2.5.4.8}} \\
-        \bottomrule
-      \end{tabular}
-    \column{0.5\textwidth}
-      \bigdef{\textbf{OID} (object identifier): a number in dots that names a thing. The bytes of a certificate hold the OID, not the word ``CN''.}
-      \par\vspace{0.15cm}
-      {\small The same kind of number names algorithms (Ed25519 is \texttt{1.3.101.112}) and extensions (section Extensions).\par}
-  \end{columns}
-  \vfill
-  \say{Programy nie zapisują w certyfikacie słowa CN, tylko jego numer OID, czyli ciąg liczb z kropkami, nadany raz na zawsze. Te same numery nazywają algorytmy i rozszerzenia; zobaczymy je w sekcji Extensions. Na pamięć nie trzeba ich znać.}
-\end{frame}
 
 
 \samedot
-\begin{frame}{Bob's certificate: validity}
+\begin{frame}[t]{Bob's certificate: validity}
   % CHECKED: openssl x509 -in Lecture09-X509-Certificates/checks/bob.pem -noout -dates: Nov 1 00:00:00 2026 GMT, Jan 30 00:00:00 2027 GMT
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{validity}{Two dates: \textbf{notBefore} and \textbf{notAfter}. Outside them, nobody should trust the certificate.}
@@ -1339,22 +1352,25 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: subject}
+\begin{frame}[t]{Bob's certificate: subject}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{subject}{The owner of the public key in this certificate.}
       \par\vspace{0.2cm}
-      {\small\setlength{\parskip}{5pt}Bob's: \textbf{bob.example}, written the same way as the issuer: \texttt{C=GB, O=Bob Ltd, CN=bob.example}.\par}
+      {\small\setlength{\parskip}{5pt}Bob's: \textbf{bob.example}, written the same way as the issuer: \texttt{C=GB, O=Bob Ltd, CN=bob.example}.\par
+      For a website, the CN is its domain.\par}
     \column{0.61\textwidth}
       \centering\fieldcard{\hlrow{-3.10}}
   \end{columns}
-  \say{subject mówi, za kogo CA ręczy. Zapisuje się go tak samo jak issuer: listą atrybutów C, O, CN. Gdy issuer i subject są tym samym, mamy certyfikat samopodpisany; wrócimy do tego w osobnej sekcji. Nazwę strony przeglądarka sprawdza dziś w rozszerzeniu SAN (następna sekcja).}
+  \say{subject mówi, za kogo CA ręczy. Zapisuje się go tak samo jak issuer: listą atrybutów C, O, CN. Gdy issuer i subject są tym samym, mamy certyfikat samopodpisany; wrócimy do tego w osobnej sekcji. Dla strony CN to nazwa domeny, ale przeglądarka porównuje adres z rozszerzeniem SAN, a nie z CN (sekcja Extensions, po Encoding); CN zostaje głównie do wyświetlania. O (nazwa firmy) jest tylko w części certyfikatów stron: wtedy CA sprawdziło też firmę (OV, EV), a nie tylko domenę (DV), wykład 10.}
 \end{frame}
 
 
 \samedot
-\begin{frame}{Bob's certificate: subjectPublicKeyInfo}
+\begin{frame}[t]{Bob's certificate: subjectPublicKeyInfo}
   % CHECKED: openssl x509 -text of bob.pem (ED25519, 32 bytes), coventry (P-256, 65 bytes), bbc (RSA 2048, n: 256 bytes)
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{subjectPublicKeyInfo}{The public key of the subject, together with the name of its algorithm.}
@@ -1371,7 +1387,8 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: extensions}
+\begin{frame}[t]{Bob's certificate: extensions}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{extensions}{A list of extra fields, added in version 3: what the key may be used for, more names, and more.}
@@ -1387,7 +1404,8 @@
 
 \tbslabeltrue
 \samedot
-\begin{frame}{Bob's certificate: all of this is the tbsCertificate}
+\begin{frame}[t]{Bob's certificate: all of this is the tbsCertificate}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{tbsCertificate}{``tbs'' means \emph{to be signed}: all the fields so far, from version to extensions.}
@@ -1429,7 +1447,8 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: signatureAlgorithm}
+\begin{frame}[t]{Bob's certificate: signatureAlgorithm}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{signatureAlgorithm}{The algorithm a second time, outside the tbsCertificate. Bob's: Ed25519.}
@@ -1453,7 +1472,8 @@
 \end{frame}
 
 \samedot
-\begin{frame}{Bob's certificate: signatureValue}
+\begin{frame}[t]{Bob's certificate: signatureValue}
+  \fieldcardtop
   \begin{columns}[c,onlytextwidth]
     \column{0.37\textwidth}
       \stepbox{signatureValue}{The CA's signature over the bytes of the tbsCertificate: the stamp.}
@@ -1469,25 +1489,13 @@
 
 
 \begin{frame}{Task 3: the fields of real certificates}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.52\textwidth}
-      \taskgoal{find the fields of this section in the certificates of www.coventry.ac.uk and two sites of your choice.}
-      \taskready{a web browser and the table in the README. No code in this task.}
-      {\centering\small\textcolor{AccentOrange}{\faQuestionCircle}\ \textbf{Predict first:} will all three certificates use the same kind of public key?\par}
-    \column{0.46\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \x/\t in {2.6/uni, 3.7/site 1, 4.8/site 2} \node[font=\scriptsize\bfseries, text=nInk] at (\x,0.35) {\t};
-        \draw[nInk, thick] (0,0.1) -- (5.4,0.1);
-        \foreach \y/\f in {-0.25/version, -0.65/serial number, -1.05/issuer, -1.45/subject, -1.85/validity, -2.25/public key, -2.65/signature alg.} {
-          \node[font=\scriptsize, text=nInk, anchor=west] at (0,\y) {\f};
-          \foreach \x in {2.6,3.7,4.8} \node[font=\scriptsize\bfseries, text=AccentOrange] at (\x,\y) {?};
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{find the X.509 fields in www.coventry.ac.uk and two sites you choose.}
+  \taskready{a web browser and the table in the README. No code in this task.}
   \vfill
   \opentask{Task3}{about 8 minutes}
-  \say{Około 8 minut, w przeglądarce, bez kodu; potrzebny internet. Studenci szukają w zakładce Details pól, które właśnie omówiliśmy: wersja, numer seryjny, wystawca, podmiot, ważność, klucz publiczny, algorytm podpisu. Gdzie są te pola w Chrome, Firefoksie i Safari: w README. Zapytać salę: czy wszystkie trzy certyfikaty mają ten sam rodzaj klucza?}
+  \vfill
+  \say{Przed zadaniem zapytać salę: czy wszystkie trzy certyfikaty będą miały ten sam rodzaj klucza publicznego? Około 8 minut, w przeglądarce, bez kodu; potrzebny internet. Studenci szukają w zakładce Details pól, które właśnie omówiliśmy: wersja, numer seryjny, wystawca, podmiot, ważność, klucz publiczny, algorytm podpisu. Gdzie są te pola w Chrome, Firefoksie i Safari: w README.}
 \end{frame}
 
 \samedot
@@ -1516,11 +1524,11 @@
     \column{0.48\textwidth}
       \stepbox{The same everywhere}{Version 3 and the same list of fields: one format.}
       \stepbox{Different keys}{EC P-256 (Lecture 5) or RSA 2048 and more (Lecture 3).}
-      \stepbox{Different subjects}{Only the domain, or a company too, e.g.\ www.bbc.co.uk (Lecture 10).}
+      \stepbox{Different subjects and validity}{Only the domain, or a company too, e.g.\ www.bbc.co.uk. Often 90 days, never more than 200.}
   \end{columns}
   \vfill
   \keymsg{Every certificate has the same fields. Only the values differ.}
-  \say{Zebrać od sali kilka przykładów i porównać. Ten sam format i te same pola wszędzie; różnią się wartości: wystawca, rodzaj klucza, długość ważności, a czasem podmiot zawiera nazwę firmy. Certyfikat uczelni ma tylko nazwę domeny (certyfikat DV), BBC także nazwę firmy (OV): różnicę wyjaśnia wykład 10. Algorytm podpisu zależy od klucza wystawcy, nie od klucza strony: WE1 ma klucz EC, więc podpisuje ECDSA.}
+  \say{Przejść wiersz po wierszu tabeli z README i dla każdego zapytać salę: czy u wszystkich to samo? Ten sam format i te same pola wszędzie; różnią się wartości: wystawca, rodzaj klucza, długość ważności, a czasem podmiot zawiera nazwę firmy. Certyfikat uczelni ma tylko nazwę domeny, BBC także nazwę firmy. Algorytm podpisu zależy od klucza wystawcy, nie od klucza strony: WE1 ma klucz EC, więc podpisuje ECDSA.}
 \end{frame}
 
 \begin{frame}[fragile]{Good to know: fetching a certificate with openssl}
@@ -1543,23 +1551,19 @@
 
 
 \begin{frame}{Task 4: Bob's certificate}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.52\textwidth}
-      \taskgoal{as Trusty CA, build and sign the X.509 certificate of bob.example; as Alice, check the CA's signature on it.}
-      \taskready{\texttt{cert\_tools.py} (\texttt{show}, \texttt{save\_cert}, loading keys), \texttt{signing.py} (\texttt{verify}); the keys of Trusty CA, Bob and the attacker; the issuer name.}
-    \column{0.46\textwidth}
-      \centering
-      \scalebox{0.6}{\bobcert{\node[fill=white, font=\Huge\bfseries, text=AccentOrange, inner sep=2pt] at (8.55,-5.3) {?};}}
-  \end{columns}
+  \vfill
+  \taskgoal{as Trusty CA, sign Bob's X.509 certificate; as Alice, check its signature.}
+  \taskready{the keys of Trusty CA, Bob and the attacker, and the library \texttt{cryptography}.}
   \vfill
   \opentask{Task4}{about 14 minutes}
+  \vfill
   \say{Około 14 minut. Ostatni krok to ten sam verify co w zadaniu 2, tylko na bajtach tbsCertificate: tak przeglądarka sprawdza, kto wystawił certyfikat. Biblioteka cryptography ma CertificateBuilder: jedno wywołanie na pole, na końcu sign. Kto skończy, niech otworzy bob.pem w edytorze tekstu: to, co tam widać, wyjaśnia następna sekcja, Encoding.}
 \end{frame}
 
 \samedot
 \begin{frame}{Task 4: what we saw}
   % CHECKED: PYTHONPATH=. python3 solution/make_cert.py in Task4 (cryptography 41.0.7), 2026-11-28; openssl x509 -fingerprint -sha256 gives the same
-  \begin{center}\small The output of \texttt{show(cert)}:\end{center}
+  \begin{center}\small The output of \texttt{make\_cert.py}:\end{center}
   \begin{center}
     \begin{tikzpicture}
       \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, inner sep=7pt, font=\scriptsize\ttfamily, text=nInk, align=left] {%
@@ -1567,8 +1571,8 @@
         serial\ \ \ \ \ \ \ \ 0x4f3a9c2e71d05b88\\
         issuer\ \ \ \ \ \ \ \ CN=Trusty CA,O=Trusty CA Ltd,C=GB\\
         subject\ \ \ \ \ \ \ CN=bob.example,O=Bob Ltd,C=GB\\
-        not before\ \ \ \ 2026-11-01 00:00:00+00:00\\
-        not after\ \ \ \ \ 2027-01-30 00:00:00+00:00\\
+        not before\ \ \ \ 2026-11-01 00:00:00 UTC\\
+        not after\ \ \ \ \ 2027-01-30 00:00:00 UTC\\
         public key\ \ \ \ Ed25519\\
         extensions\ \ \ \ 0\\
         SHA-256 fingerprint\\
@@ -1672,8 +1676,8 @@
   \bigdef{We need a rule that writes fields of different types and lengths as bytes, so that any program can read them back.
     For certificates this rule is \textbf{DER} (Distinguished Encoding Rules).}
   \vspace{2pt}
-  {\centering\footnotesize\textcolor{gray}{The list of fields and their order is written in ASN.1, a language like a \texttt{struct} in C.}\par}
-  \say{Pola certyfikatu są bardzo różne: wersja i numer seryjny to liczby, nazwy to tekst, ważność to dwie daty, klucz to 32 bajty. Żeby zapisać certyfikat w pliku albo wysłać go przez sieć, trzeba go zamienić na ciąg bajtów. Najprostszy pomysł: zapisać pola po kolei. Pytanie do sali: jak program, który dostanie taki ciąg, ma go odczytać? Czy wersja to 2, czy 24? Gdzie kończy się nazwa wystawcy? Czy 20261101 to data, czy liczba? Nie da się tego stwierdzić. Potrzebna jest umowa, jak zapisywać pola różnych typów i długości, żeby każdy program odczytał je tak samo. W certyfikatach tą umową jest DER; jego odpowiedź jest na następnym slajdzie: przed każdym polem jego typ i długość. ASN.1 opisuje, jakie pola są w certyfikacie i w jakiej kolejności (jak struct w C), a DER mówi, jak je zapisać jako bajty.}
+  {\centering\footnotesize\textcolor{gray}{The list of fields and their order is written in ASN.1, a language for describing data: field names and their types.}\par}
+  \say{Pola certyfikatu są bardzo różne: wersja i numer seryjny to liczby, nazwy to tekst, ważność to dwie daty, klucz to 32 bajty. Żeby zapisać certyfikat w pliku albo wysłać go przez sieć, trzeba go zamienić na ciąg bajtów. Najprostszy pomysł: zapisać pola po kolei. Pytanie do sali: jak program, który dostanie taki ciąg, ma go odczytać? Czy wersja to 2, czy 24? Gdzie kończy się nazwa wystawcy? Czy 20261101 to data, czy liczba? Nie da się tego stwierdzić. Potrzebna jest umowa, jak zapisywać pola różnych typów i długości, żeby każdy program odczytał je tak samo. W certyfikatach tą umową jest DER; jego odpowiedź jest na następnym slajdzie: przed każdym polem jego typ i długość. ASN.1 opisuje, jakie pola są w certyfikacie i w jakiej kolejności, a DER mówi, jak je zapisać jako bajty.}
 \end{frame}
 
 \begin{frame}{DER: type, length, value\layerat{1}}
@@ -1790,7 +1794,7 @@
     In Bob's certificate, \textbf{132} of the 293 bytes are like that.\end{center}
   \vfill
   \keymsg{To put bytes into an e-mail, a config file or copy and paste, we write them with safe characters only. That is \textbf{Base64}.}
-  \say{DER daje bajty, ale bajty to nie tekst. Bajt to liczba od 0 do 255, a tylko 95 z nich to znaki, które da się wpisać z klawiatury (ASCII od spacji do tyldy). Na slajdzie pierwsze 16 bajtów certyfikatu Boba: tylko 5 to znaki (0, !, 0, O, :). W całym certyfikacie 132 z 293 bajtów to nie są zwykłe znaki, są wśród nich 00 i 0A (nowa linia). Certyfikat trzeba wkleić do pliku konfiguracyjnego serwera, wysłać mailem, skopiować z przeglądarki; z takimi bajtami to się psuje (0A łamie linię, 00 kończy napis w C). Potrzebny jest zapis dowolnych bajtów samymi bezpiecznymi znakami.}
+  \say{DER daje bajty, ale bajty to nie tekst. Bajt to liczba od 0 do 255, a tylko 95 z nich to znaki, które da się wpisać z klawiatury (ASCII od spacji do tyldy). Na slajdzie pierwsze 16 bajtów certyfikatu Boba: tylko 5 to znaki (0, !, 0, O, :). W całym certyfikacie 132 z 293 bajtów to nie są zwykłe znaki, są wśród nich 00 i 0A (nowa linia). Certyfikat trzeba wkleić do pliku konfiguracyjnego serwera, wysłać mailem, skopiować z przeglądarki; z takimi bajtami to się psuje (0A łamie linię, 00 wiele programów traktuje jako koniec napisu). Potrzebny jest zapis dowolnych bajtów samymi bezpiecznymi znakami.}
 \end{frame}
 
 \begin{frame}{Base64: 3 bytes become 4 characters\layerat{2}}
@@ -1981,7 +1985,7 @@
   \end{columns}
   \vfill
   \keymsg{The address in the address bar must be in the SAN. The CN does not count.}
-  \say{Ta sama nazwa stoi w certyfikacie uczelni dwa razy: w CN podmiotu i w rozszerzeniu SAN. Przeglądarka sprawdza tylko SAN. Dlaczego są dwa miejsca: dawniej przeglądarki porównywały adres z CN, ale CN mieści jedną nazwę i jest dowolnym tekstem bez typu (nie wiadomo, czy to domena, firma czy osoba). SAN to lista nazw z typami, więc jeden certyfikat obsługuje wiele adresów. Chrome przestał patrzeć na CN w 2017 roku (wersja 58); reguły dla publicznych CA wymagają, żeby CN, jeśli jest, był jedną z nazw z SAN. Nasz certyfikat Boba jest uproszczony i nie ma SAN; prawdziwa przeglądarka by go odrzuciła.}
+  \say{Ta sama nazwa stoi w certyfikacie uczelni dwa razy: w CN podmiotu i w rozszerzeniu SAN. Przeglądarka sprawdza tylko SAN. Dlaczego są dwa miejsca: dawniej przeglądarki porównywały adres z CN, ale CN mieści jedną nazwę i jest dowolnym tekstem bez typu (nie wiadomo, czy to domena, firma czy osoba). SAN to lista nazw z typami, więc jeden certyfikat obsługuje wiele adresów. Chrome przestał patrzeć na CN w 2017 roku (wersja 58); reguły dla publicznych CA wymagają, żeby CN, jeśli jest, był jedną z nazw z SAN. Nasz certyfikat Boba jest uproszczony i nie ma SAN; prawdziwa przeglądarka by go odrzuciła. Przeglądarka porównuje z SAN nazwę z paska adresu, a nie adres IP z odpowiedzi DNS. Jeśli atakujący podmieni odpowiedź DNS i skieruje Alice na swój serwer, nie ma certyfikatu z tą nazwą podpisanego przez zaufane CA (albo klucza prywatnego do takiego certyfikatu), więc przeglądarka go zatrzyma. To dobra odpowiedź na pytanie z sali: a co, jeśli DNS kłamie?}
 \end{frame}
 
 \samedot
@@ -2139,27 +2143,13 @@
 \end{frame}
 
 \begin{frame}{Task 5: extensions in your browser}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{find SAN, Basic Constraints, Key Usage and EKU in a website's certificate and in WE1, the CA above www.coventry.ac.uk.}
-      \taskready{a web browser. No code in this task.}
-      {\centering\small\textcolor{AccentOrange}{\faQuestionCircle}\ \textbf{Predict first:} which of the two says \texttt{CA:TRUE}?\par}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \x/\t in {0/{your site}, 3.0/{WE1}} {
-          \node[card, minimum width=2.7cm, minimum height=2.3cm] at (\x,0) {};
-          \node[font=\scriptsize\bfseries, text=nInk] at (\x,0.8) {\faCertificate\ \t};
-          \foreach \y/\f in {0.3/SAN, -0.1/{CA?}, -0.5/{Key Usage}, -0.9/{EKU}} {
-            \node[font=\scriptsize, text=nInk, anchor=west] at (\x-1.25,\y) {\f};
-            \node[font=\scriptsize\bfseries, text=AccentOrange] at (\x+1.05,\y) {?};
-          }
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{find SAN, Basic Constraints, Key Usage and EKU in two real certificates.}
+  \taskready{a web browser. No code in this task.}
   \vfill
   \opentask{Task5}{about 6 minutes}
-  \say{Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Najpierw certyfikat dowolnej strony (SAN: ile nazw, czy jest adres bez www, czy jest gwiazdka), potem w łańcuchu certyfikat nad certyfikatem uczelni: WE1. Gdzie szukać w Chrome, Firefoksie i Safari: w README.}
+  \vfill
+  \say{Przed zadaniem zapytać salę: który z dwóch certyfikatów ma CA:TRUE? Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Najpierw certyfikat dowolnej strony (SAN: ile nazw, czy jest adres bez www, czy jest gwiazdka), potem w łańcuchu certyfikat nad certyfikatem uczelni: WE1. Gdzie szukać w Chrome, Firefoksie i Safari: w README.}
 \end{frame}
 
 \samedot
@@ -2181,9 +2171,9 @@
     \end{tabular}
   \end{center}
   \vfill
-  \begin{center}\small Your site: probably several names in the SAN, \texttt{CA:FALSE}, serverAuth, like the university.\end{center}
+  \begin{center}\small Your site: often several names in the SAN (with and without www, sometimes \texttt{*}), \texttt{CA:FALSE}, serverAuth.\end{center}
   \keymsg{Two extensions make the difference between a CA and a website: \texttt{CA:TRUE} and Certificate Sign.}
-  \say{Porównać ze stronami wybranymi przez studentów. Certyfikat strony nie może podpisywać certyfikatów (CA:FALSE, brak Certificate Sign), certyfikat WE1 może. WE1 nie ma SAN, bo nie jest stroną. pathlen 0 znaczy, że pod WE1 mogą być tylko certyfikaty końcowe, nie kolejne CA; łańcuchy i GTS Root R4 nad WE1: wykład 10.}
+  \say{Zapytać salę o ich strony: ile nazw w SAN, czy jest adres bez www, czy jest gwiazdka. Potem: który z dwóch certyfikatów ma CA:TRUE? Certyfikat strony nie może podpisywać certyfikatów (CA:FALSE, brak Certificate Sign), certyfikat WE1 może. WE1 nie ma SAN, bo nie jest stroną.}
 \end{frame}
 
 \begin{frame}{An extension has three parts}
@@ -2204,7 +2194,8 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small The extnID is an OID, like the attribute types C, O and CN.\end{center}
+  \begin{center}\small \textbf{OID} (object identifier): a number in dots that names a thing once and for all. \texttt{2.5.29.19} is Basic Constraints;\\
+    algorithms and name attributes have OIDs too (Ed25519 is \texttt{1.3.101.112}, CN is \texttt{2.5.4.3}).\end{center}
   \keymsg{An extension: which one (an OID), must you understand it (critical), and its value.}
   \say{Teraz, gdy znamy kilka rozszerzeń, zobaczmy, jak są zapisane. Każde to trójka: identyfikator OID (2.5.29.19 to Basic Constraints), flaga critical i wartość. Przykład pochodzi z prawdziwego certyfikatu uczelni.}
 \end{frame}
@@ -2232,25 +2223,12 @@
 
 
 \begin{frame}{Task 6: which certificate fits?}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{read the extensions of four certificates and say what each one may be used for.}
-      \taskready{\texttt{cert\_tools.py} (\texttt{load\_cert}, \texttt{find\_extension}, \texttt{ext\_name}, \texttt{oid\_name}) and \texttt{cert\_A.pem} to \texttt{cert\_D.pem}.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \l [count=\k from 0] in {A,B,C,D} {
-          \node[card, minimum width=1.25cm, minimum height=1.6cm] (c) at ({1.45*\k},0) {};
-          \node[text=nInk, font=\Large] at ({1.45*\k},0.25) {\faCertificate};
-          \node[font=\small\bfseries, text=nInk] at ({1.45*\k},-0.4) {\l};
-        }
-        \foreach \q [count=\k from 0] in {{a CA?}, {signs programs?}, {fits shop.dave.example?}} {
-          \node[font=\scriptsize, text=nInk, anchor=west] at (-0.6,{-1.35-0.4*\k}) {\textcolor{AccentOrange}{\faQuestionCircle}\ \q};
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{read the extensions of four certificates and say what each one may do.}
+  \taskready{the four certificates \texttt{cert\_A.pem} to \texttt{cert\_D.pem} and the library \texttt{cryptography}.}
   \vfill
   \opentask{Task6}{about 10 minutes}
+  \vfill
   \say{Około 10 minut. Cztery certyfikaty od Trusty CA. Program czyta SAN, Basic Constraints, Key Usage, EKU i flagi critical, a odpowiedzi na pytania z README student daje sam.}
 \end{frame}
 
@@ -2396,27 +2374,13 @@
 \end{frame}
 
 \begin{frame}{Task 7: a self-signed certificate for Bob's test server}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{make the self-signed certificate of \texttt{test.bob.example}, check it with its own key, and save it to a file.}
-      \taskready{\texttt{bob\_private.pem}; \texttt{cert\_tools.py} (\texttt{make\_cert}: the builder from Task 4, \texttt{colon\_hex}); \texttt{signing.py} (\texttt{verify}).}
-      {\centering\small\textcolor{AccentOrange}{\faQuestionCircle}\ \textbf{Predict first:} could the attacker make a certificate with the same name that also passes your check?\par}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}[>=Stealth]
-        \node[card, minimum width=4.4cm, minimum height=2.0cm] (c) at (0,0) {};
-        \node[font=\scriptsize\ttfamily, text=nInk] at (0,0.6) {issuer = subject};
-        \node[font=\scriptsize\ttfamily, text=nInk] at (0,0.22) {CN=test.bob.example};
-        \node[pubval, font=\tiny, inner sep=2pt] at (0,-0.25) {\faKey\ Bob's public key};
-        \node[privval, font=\tiny, inner sep=2pt] at (0,-0.7) {\faStamp\ signed by Bob};
-        \node[draw=nLine, thick, fill=white, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, align=left] (f) at (0,-2.0) {test\_server.crt\\\five BEGIN CERTIFICATE\five};
-        \draw[data] (c.south) -- (f.north);
-        \node[font=\tiny, text=gray, anchor=north] at (f.south) {the server sends it, the staff's laptops install it};
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{make a self-signed certificate for \texttt{test.bob.example}, check and save it.}
+  \taskready{Bob's key \texttt{bob\_private.pem} and the library \texttt{cryptography}.}
   \vfill
   \opentask{Task7}{about 8 minutes}
-  \say{Około 8 minut. Scenariusz z początku sekcji: serwer testowy w biurze Boba, dla którego Bob nie chce certyfikatu od CA. Student robi certyfikat tym samym make\_cert co w zadaniu 4, tylko issuer = subject i podpisuje klucz serwera; sprawdza podpis kluczem z tego samego certyfikatu i zapisuje plik PEM: serwer go wysyła, laptopy pracowników go instalują. Przed zadaniem zapytać salę: czy atakujący mógłby zrobić certyfikat z tą samą nazwą, który też przejdzie sprawdzenie? Zapisać głosy.}
+  \vfill
+  \say{Przed zadaniem zapytać salę: czy atakujący mógłby zrobić certyfikat z tą samą nazwą, który też przejdzie sprawdzenie? Zapisać głosy. Około 8 minut. Scenariusz z początku sekcji: serwer testowy w biurze Boba, dla którego Bob nie chce certyfikatu od CA. Student robi certyfikat tym samym make\_cert co w zadaniu 4, tylko issuer = subject i podpisuje klucz serwera; sprawdza podpis kluczem z tego samego certyfikatu i zapisuje plik PEM: serwer go wysyła, laptopy pracowników go instalują.}
 \end{frame}
 
 \samedot
@@ -2440,7 +2404,7 @@
     \column{0.32\textwidth}\ideabox{The browser cannot tell}{Bob's certificate and the attacker's look the same to it.}
   \end{columns}
   \keymsg{A self-signed certificate does not prove a name: anyone can make one for any name.}
-  \say{Kod rozwiązania w folderze solution. Odpowiedź na przewidywanie: tak, atakujący zrobi taki sam certyfikat w sekundę, z tą samą nazwą i swoim kluczem, i przejdzie to samo sprawdzenie. Poprawny podpis certyfikatu samopodpisanego dowodzi tylko, że autor ma klucz prywatny do klucza w środku; nic nie mówi o tym, czyja jest nazwa. Przeglądarka sama z siebie nie odróżni certyfikatu Boba od podróbki. Co z tym zrobić: następny slajd.}
+  \say{Kod rozwiązania w folderze solution. Zapytać salę o odpowiedź z kroku 6 i porównać z głosami sprzed zadania. Odpowiedź: tak, atakujący zrobi taki sam certyfikat w sekundę, z tą samą nazwą i swoim kluczem, i przejdzie to samo sprawdzenie. Poprawny podpis certyfikatu samopodpisanego dowodzi tylko, że autor ma klucz prywatny do klucza w środku; nic nie mówi o tym, czyja jest nazwa. Przeglądarka sama z siebie nie odróżni certyfikatu Boba od podróbki. Co z tym zrobić: następny slajd.}
 \end{frame}
 
 \begin{frame}{How Bob's staff come to trust it}

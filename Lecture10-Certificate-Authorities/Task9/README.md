@@ -1,8 +1,8 @@
 # Task 9: is this validity allowed?
 
-## The situation
+![A time line of the limits: 825 days from 1 March 2018, 398 days from 1 September 2020, 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. For each of the 8 certificates in certs/: is the number of days valid within the limit on the day it was issued?](figure.svg)
 
-Public TLS certificates may not live as long as their owners would like. The CA/Browser Forum and the browsers have shortened the limit several times, and the limit that counts is the one in force on the day the certificate was issued:
+Check the 8 certificates in `certs/` against the limit in force on the day each was issued. `coventry.pem` and `python-org.pem` are real; the other six were made for this task, some dated in the future.
 
 | Issued on or after | At most |
 |---|---|
@@ -12,31 +12,25 @@ Public TLS certificates may not live as long as their owners would like. The CA/
 | 15 March 2027 | 100 days |
 | 15 March 2029 | 47 days |
 
-The folder `certs/` holds 8 certificates: `coventry.pem` and `python-org.pem` are real (saved on 15 November 2026), the other six were made for this task, some of them dated in the future.
+## The library calls you need, and `datetime`
 
-![A time line of the limits: 825 days from 1 March 2018, 398 days from 1 September 2020, 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. For each of the 8 certificates in certs/: is the number of days valid within the limit on the day it was issued?](figure.svg)
+```python
+cert.not_valid_before                               # 2026-10-13 02:29:16 for coventry.pem: notBefore, in UTC
+                                                    # (cryptography 41 gives it without a time zone)
+datetime.datetime(2026, 3, 15)                      # 15 March 2026, 00:00, also without a time zone
+cert.not_valid_before >= datetime.datetime(2026, 3, 15)
+                                                    # True: dates compare with >= like numbers
+```
 
-## Goal
-
-Check eight certificates against the limit that held on the day each was issued.
-
-## Ready for you
-
-- `certs/`: the 8 certificates; the list of file names is in `check_validity.py`.
-- `cert_ready.py` (a black box): `load_cert`, `valid_from`, `valid_until`, and `validity_days(cert)`: how many days the certificate is valid, counted as the Baseline Requirements do (both `notBefore` and `notAfter` count, and a started day counts as a whole day).
-- `check_validity.py` already calls `max_days` once, for 1 April 2026 (it should print 200), and in the loop loads each certificate and computes its `days`.
-- A date to compare with: `datetime.datetime(2026, 3, 15, tzinfo=UTC)`; dates compare with `>=` like numbers.
+`days` is ready in the starter: `validity_days(cert)` from `cert_ready.py` counts the days as the Baseline Requirements do (both `notBefore` and `notAfter` count, a started day counts as a whole day).
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `check_validity.py`. Under each `TODO` there is a `print("not done yet: TODO n")` (with a `break` in TODO 2): replace all of it with your code.
+In `check_validity.py`, replace the `None`s. Loading each certificate, `days` and the printing are ready.
 
-1. Write `max_days(issued)`: a chain of `if` statements, the newest date first, that returns the limit from the table (and `None` before 1 March 2018).
-2. In the loop, compare `days` with `max_days(valid_from(cert))` (`days <= limit` is allowed) and print the file name, the issue date, the days, the limit, and `OK` or `TOO LONG`.
-
-## Expected output
-
-Predict first: is the certificate of www.python.org allowed (13 January 2026 13:03:46 to 14 February 2027 13:03:45)? And `mail-2027.pem`, from 1 April 2027 09:00:00 to 10 July 2027 09:00:00, exactly 100 times 24 hours?
+1. In `max_days(issued)`, return the limit from the table: a chain of `if` statements, the newest date first, and `None` before 1 March 2018. The first line of output checks it for 1 April 2026: it should print 200.
+2. `limit`: `max_days` for the issue date of `cert` (its `not_valid_before`). `allowed`: `days <= limit`.
+3. `python-org.pem` runs from 13 January 2026 13:03:46 to 14 February 2027 13:03:45; `mail-2027.pem` from 1 April 2027 09:00:00 to 10 July 2027 09:00:00, exactly 100 times 24 hours. Why is the first one OK and the second one TOO LONG?
 
 <details>
 <summary>Check your answer</summary>
@@ -53,14 +47,17 @@ mail-2027.pem   2027-04-01  101 days, limit 100 : TOO LONG
 vpn-2029.pem    2029-06-01   91 days, limit  47 : TOO LONG
 ```
 
-`python-org.pem` ends one second before 14 February 13:03:46: with the second added it lives exactly 397 days, and it was issued in January 2026, just before the limit dropped to 200 days, so it is fine; the same validity issued in April 2026 (`api-2026.pem`) is too long. `mail-2027.pem` ends on the full 24 hours: 100 times 24 hours plus the last second is more than 100 days, so it is too long. The Coventry certificate counts as 91 days: it is almost one hour longer than 90 days. In 2029 even the 90 days of Let's Encrypt will be too long.
+- `python-org.pem` lives exactly 397 days and was issued in January 2026, before the limit dropped to 200 days: OK. The same validity issued in April 2026 (`api-2026.pem`) is too long.
+- `mail-2027.pem`: 100 times 24 hours plus the last second is more than 100 days: too long.
+- Coventry counts as 91 days: it is almost one hour longer than 90 days. Task 6 showed 90 because it rounded the difference; the CA/Browser Forum counts both ends (one second is added) and every started day as a whole day, so the extra hour makes day 91. In 2029 even 90 days will be too long.
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
+pip install cryptography
 python3 check_validity.py
 ```
-
-About 8 minutes. Python 3 and the library `cryptography` (`pip install cryptography`, version 41 or newer). No internet needed.

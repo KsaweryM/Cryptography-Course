@@ -1,62 +1,137 @@
 # Task 3: build your own PKI
 
-## The situation
+![Three certificates to make: 1 Trusty Root CA (self-signed, CA:TRUE, 20 years), 2 Trusty Issuing CA 1 (signed by the root, CA:TRUE, 5 years), 3 bob.example (signed by Trusty Issuing CA 1, CA:FALSE, 90 days). Alice's browser, which trusts only Trusty Root CA, receives the leaf and the intermediate: OK, or why not?](figure.svg)
 
-Bob runs the website `bob.example`. Instead of buying a certificate, he wants to see how a CA works from the inside, so he builds a tiny PKI of his own: a root CA "Trusty Root CA", an intermediate CA "Trusty Issuing CA 1", and a leaf certificate for his website. Then Alice's browser, which trusts only his root, connects to a server that uses the leaf.
-
-![Three certificates to make: 1 Trusty Root CA (self-signed, CA:TRUE, path_len 1, 20 years), 2 Trusty Issuing CA 1 (signed by the root, CA:TRUE, path_len 0, 5 years), 3 bob.example (signed by Trusty Issuing CA 1, CA:FALSE, 90 days). Alice's browser, which trusts only Trusty Root CA, receives the leaf and the intermediate: OK, or why not?](figure.svg)
-
-## Goal
-
-Make a root, an intermediate and a leaf for bob.example, and let Alice's browser accept them.
-
-## Ready for you
-
-`cert_ready.py` (a black box):
-
-- `new_key()` makes a new private key (elliptic curve P-256);
-- `make_cert(cn, key, issuer, issuer_key, ca=..., path_len=..., days=..., dns_names=[...])` builds and signs a certificate for the name `cn` and the public half of `key`. `issuer` is the certificate of the CA that signs and `issuer_key` its private key; `issuer=None, issuer_key=None` makes a self-signed certificate. `ca=True` makes a CA certificate (a certificate whose key may sign other certificates), `path_len` says how many CA certificates may stand below it; both come back in the next section, "Limits on a CA";
-- `save_cert(cert, path)`, `subject_of`, `issuer_of`, `signed_by` as before; `ca_flag(cert)` gives `(True or False, path length)`;
-- `browser_check(leaf_key, chain, root, hostname)`: a server sends `chain` (the leaf first) and a client that trusts only `root` checks it, as a browser would, for the name `hostname`. It returns `"OK"` or the reason why the client said no. It runs in memory, with no network. What the client checks inside: Lecture 11.
+Make a root CA, an intermediate CA and a leaf certificate for `bob.example`, then let a browser that trusts only your root check them.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `build_pki.py`. Under each `TODO` there is a line `print("not done yet: TODO n")`: replace it with your code.
+The root in `build_pki.py` is a worked example: every line has a comment on what the call does. Read it first; you build the intermediate the same way, one step at a time. `now`, the current time in UTC, and `ca_key_usage` are ready there. Saving and printing the certificates is ready too: run the file after each step.
 
-1. The root: `root_key = new_key()`, then `root = make_cert("Trusty Root CA", root_key, None, None, ca=True, path_len=1, days=20 * 365)`.
-2. The intermediate "Trusty Issuing CA 1": a new key, signed by the root (`issuer=root, issuer_key=root_key`), `ca=True`, `path_len=0`, 5 years.
-3. The leaf "bob.example": a new key, signed by the intermediate, `ca=False`, 90 days, `dns_names=["bob.example"]`.
-4. Save the three certificates as `leaf.pem`, `intermediate.pem`, `root.pem` and print the subject, the issuer and `ca_flag` of each.
-5. Check every signature link with `signed_by`, then call `browser_check(leaf_key, [leaf, inter], root, "bob.example")`, and once more with only `[leaf]` as the chain (a server that forgets to send its intermediate).
+### 1. A key for the intermediate CA
 
-`openssl x509 -in leaf.pem -noout -text` shows your leaf the way Lecture 9 did.
+Every CA needs its own key pair: the private key signs, the public key goes into the certificate.
 
-## Expected output
+```python
+inter_key = ec.generate_private_key(ec.SECP256R1())   # a new private key (elliptic curve P-256)
+inter_key.public_key()                                # its public half
+```
 
-Predict first: will the client accept the leaf alone, without the intermediate?
+### 2. Its name
+
+A name is a list of attributes (Lecture 9); here only the Common Name.
+
+```python
+inter_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Trusty Issuing CA 1")])
+```
+
+### 3. The fields
+
+Start with an empty builder and set one field per call. Each call returns a new builder, so always write `builder = builder....`. Compare with the root in the file: only the name, the issuer, the key and the dates differ.
+
+```python
+builder = x509.CertificateBuilder()                            # ready in the file
+builder = builder.subject_name(inter_name)                     # who the certificate is for
+builder = builder.issuer_name(root.subject)                    # who signs it: the root
+builder = builder.public_key(inter_key.public_key())           # the public key it certifies
+builder = builder.serial_number(x509.random_serial_number())   # a random serial number
+builder = builder.not_valid_before(now)                        # notBefore
+builder = builder.not_valid_after(now + datetime.timedelta(days=5 * 365))   # notAfter: 5 years
+```
+
+### 4. The extensions
+
+Each one is added with `builder = builder.add_extension(..., critical=...)`:
+
+- Basic Constraints, critical: this certificate is a CA, so it may sign certificates.
+- Key Usage (`ca_key_usage`, ready in the file), critical: its key may sign certificates and revocation lists.
+- Subject Key Identifier (SKI), not critical: the ID of its own key.
+- Authority Key Identifier (AKI), not critical: the ID of the key that signs it, the root's.
+
+The client links the chain by these two IDs: the AKI of a child equals the SKI of its parent (slide "Key identifiers: SKI and AKI").
+
+```python
+builder = builder.add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+builder = builder.add_extension(ca_key_usage, critical=True)
+builder = builder.add_extension(x509.SubjectKeyIdentifier.from_public_key(inter_key.public_key()), critical=False)
+builder = builder.add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(root_key.public_key()), critical=False)
+```
+
+### 5. Sign
+
+```python
+inter = builder.sign(root_key, hashes.SHA256())
+```
+
+The ROOT's PRIVATE key signs, not `inter_key`: a certificate is signed by its issuer. Run the file: `intermediate.pem` is printed with `CA: True`.
+
+### 6. The leaf
+
+Do steps 1 to 5 again for `leaf_key` and `leaf`, starting with a new `builder = x509.CertificateBuilder()`. What differs from the intermediate:
+
+| | intermediate | leaf |
+|---|---|---|
+| name | `Trusty Issuing CA 1` | `bob.example` |
+| issuer | `root.subject` | `inter.subject` |
+| validity | 5 years | `datetime.timedelta(days=90)` |
+| Basic Constraints | `ca=True` | `ca=False` (still `critical=True`) |
+| Key Usage | `ca_key_usage` | none: a website is not a CA |
+| SKI | yes | not needed |
+| AKI | from `root_key.public_key()` | from `inter_key.public_key()` |
+| Subject Alternative Name | none | `x509.SubjectAlternativeName([x509.DNSName("bob.example")])`, `critical=False` |
+| signed with | `root_key` | `inter_key` |
+
+The Subject Alternative Name holds the names of a website; the client compares it with the name it connects to.
+
+### 7. Check the links
+
+In the ready loop, set `signed`: did `parents[k]` sign `children[k]`? `verify_directly_issued_by` returns nothing if yes and raises an exception if not: `ValueError` when the child's issuer is not the parent's subject (the names differ), `InvalidSignature` when the signature is wrong. Both are imported at the top of the file (`InvalidSignature` from `cryptography.exceptions`).
+
+```python
+try:
+    children[k].verify_directly_issued_by(parents[k])
+    signed = True
+except (ValueError, InvalidSignature):
+    signed = False
+```
+
+### 8. Let the browser check
+
+`browser_check` from `cert_ready.py` plays a client that trusts only `root`; the server sends the chain, the leaf first. It returns `"OK"` or why not.
+
+```python
+answer_both = browser_check(leaf_key, [leaf, inter], root, "bob.example")
+answer_leaf = browser_check(leaf_key, [leaf], root, "bob.example")
+```
+
+Does the client accept the leaf alone? Why?
+
+If the client says `Missing Authority Key Identifier` or `Missing Subject Key Identifier`, an extension is missing in one of your certificates.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-leaf.pem : CN=bob.example <- CN=Trusty Issuing CA 1 (False, None)
-intermediate.pem : CN=Trusty Issuing CA 1 <- CN=Trusty Root CA (True, 0)
-root.pem : CN=Trusty Root CA <- CN=Trusty Root CA (True, 1)
-intermediate signed leaf: True
-root signed intermediate: True
-root signed root:         True
+root.pem : CN=Trusty Root CA <- CN=Trusty Root CA | CA: True
+intermediate.pem : CN=Trusty Issuing CA 1 <- CN=Trusty Root CA | CA: True
+leaf.pem : CN=bob.example <- CN=Trusty Issuing CA 1 | CA: False
+inter signed leaf: True
+root signed inter: True
+root signed root:  True
 browser, leaf + intermediate: OK
-browser, leaf only:       unable to get local issuer certificate
+browser, leaf only:           unable to get local issuer certificate
 ```
 
-The client accepts the chain, but cannot find its way to the root without the intermediate: a server must always send its intermediate certificates. The other checks of the client (the name, the dates) come in Lecture 11.
+- With the intermediate the client accepts the chain.
+- Without it the client cannot find its way to the root: a server must always send its intermediate certificates.
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
+pip install cryptography
 python3 build_pki.py
 ```
-
-About 10 minutes. Python 3 and the library `cryptography` (`pip install cryptography`, version 41 or newer). No internet needed.

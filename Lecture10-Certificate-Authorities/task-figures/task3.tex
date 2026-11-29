@@ -5,8 +5,8 @@
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
 
-  \cert{rt}{0,0}{sRoot}{4.6cm}{Trusty Root CA}{self-signed\\CA:TRUE, path\_len 1\\20 years}
-  \cert{in}{5.6,0}{sBrown}{4.6cm}{Trusty Issuing CA 1}{signed by the root\\CA:TRUE, path\_len 0\\5 years}
+  \cert{rt}{0,0}{sRoot}{4.6cm}{Trusty Root CA}{self-signed\\CA:TRUE\\20 years}
+  \cert{in}{5.6,0}{sBrown}{4.6cm}{Trusty Issuing CA 1}{signed by the root\\CA:TRUE\\5 years}
   \cert{lf}{11.2,0}{sTeal}{4.6cm}{bob.example}{signed by Trusty\\Issuing CA 1\\CA:FALSE\\90 days}
   \draw[sig] (rt.east) -- node[above, font=\small] {signs} (in.west);
   \draw[sig] (in.east) -- node[above, font=\small] {signs} (lf.west);

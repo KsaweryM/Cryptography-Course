@@ -618,10 +618,16 @@
 \newcommand{\checksteps}[4]{%
   \small
   \begin{tabular}{@{}l l l@{}}
-    \ifnum#1=1\now\else\notnow\fi & 1. verify(public key of WE1, leaf, signature on the leaf) & #2\\[2pt]
-    \ifnum#1=2\now\else\notnow\fi & 2. verify(public key of GTS Root R4, WE1, signature on WE1) & #3\\[2pt]
-    \ifnum#1=3\now\else\notnow\fi & 3. Is GTS Root R4 in Alice's trust store? & #4
+    \ifnum#1=1\now\else\notnow\fi & 1. verify(public key of WE1, leaf, signature on the leaf) & \checkres{#2}\\[2pt]
+    \ifnum#1=2\now\else\notnow\fi & 2. verify(public key of GTS Root R4, WE1, signature on WE1) & \checkres{#3}\\[2pt]
+    \ifnum#1=3\now\else\notnow\fi & 3. Is GTS Root R4 in Alice's trust store? & \checkres{#4}
   \end{tabular}}
+% a fixed width for the results, so the list does not move from step to step
+\newcommand{\checkres}[1]{\makebox[5cm][l]{#1}}
+% the trust store around the root (drawn in step 3; steps 1 and 2 keep its place, so the chain does not move)
+\newcommand{\trustbox}[1]{%
+  \node[container, draw=sIndigo, fit=(rth)(rt), inner sep=0.2cm, line width=1.2pt, opacity=#1] (ts) {};
+  \node[font=\scriptsize\bfseries, text=sIndigo, anchor=south, opacity=#1] at (ts.north) {\faUser\ Alice's trust store};}
 \newcommand{\now}{\makebox[0.45cm][l]{\textcolor{AccentOrange}{\faCaretRight}}}
 \newcommand{\notnow}{\makebox[0.45cm][l]{}}
 
@@ -647,76 +653,65 @@
   \say{Odpowiedź na pierwsze pytanie z początku: klucz CA, który ma Alice, to certyfikat roota w magazynie zaufania jej przeglądarki albo systemu; wpisał go tam producent. Ten sam mechanizm co instalacja test\_server.crt na laptopach firmy Boba (wykład 9). Magazyn zaufania to po prostu lista rootów. Każdy program może mieć własną, i to czasem zaskakuje: strona działa w przeglądarce, a nie działa w programie w Javie. certifi to pakiet Pythona, którego używa biblioteka requests.}
 \end{frame}
 
-\begin{frame}{Checking the chain: step 1}
-  \vfill
+\begin{frame}[t]{Checking the chain: step 1}
+  \vspace{0.1cm}
   \begin{center}
     \begin{tikzpicture}
       \covchain
       \draw[hlarrow] (we.west) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (lf.east);
       \node[font=\large] at (-2.35,-0.25) {\ok};
+      \trustbox{0}
     \end{tikzpicture}
   \end{center}
-  \vfill
+  \vspace{0.1cm}
   \begin{center}\checksteps{1}{\ok\ True}{?}{?}\end{center}
-  \vfill
   \say{Klucz publiczny WE1 weryfikuje podpis na liściu. Jeśli True, to WE1 naprawdę wystawił ten liść.}
 \end{frame}
 
 \samedot
-\begin{frame}{Checking the chain: step 2}
-  \vfill
+\begin{frame}[t]{Checking the chain: step 2}
+  \vspace{0.1cm}
   \begin{center}
     \begin{tikzpicture}
       \covchain
       \draw[sig] (we.west) -- (lf.east);
       \draw[hlarrow] (rt.west) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (we.east);
       \node[font=\large] at (2.35,-0.25) {\ok};
+      \trustbox{0}
     \end{tikzpicture}
   \end{center}
-  \vfill
+  \vspace{0.1cm}
   \begin{center}\checksteps{2}{\ok\ True}{\ok\ True}{?}\end{center}
-  \vfill
   \say{Tak samo o jedno ogniwo wyżej. Ale root podpisał sam siebie, więc jego podpis nic nie dowodzi. Dlaczego więc mu ufamy?}
 \end{frame}
 
 \samedot
-\begin{frame}{Checking the chain: step 3}
-  \vfill
+\begin{frame}[t]{Checking the chain: step 3}
+  \vspace{0.1cm}
   \begin{center}
     \begin{tikzpicture}
       \covchain
       \draw[sig] (we.west) -- (lf.east);
       \draw[sig] (rt.west) -- (we.east);
-      \node[container, draw=sIndigo, fit=(rth)(rt), inner sep=0.2cm, line width=1.2pt] (ts) {};
-      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=south] at (ts.north) {\faUser\ Alice's trust store};
+      \trustbox{1}
     \end{tikzpicture}
   \end{center}
-  \vfill
+  \vspace{0.1cm}
   \begin{center}\checksteps{3}{\ok\ True}{\ok\ True}{\ok\ True: stop, the chain is trusted}\end{center}
+  \vfill
   \curious{pki/\#2.2}
   \keymsg{Trust in the root comes from the trust store, not from its signature.}
   \say{Zaufanie do roota nie pochodzi z podpisu, tylko z tego, że jest w magazynie Alice. Pełna walidacja ma więcej kroków (daty, nazwa, odwołanie): to wykład 11. W symulatorze z linku można sprawdzić ten sam łańcuch www.coventry.ac.uk krok po kroku.}
 \end{frame}
 
 \begin{frame}{Task 1: follow the chain}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{check, link by link, that the chain of www.coventry.ac.uk holds together.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{load\_cert}, \texttt{subject\_of}, \texttt{issuer\_of}, \texttt{valid\_from}, \texttt{signed\_by};
-        the three PEM files of the chain.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \c/\t [count=\k from 0] in {sTeal/leaf, sBrown/WE1, sRoot/root} {
-          \node[fill=\c, text=white, rounded corners=3pt, minimum width=1.5cm, minimum height=1.1cm, font=\small\bfseries, align=center] (n\k) at ({1.9*\k},0) {\faCertificate\\\t};
-        }
-        \draw[sig] (n1) to node[above, font=\bfseries, text=AccentOrange] {?} (n0);
-        \draw[sig] (n2) to node[above, font=\bfseries, text=AccentOrange] {?} (n1);
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{check, link by link, that the chain of www.coventry.ac.uk holds together.}
+  \taskready{the three PEM files of the chain; the library \texttt{cryptography}.}
   \vfill
   \opentask{Task1}{about 8 minutes}
-  \say{Około 8 minut. W pliku pod każdym TODO jest linia print("not done yet: TODO n"), którą student zastępuje swoim kodem. signed\_by(child, parent) sprawdza nazwę wystawcy i podpis, czyli kroki 1 i 2 z poprzednich slajdów. Pliki pobrałem 15 listopada; liść wygasa w styczniu, ale zadanie działa dalej, bo nie sprawdzamy dat.}
+  \vfill
+  \say{Około 8 minut. W pliku pod każdym TODO jest linia print("not done yet: TODO n"), którą student zastępuje swoim kodem. child.verify\_directly\_issued\_by(parent) sprawdza nazwę wystawcy i podpis, czyli kroki 1 i 2 z poprzednich slajdów; gdy coś się nie zgadza, rzuca wyjątek. Pliki pobrałem 15 listopada; liść wygasa w styczniu, ale zadanie działa dalej, bo nie sprawdzamy dat.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 1: what we saw}
@@ -862,23 +857,12 @@ the leaf signed the intermediate: @False@
 \end{frame}
 
 \begin{frame}{Task 2: look into a trust store}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.58\textwidth}
-      \taskgoal{count what is in a real trust store and find the root that issued WE1.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{load\_certs}, \texttt{key\_type}, \texttt{valid\_from}, \texttt{valid\_until}, \texttt{signed\_by};
-        \texttt{trust\_store.pem}, \texttt{we1.pem}.}
-    \column{0.4\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[container, minimum width=3.6cm, minimum height=2.0cm] (box) {};
-        \node[font=\scriptsize\bfseries, text=nInk, anchor=south] at (box.north) {\faIcon{box-open}\ trust\_store.pem};
-        \foreach \x/\y in {-1.2/0.4,-0.4/0.4,0.4/0.4,1.2/0.4,-1.2/-0.4,-0.4/-0.4,0.4/-0.4}
-          \node[fill=sRoot, text=white, rounded corners=2pt, minimum width=0.6cm, minimum height=0.55cm, font=\scriptsize] at (\x,\y) {\faCertificate};
-        \node[font=\bfseries, text=AccentOrange] at (1.2,-0.4) {?};
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{count what is in a real trust store and find the root that issued WE1.}
+  \taskready{\texttt{trust\_store.pem} and \texttt{we1.pem}; the library \texttt{cryptography}.}
   \vfill
   \opentask{Task2}{about 8 minutes}
+  \vfill
   \say{Około 8 minut. Plik trust\_store.pem to kopia magazynu Ubuntu, czyli listy Mozilli. Przed uruchomieniem zapytać salę: ile rootów, ile RSA? Liczby z tego laptopa pokazuję dopiero po zadaniu.}
 \end{frame}
 
@@ -894,23 +878,17 @@ oldest: CN=Izenpe.com,... from 2007-12-13
 expires last: CN=SECOM TLS ECC
   Root CA 2024,... on 2049-01-14
 WE1 was issued by:
-  CN=GTS Root R4,...  EC P-384
+  CN=GTS Root R4,...  EC secp384r1
 signed WE1: @True@
 \end{termout}
     \column{0.46\textwidth}
-      \centering
-      \begin{tikzpicture}[x=0.075cm]
-        \foreach \n/\v [count=\k from 0] in {RSA 4096/59, RSA 2048/21, EC P-384/36, EC P-256/3, EC P-521/1} {
-          \node[font=\scriptsize, text=nInk, anchor=east] at (-1,{-0.55*\k}) {\n};
-          \fill[nLine, rounded corners=1pt] (0,{-0.55*\k-0.18}) rectangle (\v,{-0.55*\k+0.18});
-          \node[font=\scriptsize\bfseries, text=nInk, anchor=west] at (\v+1,{-0.55*\k}) {\v};
-        }
-        \node[font=\scriptsize, text=gray] at (25,0.5) {keys of the 120 roots};
-      \end{tikzpicture}
+      \stepbox{120 roots, all self-signed}{Nobody stands above a root. 80 use RSA, 40 use EC.}
+      \vspace{0.15cm}
+      \stepbox{WE1 was issued by GTS Root R4}{GTS Root R4 is in the store: here the chain of Task 1 ends.}
   \end{columns}
   \vfill
   \keymsg{A trust store is a plain list of about a hundred self-signed roots.}
-  \say{Wszystkie rooty są self-signed. Dwie trzecie to RSA, ale nowe rooty to coraz częściej krzywe eliptyczne. Najstarszy root ma prawie 20 lat, najnowsze są ważne do 2049.}
+  \say{Wszystkie rooty są self-signed. Dwie trzecie to RSA, ale nowe rooty to coraz częściej krzywe eliptyczne. Najstarszy root ma prawie 20 lat, najnowsze są ważne do 2049. WE1 wystawił GTS Root R4, który jest w magazynie: tu kończy się łańcuch z zadania 1.}
 \end{frame}
 
 \begin{frame}[fragile]{Good to know: trust stores on this laptop}
@@ -935,43 +913,31 @@ Your keystore contains @146@ entries
 \end{frame}
 
 \begin{frame}{Task 3: build your own PKI}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{make a root, an intermediate and a leaf for bob.example, and let Alice's browser accept them.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{new\_key}, \texttt{make\_cert}, \texttt{save\_cert}, \texttt{ca\_flag}, \texttt{signed\_by}, \texttt{browser\_check}.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \c/\t [count=\k from 0] in {sRoot/{Trusty\\Root CA}, sBrown/{Trusty\\Issuing\\CA 1}, sTeal/{bob\\.example}} {
-          \node[draw=\c, dashed, line width=1.2pt, fill=\c!12, text=nInk, rounded corners=3pt, minimum width=1.75cm,
-            minimum height=1.3cm, font=\scriptsize\bfseries, align=center] (n\k) at ({1.95*\k},0) {\t};
-        }
-        \draw[data] (n0) -- (n1);
-        \draw[data] (n1) -- (n2);
-      \end{tikzpicture}
-  \end{columns}
   \vfill
-  \begin{center}\small \texttt{ca=True}: the key of this certificate may sign certificates. What else such a flag says: the next section.\end{center}
-  \opentask{Task3}{about 10 minutes}
-  \say{Około 10 minut. make\_cert buduje i podpisuje certyfikat; issuer None daje certyfikat self-signed. Flagi ca i path\_len tylko używamy; wyjaśnia je następna sekcja (Limits on a CA). browser\_check uruchamia w pamięci serwer i klienta TLS, który ufa tylko naszemu rootowi: co robi w środku, zobaczymy na wykładzie 11.}
+  \taskgoal{make a root, an intermediate and a leaf for bob.example.}
+  \taskready{\texttt{cert\_ready.py}: Alice's browser check; the root is a worked example.}
+  \vfill
+  \opentask{Task3}{about 15 minutes}
+  \vfill
+  \say{Około 15 minut. README prowadzi krok po kroku i przy każdym kroku podaje wywołania biblioteki cryptography; root w pliku to gotowy przykład z komentarzem przy każdej linii. Pośrednie CA robią w krokach 1 do 5, liść w kroku 6 według tabeli różnic. Ważne: certyfikat podpisuje klucz prywatny wystawcy, nie własny. Flagę ca tylko używamy (ca=True: klucz tego certyfikatu może podpisywać certyfikaty); ograniczenia CA wyjaśnia następna sekcja (Limits on a CA). browser\_check uruchamia w pamięci serwer i klienta TLS, który ufa tylko naszemu rootowi: co robi w środku, zobaczymy na wykładzie 11.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 3: what we saw}
-  % CHECKED: Task3/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, 19 Nov 2026; again with browser_check on 29 Nov 2026 (same output)
+  % CHECKED: Task3/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, rerun 29 Nov 2026 after the task moved to the library cryptography (no path length, CA: True/False)
   \vfill
 \begin{termout}
-leaf.pem : CN=bob.example <- CN=Trusty Issuing CA 1 (False, None)
-intermediate.pem : CN=Trusty Issuing CA 1 <- CN=Trusty Root CA (True, 0)
-root.pem : CN=Trusty Root CA <- CN=Trusty Root CA (True, 1)
-intermediate signed leaf: True
-root signed intermediate: True
-root signed root:         True
+root.pem : CN=Trusty Root CA <- CN=Trusty Root CA | CA: True
+intermediate.pem : CN=Trusty Issuing CA 1 <- CN=Trusty Root CA | CA: True
+leaf.pem : CN=bob.example <- CN=Trusty Issuing CA 1 | CA: False
+inter signed leaf: True
+root signed inter: True
+root signed root:  True
 browser, leaf + intermediate: (*\ok*) @OK@
 browser, leaf only:           (*\nok*) @unable to get local issuer certificate@
 \end{termout}
   \vfill
-  \keymsg{Three calls make a PKI; the server must send the intermediate too.}
-  \say{Nasz łańcuch działa, jeśli klient ufa naszemu rootowi. Pozostałe sprawdzenia klienta (nazwa, daty) to wykład 11. Bez pośredniego CA klient nie znajdzie drogi do roota: serwer musi wysyłać pośrednie CA. To częsty błąd konfiguracji.}
+  \keymsg{A root, an intermediate and a leaf: the server must send the intermediate too.}
+  \say{Nasz łańcuch działa, jeśli klient ufa naszemu rootowi. Zapytać salę o krok 8: czy klient przyjmie sam liść i dlaczego nie? Bez pośredniego CA klient nie znajdzie drogi do roota: serwer musi wysyłać pośrednie CA. To częsty błąd konfiguracji.}
 \end{frame}
 
 % ======================================================================
@@ -994,7 +960,7 @@ browser, leaf only:           (*\nok*) @unable to get local issuer certificate@
   \end{center}
   \vfill
   \begin{center}\small
-    \texttt{signed\_by(bank, attacker)} $\rightarrow$ \texttt{True}. \quad The signature is correct.\\[4pt]
+    \texttt{bank.verify\_directly\_issued\_by(attacker)}: no error. \quad The signature is correct.\\[4pt]
     What stops Alice's browser from trusting it?
   \end{center}
   \vfill
@@ -1113,28 +1079,13 @@ browser, leaf only:           (*\nok*) @unable to get local issuer certificate@
 \end{frame}
 
 \begin{frame}{Task 4: who may sign?}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.5\textwidth}
-      \taskgoal{see Alice's browser reject a correct signature from a leaf, a name outside a CA's limits, and a CA below a pathlen:0 CA.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{new\_key}, \texttt{make\_cert}, \texttt{signed\_by}, \texttt{browser\_check}; a root and an intermediate are made for you.}
-    \column{0.48\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[fill=sPink, text=white, rounded corners=3pt, minimum width=2.6cm, font=\footnotesize\bfseries] (m) at (0,0.7) {attacker.example};
-        \node[draw=sPink, dashed, thick, fill=sPink!15, rounded corners=3pt, minimum width=2.6cm, font=\footnotesize\bfseries] (b) at (3.5,0.7) {bank.example};
-        \draw[data] (m) to node[above, text=AccentOrange, font=\bfseries] {?} (b);
-        \node[fill=sBrown, text=white, rounded corners=3pt, minimum width=2.6cm, font=\footnotesize\bfseries] (a) at (0,-0.6) {Acme Corp CA};
-        \node[hw, minimum width=2.6cm, font=\footnotesize\bfseries] (c) at (3.5,-0.6) {bank.example};
-        \draw[data] (a) to node[above, text=AccentOrange, font=\bfseries] {?} (c);
-        \node[draw=sBrown, dashed, thick, fill=sBrown!15, rounded corners=3pt, minimum width=2.6cm, font=\footnotesize\bfseries] (sb) at (0,-1.9) {Acme Sub CA};
-        \node[hw, minimum width=2.6cm, font=\footnotesize\bfseries] (w) at (3.5,-1.9) {www.acme.example};
-        \draw[data] (a) -- (sb);
-        \draw[data] (sb) to node[above, text=AccentOrange, font=\bfseries] {?} (w);
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{see Alice's browser reject three certificates with correct signatures.}
+  \taskready{\texttt{cert\_ready.py}; a root, an intermediate and \texttt{make\_leaf} are made for you.}
   \vfill
   \opentask{Task4}{about 12 minutes}
-  \say{Około 12 minut. Przed uruchomieniem: czy signed\_by powie True dla certyfikatu podpisanego przez atakującego? A co powie przeglądarka Alice? I w kroku 5: które pole którego certyfikatu zatrzyma klienta? Root w tym zadaniu nie ma limitu pathLen, więc winne jest tylko pathlen:0 w Acme Corp CA.}
+  \vfill
+  \say{Około 12 minut. Przed uruchomieniem: czy verify\_directly\_issued\_by przejdzie bez błędu dla certyfikatu podpisanego przez atakującego? A co powie przeglądarka Alice? I w kroku 8: które pole którego certyfikatu zatrzyma klienta? Root w tym zadaniu nie ma limitu pathLen, więc winne jest tylko pathlen:0 w Acme Corp CA.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 4: what we saw}
@@ -1307,36 +1258,25 @@ Certificate Request:
 \end{frame}
 
 \begin{frame}{Task 5: check four CSRs}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{play the CA: check the signatures of four CSRs and see what a valid one proves.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{new\_key}, \texttt{make\_csr}, \texttt{load\_csr}, \texttt{dns\_names\_of}, \texttt{key\_id};
-        \texttt{bob.csr}, \texttt{bob-changed.csr}, \texttt{attacker.csr}.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \c/\t/\s/\x/\y in {nInk/carol.csr/{Carol's: you make it}/0/0, sTeal/bob.csr/{Bob's request}/3.0/0,
-            sPink/bob-changed.csr/{changed on the way}/0/-1.55, sPink/attacker.csr/{the attacker's, Bob's name}/3.0/-1.55} {
-          \node[draw=\c, line width=1pt, fill=\c!12, text=nInk, rounded corners=3pt, minimum width=2.85cm,
-            minimum height=1.3cm, font=\scriptsize, align=center] at (\x,\y) {{\faFile*}\ \textbf{\t}\\[2pt]\s\\[1pt]{\bfseries\textcolor{AccentOrange}{valid?}}};
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{play the CA: check four CSRs and see what a valid signature proves.}
+  \taskready{three CSR files; the fourth one you make with \texttt{cryptography}.}
   \vfill
   \opentask{Task5}{about 10 minutes}
+  \vfill
   \say{Około 10 minut. Najpierw zapytać: który CSR CA powinna odrzucić? Czwarty CSR, Carol (nowa klientka, carol.example), student robi sam w kroku 1. csr.is\_signature\_valid to gotowa właściwość biblioteki.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 5: what we saw}
-  % CHECKED: Task5/solution/check_csrs.py, 19 Nov 2026
+  % CHECKED: Task5/solution/check_csrs.py, 19 Nov 2026; key IDs rerun 29 Nov 2026 (SubjectKeyIdentifier, SHA-1 of the key)
 \begin{termout}
 carol.csr signature valid: True
 bob.csr signature valid: True
 bob-changed.csr signature valid: (*\nok*) @False@     (the attacker changed the name to bad.example)
 attacker.csr signature valid: (*\ok*) @True@         (the name is bob.example)
 
-key in bob.csr:      1e21088d56d9a109
-key in attacker.csr: 5dec17479913c708
+key in bob.csr:      86e4df0ff8dca9b1cfd49b0a74a9c6b817c2b44d
+key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
 \end{termout}
   \vfill
   \begin{columns}[t,onlytextwidth]
@@ -1368,6 +1308,34 @@ key in attacker.csr: 5dec17479913c708
   \begin{center}\small \texttt{www.coventry.ac.uk}: Certificate Policies \texttt{\hl{2.23.140.1.2.1}} $\rightarrow$ DV\end{center}
   \keymsg{Most of the web uses DV: the CA checks control of the domain, nothing more.}
   \say{Trzy poziomy weryfikacji. DV sprawdza tylko kontrolę nad domeną i jest w pełni automatyczna. Poziom zapisuje się w certyfikacie jako identyfikator polityki (OID). Coventry ma DV, jak większość stron.}
+\end{frame}
+
+% source: RFC 1034 and RFC 1035 (DNS, the A record), https://www.rfc-editor.org/rfc/rfc1035 ; RFC 3596 (AAAA),
+%   https://www.rfc-editor.org/rfc/rfc3596 ; the address 203.0.113.5 is from RFC 5737 (documentation only)
+\begin{frame}{Good to know: how a name reaches a server (DNS)}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \personnode{bob}{-0.6,0}{sTeal}{Bob}
+      \node[hw, minimum width=5.0cm, minimum height=1.5cm] (dns) at (5.0,0) {};
+      \node[font=\small\bfseries, text=nInk, anchor=north] at (dns.north) {\faBook\ DNS};
+      \node[draw=nLine, fill=white, rounded corners=2pt, font=\footnotesize\ttfamily, text=nInk, inner sep=3pt] (rec) at (5.0,-0.2)
+        {bob.example\enspace A\enspace 203.0.113.5};
+      \draw[data] (bob.east) to node[above, font=\scriptsize] {sets the record} node[below, font=\scriptsize, text=gray] {at his registrar} (dns.west);
+      \node[actor=sIndigo, minimum width=2.9cm] (al) at (11.4,0.38) {\faUser\ Alice's browser};
+      \node[actor=sBrown, minimum width=2.9cm] (ca) at (11.4,-0.38) {\faLandmark\ or the CA};
+      \node[container, fit=(al)(ca), inner sep=3pt] (ask) {};
+      \draw[data] (ask.west |- 0,0.3) to node[above, font=\scriptsize\ttfamily] {bob.example?} (dns.east |- 0,0.3);
+      \draw[data] (dns.east |- 0,-0.3) to node[below, font=\scriptsize\ttfamily] {203.0.113.5} (ask.west |- 0,-0.3);
+      \node[actor=sTeal, minimum width=2.9cm] (srv) at (11.4,-2.0) {\faServer\ Bob's server\\\scriptsize\ttfamily 203.0.113.5};
+      \draw[data] (ask.south) to node[right, font=\scriptsize] {connects} (srv.north);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{\textbf{DNS} (Domain Name System) turns a name into an IP address.\\ The owner of the domain decides where the name points.\\
+    {\small Other records hold other data, e.g.\ \texttt{TXT}: any text (on the next slide).}}
+  \keymsg{The CA follows the same DNS answer: the HTTP file check (next slide) asks the server the name points to.}
+  \say{Można pominąć. Jeśli sala zna DNS, wystarczy jedno zdanie: DNS to książka telefoniczna internetu, nazwa na adres IP. Bob kupił nazwę bob.example u rejestratora (firmy, która sprzedaje nazwy domen) i tam wpisuje rekord A: ta nazwa to adres 203.0.113.5. Przeglądarka Alice pyta DNS o nazwę, dostaje adres i łączy się z tym adresem. CA robi to samo, kiedy sprawdza plik HTTP na następnym slajdzie: pyta serwer, na który wskazuje nazwa. Na tym wykładzie DNS jako czarna skrzynka wystarczy. Dla ciekawych: resolver (zwykle u dostawcy internetu) pyta najpierw serwer główny (root), potem serwery domeny najwyższego poziomu (.pl, .example), a na końcu serwery nazw samej domeny; odpowiedź zapamiętuje na czas TTL zapisany w rekordzie. Rekord A to adres IPv4, AAAA to adres IPv6. Rekord TXT trzyma dowolny tekst: z niego korzysta metoda DNS record na następnym slajdzie.}
 \end{frame}
 
 % CHECKED 2026-11-25, read cabforum.org/2025/11/20/ballot-sc-090-...: SC-090 passed (27 + 3 yes); constructed e-mail to a domain
@@ -1589,22 +1557,12 @@ $ openssl x509 -in wikipedia.pem -noout -text
 \end{frame}
 
 \begin{frame}{Task 6: find the SCTs}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.54\textwidth}
-      \taskgoal{read the SCTs of two real certificates and of one that was never logged.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{load\_cert}, \texttt{scts\_of}, \texttt{sct\_time}, \texttt{valid\_from}, \texttt{valid\_until};
-        \texttt{ct\_logs.py}: \texttt{LOGS}; three PEM files.}
-    \column{0.44\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \foreach \c/\t [count=\k from 0] in {sTeal/coventry, sTeal/python-org, sTeal/my-shop} {
-          \node[fill=\c, text=white, rounded corners=3pt, minimum width=1.95cm, minimum height=1.1cm, font=\scriptsize\bfseries, align=center] at ({2.1*\k},0) {\faCertificate\\\t};
-          \node[font=\small\bfseries, text=AccentOrange] at ({2.1*\k},0.85) {SCTs?};
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{read the SCTs of two real certificates and of one that was never logged.}
+  \taskready{\texttt{ct\_logs.py} (log names, SCT times) and three PEM files.}
   \vfill
   \opentask{Task6}{about 7 minutes}
+  \vfill
   \say{Około 7 minut. ct\_logs.py to wycinek listy logów Google z 15 listopada. Regułę 2 i 3 SCT studenci znają ze slajdu; teraz sprawdzą ją na prawdziwych certyfikatach. Przed uruchomieniem: ile SCT ma certyfikat z zadania 3, zrobiony przez nas?}
 \end{frame}
 
@@ -1613,10 +1571,10 @@ $ openssl x509 -in wikipedia.pem -noout -text
 \begin{termout}
 coventry.pem    valid for  90 days   SCTs: @2@
     DigiCert Sphinx2027h1, Let's Encrypt Willow2027h1
-    valid_from 02:29:16, the SCTs at 03:29:17: 60 minutes later
+    notBefore 02:29:16, the SCTs at 03:29:17: 60 minutes later
 python-org.pem  valid for 397 days   SCTs: @3@
     Sectigo Elephant2027h1, Cloudflare Nimbus2027, Let's Encrypt Sycamore2027h1
-    2 to 3 seconds after valid_from
+    2 to 3 seconds after notBefore
 my-shop.pem     valid for  90 days   SCTs: @0@
 \end{termout}
   \vfill
@@ -1715,22 +1673,12 @@ my-shop.pem     valid for  90 days   SCTs: @0@
 \end{frame}
 
 \begin{frame}{Task 7: did the log only grow?}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{find the certificate Bob did not ask for, and catch the log that removed it.}
-      \taskready{\texttt{merkle\_ready.py}: \texttt{node\_hash}, \texttt{tree\_root}; the tree head Bob's monitor saved; log A and log B.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[mpath, minimum width=1.9cm, font=\footnotesize] (o) at (0,0) {old root};
-        \foreach \n/\y in {A/0.8, B/-0.8} {
-          \node[hw, minimum width=2.2cm, font=\small] (g\n) at (3.6,\y) {\faBook\ log \n\ today};
-          \draw[data] (o) -- node[above, sloped, font=\bfseries, text=AccentOrange] {?} (g\n.west);
-        }
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{find the certificate Bob did not ask for and the log that removed it.}
+  \taskready{\texttt{merkle\_ready.py}, the tree head Bob's monitor saved, logs A and B.}
   \vfill
   \opentask{Task7}{about 8 minutes}
+  \vfill
   \say{Około 8 minut. Monitor Boba zapisał 10 listopada korzeń drzewa z 4 wpisów; wpis 2 to certyfikat dla bob.example, który atakujący dostał od obcego CA. Log A dopisał 4 wpisy, log B usunął wpis 2. Dowód spójności to tu jeden skrót: korzeń prawej połowy. Przed uruchomieniem: które sprawdzenie przejdzie log B?}
 \end{frame}
 
@@ -1858,6 +1806,45 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 8 można to sprawdzić (,,Finished early?'').}
 \end{frame}
 
+% source: https://learn.microsoft.com/en-us/azure/security/fundamentals/subdomain-takeover (read 29 Nov 2026: a DNS record
+%   that points to a deprovisioned resource is a "dangling DNS" entry; "a threat actor can use the hijacked subdomain to apply for
+%   and receive a valid SSL certificate"); https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Subdomain_takeover
+%   the story and the address 198.51.100.7 (RFC 5737) are made up
+\begin{frame}{The other side: a forgotten DNS record}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \t [count=\k from 0] in {{Bob's shop runs\\in the cloud}, {Bob shuts the server\\down, keeps the record},
+          {the cloud gives the\\address to the attacker}, {a CA checks http-01\\for shop.bob.example}} {
+        \node[hw, minimum width=3.3cm, minimum height=3.7cm] (p\k) at ({3.55*\k},0) {};
+        \node[font=\scriptsize\bfseries, text=nInk, align=center, anchor=north] at ([yshift=-0.08cm]p\k.north) {\badge{\the\numexpr\k+1\relax}\ \t};
+      }
+      \foreach \k in {0,1,2} {
+        \node[draw=nLine, fill=white, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, align=left, inner sep=3pt]
+          (r\k) at ({3.55*\k},0.1) {shop.bob.example\\A 198.51.100.7};
+      }
+      \draw[annot] ([shift={(-0.06,-0.06)}]r1.south west) rectangle ([shift={(0.06,0.06)}]r1.north east);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, below=0.1cm of r1] {forgotten};
+      \node[actor=sTeal, minimum width=2.7cm] (s0) at (0,-1.25) {\faServer\ Bob's server\\\scriptsize\ttfamily 198.51.100.7};
+      \node[suspended=sTeal, minimum width=2.7cm, font=\scriptsize] (s1) at (3.55,-1.25) {\faServer\ switched off\\\nok\ nobody};
+      \node[actor=sPink, minimum width=2.7cm] (s2) at (7.1,-1.25) {\faUserSecret\ attacker's server\\\scriptsize\ttfamily 198.51.100.7};
+      \draw[data] (r0) -- (s0);
+      \draw[data] (r2) -- (s2);
+      \node[actor=sBrown, minimum width=2.7cm] (ca) at (10.65,0.25) {\faLandmark\ a CA};
+      \node[fill=sPink, draw=sPink, text=white, font=\scriptsize\bfseries, rounded corners=3pt, minimum width=2.7cm, align=center]
+        (crt) at (10.65,-1.25) {\faCertificate\ shop.bob.example\\\scriptsize\mdseries the attacker's key};
+      \draw[data] (ca) to node[right, font=\scriptsize, fill=nFill, inner sep=1pt] {\ok\ valid} (crt);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{columns}[t,onlytextwidth]
+    \column{0.48\textwidth}\probbox{Subdomain takeover}{a \textbf{dangling} DNS record points to an address Bob gave up: its next owner answers for his name.}
+    \column{0.48\textwidth}\stepbox{\ok\ Defence}{delete the DNS record together with the server;\\ watch the CT logs for new certificates with your names.}
+  \end{columns}
+  \keymsg{http-01 proves control of the server the name points to, not ownership of the domain.}
+  \say{Druga strona http-01. Firma Boba miała sklep shop.bob.example na serwerze w chmurze, pod adresem 198.51.100.7. Wyłączyła serwer, ale zapomniała usunąć rekord DNS. Chmura po jakimś czasie daje ten sam adres komuś innemu, tu atakującemu. Teraz nazwa Boba wskazuje na serwer atakującego: atakujący kładzie plik http-01, CA pyta DNS, trafia do niego, widzi poprawny plik i wystawia prawdziwy certyfikat na shop.bob.example z kluczem atakującego. CA nie zrobiła błędu: sprawdziła dokładnie to, co miała sprawdzić, czyli kontrolę nad serwerem, na który wskazuje nazwa. To się nazywa przejęcie subdomeny (subdomain takeover), a zapomniany rekord to wiszący rekord DNS (dangling DNS record). Częściej zdarza się z rekordami CNAME, które wskazują na usługę w chmurze, ale idea jest ta sama. Obrona: usuwać rekord DNS razem z serwerem. A jeśli ktoś już taki certyfikat dostał, Bob zobaczy go w logach Certificate Transparency (sekcja wcześniej, slajd Bob watches the logs).}
+\end{frame}
+
 \begin{frame}{The dns-01 challenge and wildcards}
   \vfill
   \begin{center}
@@ -1874,6 +1861,33 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   % CHECKED: read 25 Nov 2026: RFC 8737 (February 2020)
   \begin{center}\small A third method, \textbf{tls-alpn-01} (RFC 8737), answers inside the encrypted connection on port 443 (Lecture 11).\end{center}
   \say{Można pominąć. Certyfikat z gwiazdką (wildcard) obejmuje wszystkie nazwy jednego poziomu. Let's Encrypt wydaje go tylko przez dns-01.}
+\end{frame}
+
+% CHECKED: read 29 Nov 2026: https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability.html (generally available,
+%   IPv4 and IPv6, "shortlived" profile, 160 hours, "IP addresses are more transient than domain names") and
+%   https://letsencrypt.org/2025/07/01/issuing-our-first-ip-address-certificate ("only the http-01 and tls-alpn-01 methods");
+%   https://eff.org/deeplinks/2026/03/certbot-and-lets-encrypt-now-support-ip-address-certificates (Certbot 5.4 or higher);
+%   private addresses and localhost: Lecture 9, "Where you will meet self-signed certificates"
+\begin{frame}{Good to know: certificates for an IP address}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \cert{c}{0,0}{sTeal}{5.0cm}{certificate, 160 hours}{%
+          \textbf{Subject Alternative Name:}\\ \texttt{\hl{IP Address:203.0.113.5}}\\[2pt]
+          \textcolor{gray}{instead of \texttt{DNS:bob.example}}\\[3pt]
+          \textbf{Issuer:}\ Let's Encrypt}
+      \end{tikzpicture}
+    \column{0.56\textwidth}
+      \stepbox{Since 15 January 2026, Let's Encrypt}{for everyone, IPv4 and IPv6.}
+      \stepbox{Only the ``shortlived'' profile: 160 hours, about 6 days}{IP addresses change hands more often than domain names.}
+      \stepbox{Only http-01 or tls-alpn-01}{not dns-01: an IP address has no DNS records of its own to put a TXT into.}
+      \probbox{Never from a public CA}{private addresses (\texttt{192.168.x.x}) and \texttt{localhost}: self-signed (Lecture 9).}
+  \end{columns}
+  \vfill
+  \keymsg{Possible, but usually simpler: buy a domain and point it at the IP address (the DNS slide).}
+  \say{Można pominąć. Od 15 stycznia 2026 Let's Encrypt wystawia każdemu certyfikaty na publiczne adresy IP, IPv4 i IPv6. Tylko w profilu shortlived: 160 godzin, czyli trochę ponad 6 dni, bo adresy IP częściej zmieniają właściciela niż nazwy domen; to ten sam problem, co na slajdzie o zapomnianym rekordzie DNS. Sprawdzenie tylko przez http-01 albo tls-alpn-01; dns-01 odpada, bo adres IP nie ma własnych rekordów DNS, do których dałoby się wpisać TXT. W SAN stoi wtedy IP Address zamiast DNS. Adresy prywatne, jak 192.168.1.1 w domowym routerze, i localhost nigdy nie dostaną certyfikatu od publicznego CA: to tabela certyfikatów samopodpisanych z wykładu 9. Certbot 5.4 albo nowszy umie poprosić o taki certyfikat (EFF, marzec 2026). W praktyce zwykle prościej kupić domenę i skierować ją rekordem A na ten adres.}
 \end{frame}
 
 \begin{frame}[fragile]{ACME clients}
@@ -1897,20 +1911,12 @@ $ sudo certbot --nginx -d bob.example
 \end{frame}
 
 \begin{frame}{Task 8: get a certificate by ACME}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{pass the http-01 challenge of a toy ACME CA and get a 90-day certificate.}
-      \taskready{\texttt{acme\_toy.py}: \texttt{thumbprint}, \texttt{start\_web\_server}, \texttt{ToyCA}; \texttt{cert\_ready.py}: \texttt{new\_key}, \texttt{make\_csr}.}
-    \column{0.43\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[actor=sTeal, minimum width=2.4cm, minimum height=1.2cm] (w) at (0,0) {\faServer\\web server\\\scriptsize 127.0.0.1};
-        \node[actor=sBrown, minimum width=2.4cm, minimum height=1.2cm] (c) at (3.3,0) {\faLandmark\\Toy ACME CA};
-        \draw[data] (c) to node[above, font=\scriptsize] {GET token} (w);
-      \end{tikzpicture}
-  \end{columns}
+  \vfill
+  \taskgoal{pass the http-01 challenge of a toy ACME CA and get a 90-day certificate.}
+  \taskready{\texttt{acme\_toy.py}: the toy CA and Bob's web server.}
   \vfill
   \opentask{Task8}{about 12 minutes}
+  \vfill
   \say{Około 12 minut. Zabawkowe CA działa na tym samym komputerze, a serwer WWW na 127.0.0.1, więc nie trzeba internetu. Uproszczenie: bez podpisanych żądań i bez HTTPS, ale samo wyzwanie http-01 jest prawdziwe.}
 \end{frame}
 
@@ -1927,9 +1933,10 @@ $ sudo certbot --nginx -d bob.example
    valid: 2026-11-19 to 2027-02-17
 \end{termout}
   \vfill
-  \curious{pki/\#8.4}
+  {\centering\small Step 6, another account's thumbprint: \textbf{invalid}. The thumbprint ties the answer to one account.\par}
+  \vfill
   \keymsg{Five steps, no person: a certificate in seconds.}
-  \say{Token za każdym razem jest inny. Zły plik albo odcisk cudzego klucza konta (atakującego) daje invalid, a zamówienie zostaje nieważne: trzeba złożyć nowe. Certbot robi dokładnie te kroki, tylko przez sieć. W symulatorze z linku przypadek atakującego z tokenem Boba (pytanie Finished early? z zadania).}
+  \say{Token za każdym razem jest inny. Zły plik albo odcisk cudzego klucza konta (atakującego) daje invalid, a zamówienie zostaje nieważne: trzeba złożyć nowe. Certbot robi dokładnie te kroki, tylko przez sieć. Zapytać salę, co dał krok 6 i dlaczego.}
 \end{frame}
 
 \begin{frame}{Renewal}
@@ -2018,21 +2025,12 @@ $ sudo certbot --nginx -d bob.example
 \end{frame}
 
 \begin{frame}{Task 9: is this validity allowed?}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.55\textwidth}
-      \taskgoal{check eight certificates against the limit that held on the day each was issued.}
-      \taskready{\texttt{cert\_ready.py}: \texttt{load\_cert}, \texttt{valid\_from}, \texttt{validity\_days} (counted as the Baseline Requirements do); \texttt{certs/}: 8 certificates, 2 of them real.}
-    \column{0.43\textwidth}
-      \centering\scriptsize
-      \begin{tabular}{@{}ll@{}}
-        \toprule
-        issued from & at most\\ \midrule
-        1 Mar 2018 & 825 days\\ 1 Sep 2020 & 398 days\\ 15 Mar 2026 & 200 days\\ 15 Mar 2027 & 100 days\\ 15 Mar 2029 & 47 days\\ \bottomrule
-      \end{tabular}
-  \end{columns}
   \vfill
+  \taskgoal{check eight certificates against the limit on the day each was issued.}
+  \taskready{\texttt{cert\_ready.py} (\texttt{validity\_days}) and \texttt{certs/}: 8 certificates, 2 of them real.}
   \vfill
   \opentask{Task9}{about 8 minutes}
+  \vfill
   \say{Około 8 minut. Limity są na slajdzie Validity is getting shorter i w README. Student pisze max\_days i porównanie; liczenie dni robi gotowe validity\_days, które liczy jak Baseline Requirements (definicja Validity Period i 6.3.2): od notBefore do notAfter włącznie, czyli różnica plus jedna sekunda, a każda rozpoczęta doba liczy się jako cała.}
 \end{frame}
 
@@ -2049,9 +2047,10 @@ mail-2027.pem   2027-04-01  101 days, limit 100 : (*\nok*) @TOO LONG@
 vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
 \end{termout}
   \vfill
-  {\centering\footnotesize\textcolor{gray}{Coventry was ``90 days'' in Lecture 9 and 91 here: the rules count both ends and every started day.}\par}
+  {\centering\small mail-2027: 100 times 24 hours plus the last second is more than 100 days.\\
+    \footnotesize\textcolor{gray}{Coventry was ``90 days'' in Lecture 9 and 91 here: the rules count both ends and every started day.}\par}
   \keymsg{The limit depends on the issue date: the same 397 days were fine in January 2026 and too long from 15 March.}
-  \say{python.org: notAfter to 13:03:45, sekunda przed pełną dobą, więc z dodaną sekundą dokładnie 397 dni. Wystawiony w styczniu 2026, tuż przed zmianą, więc jeszcze dobrze; ten sam okres w kwietniu 2026 jest za długi. mail-2027 ma równo 100 razy 24 godziny, ale z sekundą końcową to już 101 dni: za długi. Coventry liczy się jako 91 dni, bo jego notBefore jest prawie godzinę wcześniej niż okrągłe 90 dni. Nawet 90 dni Let's Encrypt nie wystarczy w 2029 roku.}
+  \say{Zapytać salę o krok 3: dlaczego python.org jest dobry, a mail-2027 za długi? python.org: notAfter to 13:03:45, sekunda przed pełną dobą, więc z dodaną sekundą dokładnie 397 dni. Wystawiony w styczniu 2026, tuż przed zmianą, więc jeszcze dobrze; ten sam okres w kwietniu 2026 jest za długi. mail-2027 ma równo 100 razy 24 godziny, ale z sekundą końcową to już 101 dni: za długi. Coventry liczy się jako 91 dni, bo jego notBefore jest prawie godzinę wcześniej niż okrągłe 90 dni. Nawet 90 dni Let's Encrypt nie wystarczy w 2029 roku.}
 \end{frame}
 
 \begin{frame}{Public and private PKI side by side}

@@ -1,37 +1,75 @@
 # Task 6: which certificate fits?
 
-## The situation
-
-Trusty CA has issued four certificates: `cert_A.pem` to `cert_D.pem`. Their subjects alone do not say what each one may be used for: the extensions do. Read the Subject Alternative Name, Basic Constraints, Key Usage, Extended Key Usage and the critical flags, and decide.
-
 ![Four certificate cards: cert_A.pem (www.alice-shop.example), cert_B.pem (Trusty CA Issuing 1), cert_C.pem (Carol Software Ltd) and cert_D.pem (*.dave.example), each with the questions SAN? CA? EKU? critical? Below: which one is a CA, which one may sign programs, and which one fits www.alice-shop.example, shop.dave.example and dave.example?](figure.svg)
 
-## Goal
-
-Print the main extensions of the four certificates, then answer: which one is a CA? Which one may sign programs? Which one fits `www.alice-shop.example`, `shop.dave.example` and `dave.example`?
-
-## Ready for you
-
-- `cert_tools.py`:
-  - `load_cert(path)` reads a certificate,
-  - `find_extension(cert, kind)` returns the value of one extension, or `None` when the certificate does not have it. `kind` is a class, for example `x509.SubjectAlternativeName`,
-  - `ext_name(ext)` and `oid_name(oid)` give short names such as `keyUsage` or `serverAuth`.
-- In `which_cert.py`: the loop over the four files, which prints each subject.
+Print the extensions of the four certificates `cert_A.pem` to `cert_D.pem`, then answer: which one is a CA? Which one may sign programs? Which one fits `www.alice-shop.example`, `shop.dave.example` and `dave.example`?
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `which_cert.py`, inside the loop:
+Open `which_cert.py` next to this README. The loop over the four files and the printing are ready; you fill in the `None`s inside the loop. The examples below are for `cert_A.pem`.
 
-1. The names: `san = find_extension(cert, x509.SubjectAlternativeName)`. If it is `None`, print `none`; otherwise print `san.get_values_for_type(x509.DNSName)`, a list of the DNS names.
-2. A CA? `bc = find_extension(cert, x509.BasicConstraints)`, then print `bc.ca`.
-3. What may the key do? `ku = find_extension(cert, x509.KeyUsage)`: print `ku.digital_signature` and `ku.key_cert_sign`. Then `eku = find_extension(cert, x509.ExtendedKeyUsage)`: if it is not `None`, it is a list of purposes; print `oid_name(eku[k])` for every `k`.
-4. Which extensions are critical? Loop over `cert.extensions` and print `ext_name(ext)` for every `ext` with `ext.critical` equal to `True`.
+**Step 1. Read what is ready.** The starter reads one certificate from its PEM file:
 
-Then answer the questions from the Goal. Remember: a `*` matches exactly one label (the part between two dots), the left-most one.
+```python
+with open(files[i], "rb") as f:                        # "rb": read the file as bytes
+    cert = x509.load_pem_x509_certificate(f.read())     # PEM text -> a certificate object
+cert.subject.rfc4514_string()                          # "CN=www.alice-shop.example,O=Alice Shop Ltd,C=GB"
+```
 
-## Expected output
+**Step 2. The names: `san_names`.** `cert.extensions.get_extension_for_class(...)` finds one extension of the certificate by its type; `.value` is its content. For the SAN, `get_values_for_type(x509.DNSName)` gives the DNS names as a list:
 
-For each certificate: its subject, the SAN names, `CA: True` or `False`, the key usage, the extended key usage and the list of critical extensions.
+```python
+san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+san.get_values_for_type(x509.DNSName)       # ['alice-shop.example', 'www.alice-shop.example']
+```
+
+`cert_B.pem` and `cert_C.pem` have no SAN: then `get_extension_for_class` raises the error `x509.ExtensionNotFound`. Catch it and use an empty list:
+
+```python
+try:
+    san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    san_names = san.get_values_for_type(x509.DNSName)
+except x509.ExtensionNotFound:
+    san_names = []
+```
+
+**Step 3. A CA? `is_ca`.** The same call with `x509.BasicConstraints`; its field `.ca` is `True` or `False`. All four certificates have Basic Constraints, so no `try` is needed:
+
+```python
+bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+bc.ca                                       # False for cert_A.pem
+```
+
+**Step 4. What may the key do? `digital_signature`, `key_cert_sign`.** The same with `x509.KeyUsage`, which every certificate here has. It holds one flag per use:
+
+```python
+ku = cert.extensions.get_extension_for_class(x509.KeyUsage).value
+ku.digital_signature                        # True: the key may sign (for example in TLS)
+ku.key_cert_sign                            # False: the key may not sign certificates
+```
+
+**Step 5. For which purpose? `purposes`.** `x509.ExtendedKeyUsage` is a list of purposes, each an OID. `PURPOSE_NAMES` (ready in the starter) turns one into a short name. Start with an empty list and add every purpose in a loop; if the certificate has no Extended Key Usage (`cert_B.pem`), leave the list empty:
+
+```python
+eku = cert.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
+len(eku)                                    # 1: the number of purposes
+PURPOSE_NAMES[eku[0]]                       # "serverAuth"
+purposes = []
+purposes.append(PURPOSE_NAMES[eku[0]])      # add one name at the end of the list
+```
+
+**Step 6. Which extensions are critical? `critical`.** `cert.extensions` is also a list of all extensions. Each one has `.oid` (which extension) and `.critical` (`True` or `False`); `EXT_NAMES` (ready) gives its short name:
+
+```python
+len(cert.extensions)                        # 6
+ext = cert.extensions[2]
+EXT_NAMES[ext.oid]                          # "keyUsage"
+ext.critical                                # True
+```
+
+Go over all extensions with `for k in range(len(cert.extensions))` and add the name of every critical one to the list.
+
+**Step 7. Answer the questions** at the top. A `*` matches exactly one label (the part between two dots), the left-most one.
 
 <details>
 <summary>Check your answer</summary>
@@ -73,7 +111,8 @@ For each certificate: its subject, the SAN names, `CA: True` or `False`, the key
 ## Run
 
 ```
+pip install cryptography
 python3 which_cert.py
 ```
 
-About 10 minutes. Python 3 and the library `cryptography` (version 41 or newer).
+Python 3 and the library `cryptography` (version 41 or newer).

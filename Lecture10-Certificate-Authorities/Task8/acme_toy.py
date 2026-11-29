@@ -1,4 +1,4 @@
-# A toy ACME certificate authority and a tiny web server for Task 7. Treat it as a black box.
+# A toy ACME certificate authority and a tiny web server for Task 8. Treat it as a black box.
 #
 # Simplified: real ACME (RFC 8555) sends every request to the CA over HTTPS as JSON signed with the
 # account key (JWS). Here the requests are plain Python calls. The http-01 challenge itself is real:
@@ -22,7 +22,10 @@ import secrets
 import threading
 import urllib.request
 
-from cert_ready import make_cert, new_key, dns_names_of
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 def _b64url(data):
@@ -55,6 +58,41 @@ def start_web_server(folder):
     return server.server_address[1]
 
 
+def _key_usage(ca):
+    return x509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False,
+                         data_encipherment=False, key_agreement=False, key_cert_sign=ca, crl_sign=ca,
+                         encipher_only=False, decipher_only=False)
+
+
+def _make_cert(cn, public_key, issuer_name, issuer_public, signing_key, ca, days, dns_names=None):
+    start = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)
+    b = x509.CertificateBuilder()
+    b = b.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)]))
+    b = b.issuer_name(issuer_name).public_key(public_key)
+    b = b.serial_number(x509.random_serial_number())
+    b = b.not_valid_before(start).not_valid_after(start + datetime.timedelta(days=days))
+    b = b.add_extension(x509.BasicConstraints(ca=ca, path_length=0 if ca else None), critical=True)
+    b = b.add_extension(_key_usage(ca), critical=True)
+    b = b.add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
+    b = b.add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(issuer_public), critical=False)
+    if not ca:
+        b = b.add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+    if dns_names:
+        alt = []
+        for d in dns_names:
+            alt.append(x509.DNSName(d))
+        b = b.add_extension(x509.SubjectAlternativeName(alt), critical=False)
+    return b.sign(signing_key, hashes.SHA256())
+
+
+def _dns_names(csr):
+    try:
+        san = csr.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    except x509.ExtensionNotFound:
+        return []
+    return san.get_values_for_type(x509.DNSName)
+
+
 class Order:
     def __init__(self, domain, account_key):
         self.domain = domain
@@ -66,11 +104,13 @@ class Order:
 class ToyCA:
     def __init__(self, dns):
         self.dns = dns
-        self.root_key = new_key()
-        self.root = make_cert("Toy ACME Root", self.root_key, None, None, ca=True, path_len=0, days=3650)
-        self.key = new_key()
-        self.cert = make_cert("Toy ACME CA R1", self.key, self.root, self.root_key, ca=True,
-                              path_len=0, days=1825)
+        self.root_key = ec.generate_private_key(ec.SECP256R1())
+        root_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Toy ACME Root")])
+        self.root = _make_cert("Toy ACME Root", self.root_key.public_key(), root_name,
+                               self.root_key.public_key(), self.root_key, True, 3650)
+        self.key = ec.generate_private_key(ec.SECP256R1())
+        self.cert = _make_cert("Toy ACME CA R1", self.key.public_key(), self.root.subject,
+                               self.root_key.public_key(), self.root_key, True, 1825)
 
     def new_order(self, domain, account_key):
         return Order(domain, account_key)
@@ -102,8 +142,8 @@ class ToyCA:
         if not csr.is_signature_valid:
             print("   [CA] refuses: the signature of the CSR is wrong")
             return None
-        if dns_names_of(csr) != [order.domain]:
-            print("   [CA] refuses: the CSR asks for", dns_names_of(csr), "not", [order.domain])
+        if _dns_names(csr) != [order.domain]:
+            print("   [CA] refuses: the CSR asks for", _dns_names(csr), "not", [order.domain])
             return None
-        return make_cert(order.domain, None, self.cert, self.key, ca=False, days=90,
-                         dns_names=[order.domain], public_key=csr.public_key())
+        return _make_cert(order.domain, csr.public_key(), self.cert.subject, self.key.public_key(),
+                          self.key, False, 90, dns_names=[order.domain])

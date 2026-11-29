@@ -1,6 +1,14 @@
-# The Certificate Transparency logs that Chrome knows: log ID (hex) -> the name of the log.
-# Copied from Google's log list, https://www.gstatic.com/ct/log_list/v3/log_list.json,
+# Ready helpers for Task 6. Treat this file as a black box: you only need the names listed here.
+#
+#   LOGS          the Certificate Transparency logs that Chrome knows: log ID (hex, upper case) -> the name of the log
+#   sct_time(sct) the time of an SCT, in UTC (without a time zone, like cert.not_valid_before);
+#                 sct.timestamp gives the same, but some versions of Python and cryptography print a warning
+#
+# LOGS is copied from Google's log list, https://www.gstatic.com/ct/log_list/v3/log_list.json,
 # version 97.2 of 2026-11-15 (taken on 15 November 2026). A log ID is the SHA-256 of the public key of the log.
+
+import datetime
+import warnings
 
 LOGS = {
     "D76D7D10D1A7F577C2C7E95FD700BFF982C9335A65E1D0B3017317C0C8C56977": "Google Argon2026h2",   # readonly
@@ -93,3 +101,12 @@ LOGS = {
     "199F5346D4A1A46A1A3DDCA0A6D271FD36AA9ACDCBB2544998E33E7551D98BC9": "HARICA Selene2028h1",   # qualified
     "F99810D5EBE47E1CF1B421FF6DE35BF8C1EC96E25E04DBFC756F6BE45C655CCA": "HARICA Selene2028h2",   # qualified
 }
+
+
+def sct_time(sct):
+    with warnings.catch_warnings():      # cryptography 41 on Python 3.12 warns inside .timestamp
+        warnings.simplefilter("ignore")
+        t = sct.timestamp
+    if t.tzinfo is not None:
+        t = t.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return t

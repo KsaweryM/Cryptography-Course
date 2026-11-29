@@ -1,38 +1,46 @@
 # Task 1: follow the chain
 
-## The situation
-
-When Alice's browser opens https://www.coventry.ac.uk, the server sends its own certificate (the leaf), the intermediate certificate WE1 of Google Trust Services, and one more certificate that we leave out for now (the same root signed by an older root, for old devices: cross-signing, later in the lecture). The root GTS Root R4 itself is already on Alice's computer, in her trust store. The three files in this folder were saved on 15 November 2026 (`openssl s_client -connect www.coventry.ac.uk:443 -showcerts`; the root comes from the trust store of Ubuntu 24.04). Check that they really form a chain.
-
 ![Three certificate cards: leaf.pem (www.coventry.ac.uk, issued by WE1, valid 2026-10-13 to 2027-01-11, EC P-256), intermediate.pem (WE1, Google Trust Services, issued by GTS Root R4, valid 2023-12-13 to 2029-02-20, EC P-256) and root.pem (GTS Root R4, issued by itself, valid 2016-06-22 to 2036-06-22, EC P-384). Arrows with question marks: did the next certificate sign the previous one?](figure.svg)
 
-## Goal
+`leaf.pem`, `intermediate.pem` and `root.pem` are the chain of www.coventry.ac.uk, saved on 15 November 2026. Check, link by link, that the names and the signatures fit together.
 
-Check, link by link, that the names and the signatures of the chain of www.coventry.ac.uk fit together.
+## The library calls you need
 
-## Ready for you
+```python
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
 
-- `leaf.pem`, `intermediate.pem`, `root.pem`: the three certificates.
-- `cert_ready.py` (a black box):
-  - `load_cert(path)` reads a certificate from a PEM file;
-  - `subject_of(cert)`, `issuer_of(cert)` give the names as text;
-  - `valid_from(cert)`, `valid_until(cert)` give the dates (`.date()` keeps only the day);
-  - `signed_by(child, parent)` is `True` when the issuer name of `child` is the subject name of `parent` and the signature on `child` verifies with the public key of `parent`.
-- Two certificates `a` and `b` can also be compared directly: `a.issuer == b.subject` compares the names as objects.
+leaf = x509.load_pem_x509_certificate(data)   # the certificate in the bytes of a PEM file
+leaf.subject.rfc4514_string()      # "CN=www.coventry.ac.uk": the subject name as text
+leaf.issuer.rfc4514_string()       # "CN=WE1,O=Google Trust Services,C=US": the issuer name as text
+leaf.not_valid_before              # 2026-10-13 02:29:16 (UTC): notBefore
+leaf.not_valid_after               # 2027-01-11 ... (UTC): notAfter
+leaf.issuer == inter.subject       # True if the two names are the same
+leaf.verify_directly_issued_by(inter)
+                                   # checks that the issuer name of leaf is the subject of inter
+                                   # and that the signature on leaf verifies with the key of inter;
+                                   # returns nothing if all is right, raises an exception if not
+```
+
+`verify_directly_issued_by` answers with an exception, not with `False`. To get `True` or `False`:
+
+```python
+try:
+    leaf.verify_directly_issued_by(inter)
+    ok = True
+except (ValueError, InvalidSignature):   # ValueError: the names differ; InvalidSignature: the signature is wrong
+    ok = False
+```
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `follow_chain.py`. Under each `TODO` there is a line `print("not done yet: TODO n")`: replace it with your code.
+In `follow_chain.py`, replace the `None`s. Reading the files, the loops over the certificates and over the links, and the printing are ready.
 
-1. Load the three certificates into a list, the leaf first: `chain = [load_cert("leaf.pem"), ...]`.
-2. For each certificate (a loop over `range(len(chain))`) print its subject, its issuer and its dates.
-3. For each link `i` (from 0 to 1) print whether `chain[i].issuer == chain[i + 1].subject`.
-4. For each link `i` print whether `signed_by(chain[i], chain[i + 1])`.
-5. Print whether the root signed itself (`signed_by(chain[2], chain[2])`) and whether the leaf signed the intermediate (`signed_by(chain[1], chain[0])`).
-
-## Expected output
-
-Predict first: which of the checks in step 5 gives `False`?
+1. `cert`: the certificate in the bytes `data`; the ready code appends it to `chain` (the leaf first).
+2. `subject`, `issuer`, `start`, `end`: the names (as text) and the two dates of `chain[i]`.
+3. `names_fit`: is the issuer of `chain[i]` the subject of `chain[i + 1]`?
+4. `signed`: did `chain[i + 1]` sign `chain[i]`? Use `try`/`except` as above.
+5. `root_signed_root`: did the root sign itself? `leaf_signed_inter`: did the leaf sign the intermediate?
 
 <details>
 <summary>Check your answer</summary>
@@ -56,14 +64,17 @@ the root signed itself: True
 the leaf signed the intermediate: False
 ```
 
-Both links hold: the names match and each certificate is signed by the next one. The root signs itself; that proves nothing, the trust in it comes from the trust store. The leaf did not sign the intermediate: a chain only works in one direction.
+- Both links hold: the names match and each certificate is signed by the next one.
+- The root signs itself; that proves nothing, the trust in it comes from the trust store.
+- The leaf did not sign the intermediate: a chain works in one direction only.
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
+pip install cryptography
 python3 follow_chain.py
 ```
-
-About 8 minutes. Python 3 and the library `cryptography` (`pip install cryptography`, version 41 or newer). No internet needed.

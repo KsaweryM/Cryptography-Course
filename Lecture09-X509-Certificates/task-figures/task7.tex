@@ -8,10 +8,10 @@
   % Bob and the server's key pair
   \personnode{bob}{0,0}{sTeal}{Bob}
   \node[privval, font=\small, align=center, anchor=north] (k) at (0,-1.55) {\faKey\ \texttt{bob\_private}};
-  % step 1: make_cert
-  \node[hwmain, font=\small\ttfamily, align=center, minimum height=1.2cm] (m) at (4.2,0) {make\_cert(name, name,\\ public key, private key)};
+  % step 1: the builder
+  \node[hwmain, font=\small\ttfamily, align=center, minimum height=1.2cm] (m) at (4.2,0) {subject = issuer = name\\ builder.sign(bob\_private)};
   \draw[data] (bob.east) -- (m.west);
-  \node at (4.2,1.05) {\badge{1}};
+  \node at (4.2,1.05) {\badge{1}\,\badge{2}};
   % the certificate
   \node[cardbox, minimum width=7.6cm, minimum height=3.9cm] (c) at (11.0,0) {};
   \node[font=\bfseries, text=nInk, anchor=north west] at (7.35,1.85) {\faCertificate\ certificate};
@@ -21,11 +21,11 @@
   \node[privval, font=\small, anchor=west] (sg) at (7.4,-1.1) {\faStamp\ signed with Bob's private key};
   \draw[data] (m.east) -- (c.west);
   % step 2: the key inside checks the signature
-  \draw[-{Stealth}, very thick, AccentOrange] (pk.east) to[bend left=50] node[right, font=\small, text=nInk, align=left] {checks?\ \badge{2}} (sg.east);
+  \draw[-{Stealth}, very thick, AccentOrange] (pk.east) to[bend left=50] node[right, font=\small, text=nInk, align=left] {checks?\ \badge{3}} (sg.east);
   % step 3: the file and the fingerprint
   \node[draw=nLine, thick, fill=white, rounded corners=3pt, font=\small\ttfamily, text=nInk, align=left, anchor=north] (f) at (11.0,-2.5)
-    {\textbf{test\_server.crt}\\-{}-{}-{}-{}-BEGIN CERTIFICATE-{}-{}-{}-{}-\\MIIB\ldots\\-{}-{}-{}-{}-END CERTIFICATE-{}-{}-{}-{}-};
+    {\badge{4}\ \textbf{test\_server.crt}\\-{}-{}-{}-{}-BEGIN CERTIFICATE-{}-{}-{}-{}-\\MIIB\ldots\\-{}-{}-{}-{}-END CERTIFICATE-{}-{}-{}-{}-};
   \draw[data] (c.south) -- (f.north);
-  \node[font=\small, text=nInk, anchor=west] at (f.east) {\ \badge{3}\ fingerprint: 2C:C2:1F:E2:\ldots};
+  \node[font=\small, text=nInk, anchor=west] at (f.east) {\ \badge{5}\ fingerprint: 2C:C2:1F:E2:\ldots};
 \end{tikzpicture}
 \end{document}

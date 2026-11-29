@@ -3,25 +3,67 @@
 #   leaf.pem          the website (sent by the server)
 #   intermediate.pem  WE1 of Google Trust Services (sent by the server)
 #   root.pem          GTS Root R4 (from the trust store of Ubuntu 24.04)
-# cert_ready.py is ready: load_cert, subject_of, issuer_of, valid_from, valid_until, signed_by.
-from cert_ready import load_cert, subject_of, issuer_of, valid_from, valid_until, signed_by
+# The library calls are described in README.md.
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
 
-# TODO 1: load the three certificates into a list, the leaf first
-print("not done yet: TODO 1")
+files = ["leaf.pem", "intermediate.pem", "root.pem"]
+chain = []
+for k in range(len(files)):
+    # Ready: read the bytes of the PEM file
+    f = open(files[k], "rb")
+    data = f.read()
+    f.close()
 
+    # TODO 1: the certificate in these bytes
+    cert = None
 
-# TODO 2: for each certificate print its subject, its issuer and its dates
-print("not done yet: TODO 2")
+    if cert is not None:
+        chain.append(cert)
 
+if len(chain) < len(files):
+    print("not done yet: TODO 1 (the other TODOs need the chain)")
+else:
+    for i in range(len(chain)):
+        # TODO 2: the subject and the issuer (as text) and the two dates of certificate i
+        subject = None
+        issuer = None
+        start = None
+        end = None
 
-# TODO 3: for each link, check that the issuer of certificate i is the subject of certificate i + 1
-print("not done yet: TODO 3")
+        # Ready: print them
+        if subject is None or issuer is None or start is None or end is None:
+            print(i, "not done yet: TODO 2")
+        else:
+            print(i, "subject:", subject)
+            print("  issuer: ", issuer)
+            print("  valid:  ", start.date(), "to", end.date())
+    print()
 
+    for i in range(len(chain) - 1):
+        # TODO 3: is the issuer of certificate i the subject of certificate i + 1?
+        names_fit = None
 
-# TODO 4: for each link, check that certificate i + 1 signed certificate i
-print("not done yet: TODO 4")
+        if names_fit is None:
+            print("not done yet: TODO 3")
+        else:
+            print("issuer of", i, "== subject of", i + 1, ":", names_fit)
 
+    for i in range(len(chain) - 1):
+        # TODO 4: did certificate i + 1 sign certificate i? True or False, with try/except
+        signed = None
 
-# TODO 5: check that the root signed itself, and that the leaf did not sign the intermediate
-print("not done yet: TODO 5")
+        if signed is None:
+            print("not done yet: TODO 4")
+        else:
+            print(i + 1, "signed", i, ":", signed)
 
+    # TODO 5: did the root sign itself? Did the leaf sign the intermediate?
+    root_signed_root = None
+    leaf_signed_inter = None
+
+    if root_signed_root is None or leaf_signed_inter is None:
+        print("not done yet: TODO 5")
+    else:
+        print("the root signed itself:", root_signed_root)
+        print("the leaf signed the intermediate:", leaf_signed_inter)

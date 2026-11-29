@@ -1,41 +1,77 @@
 # Task 8: get a certificate by ACME
 
-## The situation
-
-Let's Encrypt gives certificates through ACME, with no person involved. To prove that Bob controls `bob.example`, the CA gives him a random token, and Bob puts a file with the "key authorization" on his web server, at `http://bob.example/.well-known/acme-challenge/<token>`. The CA downloads the file; if the text is right, it signs his CSR. This is the http-01 challenge.
-
-Here everything runs on your computer: `acme_toy.py` starts a small web server on 127.0.0.1 that serves the folder `webroot/`, and a toy CA "Toy ACME CA R1" that believes `bob.example` is that web server. Simplified: real ACME signs every request with the account key and sends it over HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
-
 ![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
 
-## Goal
-
-Pass the http-01 challenge of a toy ACME CA and get a 90-day certificate.
-
-## Ready for you
-
-- `acme_toy.py` (a black box): `thumbprint(account_key)` gives the thumbprint of the public account key as text; `start_web_server(folder)`; `ToyCA(dns)` with `ca.new_order(domain, account_key)` (the order has `order.token`), `ca.validate(order)` (returns `"valid"` or `"invalid: ..."`) and `ca.finalize(order, csr)` (returns a certificate, or `None`).
-- `cert_ready.py` (a black box): `new_key`, `make_csr`, `subject_of`, `issuer_of`, `valid_from`, `valid_until`.
-- In `get_certificate.py` the web server and the CA are already started.
+Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. The CA gives you a token; you put a file with the "key authorization" on your web server at `/.well-known/acme-challenge/<token>`; the CA downloads it and, if the text is right, signs your CSR. Everything runs on your computer: the web server on 127.0.0.1 serves the folder `webroot/`, and the CA believes `bob.example` is that server.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `get_certificate.py`. Under each `TODO` there is a line `print("not done yet: TODO n")`: replace it with your code.
+In `get_certificate.py` the web server and the CA `ca` are started, and writing the challenge file and the printing are ready. `acme_toy.py` gives three things you call: `ca.new_order`, `ca.validate`, `ca.finalize`, and the function `thumbprint`. Run the file after each step.
 
-1. Make an account key (`new_key()`), ask the CA for a new order for `"bob.example"` and print `order.token`.
-2. Build the key authorization: `order.token + "." + thumbprint(account_key)`.
-3. Write it into the file `webroot/.well-known/acme-challenge/<token>`: build the folder name with `os.path.join("webroot", ".well-known", "acme-challenge")`, create it with `os.makedirs(folder, exist_ok=True)`, then `open(...)`, `write`, `close` as in C.
-4. Ask the CA to validate the order and print the answer.
-5. Make a new key for the website and a CSR for `"bob.example"`, send it with `ca.finalize(order, csr)`, and print the subject, the issuer and the dates of the certificate.
+### 1. An account and an order
 
-Finished early? Play an attacker who found Bob's token: in step 2 use the thumbprint of another account key (`thumbprint(new_key())`) and run again. The CA says `invalid`, and the order cannot be used any more: the thumbprint ties the answer to the account that asked, so a copied token is worth nothing on another account.
+An ACME account is just a key pair: the CA knows Bob by his public account key. With it, Bob asks for a certificate for `bob.example` (an order); the CA answers with a token. Set `account_key` and `order`.
 
-## Expected output
+```python
+account_key = ec.generate_private_key(ec.SECP256R1())   # a new private key (elliptic curve P-256)
+order = ca.new_order("bob.example", account_key)        # acme_toy: a new order for a domain, for this account
+order.token                                             # "S6JM86BW...": the token of the http-01 challenge
+```
 
-The token and the thumbprint are different in every run.
+### 2. The key authorization
+
+Set `key_auth`: the token, a dot, and the thumbprint (a hash) of the public account key. The thumbprint ties the answer to the account that asked.
+
+```python
+key_auth = order.token + "." + thumbprint(account_key)  # acme_toy: thumbprint gives "ZBiPuY0d..."
+```
+
+### 3. The path of the challenge file
+
+Set `path`: `webroot/.well-known/acme-challenge/<token>`. The CA will download exactly this address from `bob.example`; the ready code writes `key_auth` into the file.
+
+```python
+path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
+                                                        # a path from its parts: "webroot/.well-known/..."
+```
+
+### 4. Ask the CA to validate
+
+Set `answer`. The CA downloads the file from the web server of `bob.example` and compares its text with the key authorization it expects.
+
+```python
+answer = ca.validate(order)                             # acme_toy: "valid" or "invalid: ..."
+```
+
+### 5. A CSR and the certificate
+
+Set `site_key`, `csr` and `cert`. The website gets its own key, not the account key: the account key only talks to the CA. The CSR asks for the name `CN=bob.example` and the DNS name `bob.example`; the CA signs it only for a valid order.
+
+```python
+site_key = ec.generate_private_key(ec.SECP256R1())      # the website's own key
+builder = x509.CertificateSigningRequestBuilder()       # an empty CSR; every call returns a new builder
+builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))
+                                                        # the name CN=bob.example
+builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("bob.example")]), critical=False)
+                                                        # the DNS names the request asks for
+csr = builder.sign(site_key, hashes.SHA256())           # the CSR, signed with the website's key
+cert = ca.finalize(order, csr)                          # acme_toy: a 90-day certificate (None if the order is not valid)
+```
+
+### 6. The attacker
+
+Play an attacker who found Bob's token, but has another account. In step 2 use the thumbprint of another new key and run again:
+
+```python
+key_auth = order.token + "." + thumbprint(ec.generate_private_key(ec.SECP256R1()))
+```
+
+What does the CA say, and why? Change step 2 back afterwards.
 
 <details>
 <summary>Check your answer</summary>
+
+The token and the thumbprint differ in every run:
 
 ```
 1. token: S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI
@@ -48,14 +84,18 @@ The token and the thumbprint are different in every run.
    valid: 2026-11-19 to 2027-02-17
 ```
 
-The CA downloaded the file from the web server and found the right text, so it signed the CSR: a certificate for 90 days. Only someone who controls the website can put that file there; certbot does the same steps over the internet.
+- The CA found the right text on the web server, so it signed the CSR: a certificate for 90 days.
+- Only someone who controls the website can put that file there; certbot does the same steps over the internet.
+- Step 6: the CA says `invalid`. The thumbprint ties the answer to the account that asked, so a copied token is worth nothing on another account.
+- Simplified: real ACME also signs every request with the account key and uses HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
+pip install cryptography
 python3 get_certificate.py
 ```
-
-About 12 minutes. Python 3 and the library `cryptography` (`pip install cryptography`, version 41 or newer). No internet needed.

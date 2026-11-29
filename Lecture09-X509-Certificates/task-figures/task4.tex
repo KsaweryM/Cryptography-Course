@@ -33,8 +33,8 @@
   \personnode{al}{-2.2,-8.0}{sIndigo}{Alice}
   \node[pubval, font=\small, anchor=west] (k1) at (0,-7.55) {\faKey\ Trusty CA's public key};
   \node[pubval, font=\small, anchor=west] (k2) at (0,-8.45) {\faKey\ the attacker's public key};
-  \node[note, anchor=west] at (5.0,-7.55) {verify(key, tbs\_certificate\_bytes, signature) \textbf{?}};
-  \node[note, anchor=west] at (5.0,-8.45) {verify(key, tbs\_certificate\_bytes, signature) \textbf{?}};
+  \node[note, anchor=west] at (5.0,-7.55) {key.verify(signature, tbs\_certificate\_bytes) \textbf{?}};
+  \node[note, anchor=west] at (5.0,-8.45) {key.verify(signature, tbs\_certificate\_bytes) \textbf{?}};
   \node[font=\small, anchor=west] at (12.95,-8.0) {\badge{5}};
   \draw[AccentOrange, thick, decorate, decoration={brace, amplitude=5pt}] (12.8,-7.3) -- (12.8,-8.7);
 \end{tikzpicture}

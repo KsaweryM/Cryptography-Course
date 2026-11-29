@@ -1,34 +1,50 @@
 # Task 2: look into a trust store
 
-## The situation
-
-A trust store is the list of root certificates that a program trusts without any proof. `trust_store.pem` is a copy of the trust store of Ubuntu 24.04 (package `ca-certificates` 20260816, taken from the Mozilla root program), copied on 15 November 2026: the same file that Python's `ssl` module reads on that system. `we1.pem` is the intermediate certificate WE1 that the server www.coventry.ac.uk sends. Find out what is in the store and which root issued WE1.
-
 ![A box trust_store.pem full of violet root certificates, and the brown certificate we1.pem (subject WE1, issuer GTS Root R4) pointing at one of them: who issued me?](figure.svg)
 
-## Goal
+`trust_store.pem` is the trust store of Ubuntu 24.04 (the Mozilla root list), copied on 15 November 2026; `we1.pem` is the intermediate WE1 that www.coventry.ac.uk sends. Count what is in the store and find the root that issued WE1.
 
-Count what is in a real trust store and find the root that issued WE1.
+## The library calls you need
 
-## Ready for you
+For WE1, for example:
 
-- `trust_store.pem`, `we1.pem`.
-- `cert_ready.py` (a black box): `load_certs(path)` reads every certificate of a PEM file into a list; `load_cert`, `subject_of`, `valid_from`, `valid_until`, `signed_by` as in Task 1; `key_type(cert)` gives text such as `"RSA 4096"` or `"EC P-384"`.
-- Dates can be compared with `<` and `>` like numbers.
+```python
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+
+we1.subject == we1.issuer          # False: the names differ, WE1 is not self-signed
+key = we1.public_key()             # the public key inside the certificate
+isinstance(key, rsa.RSAPublicKey)  # False: not an RSA key
+isinstance(key, ec.EllipticCurvePublicKey)
+                                   # True: an elliptic curve key
+we1.not_valid_before               # 2023-12-13 ... (UTC): notBefore
+we1.not_valid_after                # 2029-02-20 ... (UTC): notAfter
+we1.not_valid_before < we1.not_valid_after
+                                   # True: dates compare with < and > like numbers
+we1.verify_directly_issued_by(store[0])
+                                   # nothing if the key of store[0] signed we1 (and the names fit),
+                                   # an exception if not
+```
+
+To turn the exception into `True` or `False`:
+
+```python
+try:
+    we1.verify_directly_issued_by(store[0])
+    ok = True
+except (ValueError, InvalidSignature):   # ValueError: the names differ; InvalidSignature: the signature is wrong
+    ok = False
+```
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `look_into_store.py`. Under each `TODO` there is a line `print("not done yet: TODO n")`: replace it with your code.
+In `look_into_store.py`, replace the `None`s. The list `store`, the certificate `we1` and the printing are ready.
 
-1. Print how many roots are in the store (`len(store)`).
-2. Count the roots that signed themselves: `store[i].subject == store[i].issuer`.
-3. Count the roots with an RSA key and with an EC key: `key_type(store[i]).startswith("RSA")`.
-4. Find the oldest root (the smallest `valid_from`) and the root that expires last (the largest `valid_until`), with one loop, as you would find a minimum in C. Print their subjects and dates.
-5. Find the root whose subject equals `we1.issuer`, print its subject and key type, and check that it signed WE1 with `signed_by`.
-
-## Expected output
-
-Predict first: about how many roots? More RSA or more EC?
+1. `count`: how many roots are in the store.
+2. `self_signed`: how many roots have `store[i].subject == store[i].issuer`.
+3. `rsa_count`, `ec_count`: how many roots have an RSA public key, and how many an EC public key.
+4. `oldest`, `last`: in one loop, the root with the smallest `not_valid_before` and the root with the largest `not_valid_after`.
+5. `we1_root`: the root whose subject equals `we1.issuer`. `signed_we1`: did it sign WE1?
 
 <details>
 <summary>Check your answer</summary>
@@ -39,18 +55,21 @@ self-signed: 120
 RSA keys: 80  EC keys: 40
 oldest: CN=Izenpe.com,O=IZENPE S.A.,C=ES from 2007-12-13
 expires last: CN=SECOM TLS ECC Root CA 2024,O=SECOM Trust Systems Co.\, Ltd.,C=JP on 2049-01-14
-WE1 was issued by: CN=GTS Root R4,O=Google Trust Services LLC,C=US EC P-384
+WE1 was issued by: CN=GTS Root R4,O=Google Trust Services LLC,C=US EC secp384r1
 signed WE1: True
 ```
 
-All 120 roots are self-signed. Two thirds use RSA, but the newer roots use elliptic curves. WE1 was issued by GTS Root R4, which is in the store: that is where the chain of Task 1 ends.
+- All 120 roots are self-signed.
+- Two thirds use RSA, but the newer roots use elliptic curves.
+- WE1 was issued by GTS Root R4 (an EC key on the curve secp384r1, also called P-384), which is in the store: that is where the chain of Task 1 ends.
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
+pip install cryptography
 python3 look_into_store.py
 ```
-
-About 8 minutes. Python 3 and the library `cryptography` (`pip install cryptography`, version 41 or newer). No internet needed.
