@@ -14,6 +14,15 @@ Find SAN, Basic Constraints, Key Usage and Extended Key Usage in two certificate
 3. **Basic Constraints**: `CA:TRUE` or `CA:FALSE`? (Some browsers say "Is not a Certificate Authority".)
 4. **Key Usage** and **Extended Key Usage**: what may the key do?
 5. Open `https://www.coventry.ac.uk` and, in the chain, the certificate **above** the university's: **WE1**. Answer steps 3 and 4 for it.
+6. *Optional:* save a certificate as a PEM file and read it in the terminal.
+   - **Chrome, Edge**: the **Details** tab, **Export...**, format "Base64-encoded ASCII, single certificate", save as `cert.pem`.
+   - **Firefox**: on the certificate page, under "Miscellaneous", **Download PEM (cert)**.
+
+   ```
+   openssl x509 -in cert.pem -noout -text
+   ```
+
+   The same fields as in the browser, extensions under `X509v3 extensions`. (A binary `.cer` file, e.g. from Safari: add `-inform DER`.)
 
 <details>
 <summary>Check your answer</summary>
