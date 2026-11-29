@@ -1,0 +1,25 @@
+% Task 2, step 5: the real chain and fake-chain.pem (made by Task2/solution/make_fake_chain.py):
+%   the fake "WE1" has the name of WE1 but the attacker's key, and is signed by the attacker.
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+  \foreach \yy/\t in {0/{coventry-chain.pem: the real chain}, -3.6/{fake-chain.pem: the attacker's chain}} {
+    \node[font=\small\bfseries, text=nInk, anchor=west] at (-2.0,\yy+0.45) {\t};
+  }
+  % the real chain
+  \cert{r1}{0,0}{sRoot}{3.6cm}{GTS Root R4}{the real root}
+  \cert{w1}{6,0}{sBrown}{3.6cm}{WE1}{WE1's own key}
+  \cert{l1}{12.3,0}{sTeal}{4.2cm}{www.coventry.ac.uk}{issuer: WE1}
+  \draw[data] (r1.east) -- node[above, font=\scriptsize] {\ok\ signed} (w1.west);
+  \draw[data] (w1.east) -- node[above, font=\scriptsize] {\ok\ signed} (l1.west);
+  % the fake chain
+  \cert{r2}{0,-3.6}{sRoot}{3.6cm}{GTS Root R4}{the real root}
+  \cert{w2}{6,-3.6}{sPink}{3.6cm}{``WE1''}{the name of WE1,\\ the \textbf{attacker's} key}
+  \cert{l2}{12.3,-3.6}{sTeal}{4.2cm}{www.coventry.ac.uk}{issuer: WE1}
+  \draw[data, aWrite, dashed] (r2.east) -- node[above, font=\scriptsize, text=aWrite] {\nok\ never signed} (w2.west);
+  \draw[data, aWrite, dashed] (w2.east) -- node[above, font=\scriptsize, text=aWrite] {\nok\ did not sign} (l2.west);
+  \node[font=\small, text=nInk, align=center] at (6,-6.0) {the names fit everywhere \ok \qquad the signatures do not \nok};
+\end{tikzpicture}
+\end{document}

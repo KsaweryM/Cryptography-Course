@@ -45,6 +45,8 @@ except (ValueError, InvalidSignature):
 
 Run the program: `1 signed 0 : True` and `2 signed 1 : True`.
 
+![The parent chain[1] (WE1, with WE1's public key) checks the signature of the child chain[0] (www.coventry.ac.uk, signed with WE1's private key): chain[0].verify_directly_issued_by(chain[1]).](verify.svg)
+
 **Step 4. Two more links: `root_signed_root` and `leaf_signed_inter`.** The same `try` / `except` as in step 3, with other certificates:
 
 - `root_signed_root`: the child is the root, the parent is the root too (`chain[-1]` and `chain[-1]`).
@@ -57,6 +59,8 @@ filename = "coventry-chain.pem"
 ```
 
 to `filename = "github-chain.pem"` and run the program. Then change it to `filename = "fake-chain.pem"` and run it again.
+
+![The real chain: GTS Root R4 signed WE1, WE1 signed www.coventry.ac.uk. The fake chain: the same names, but the middle "WE1" has the attacker's key; GTS Root R4 never signed it, and it did not sign www.coventry.ac.uk. The names fit, the signatures do not.](fake-chain.svg)
 
 **Step 6. Think.**
 - In `fake-chain.pem` all the names fit. Why is the chain still wrong, and which check catches it?

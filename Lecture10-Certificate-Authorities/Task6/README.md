@@ -17,11 +17,15 @@ order = ca.new_order("bob.example", account_key)
 
 Run the file: `1. token: ...`.
 
+![Step 1: get_certificate.py sends new_order("bob.example", account key) to the toy CA, which answers with a token.](step1.svg)
+
 **Step 2. The answer to the challenge: `key_auth`.** The answer (the "key authorization") is the token, a dot, and the thumbprint (a hash) of Bob's account key. The function `thumbprint` is ready:
 
 ```python
 key_auth = order.token + "." + thumbprint(account_key)
 ```
+
+![Step 2: key authorization = token + "." + thumbprint(account key).](step2.svg)
 
 **Step 3. Where the answer goes: `path`.** The CA will download `http://bob.example/.well-known/acme-challenge/<token>`. On Bob's server that is this file in `webroot/`:
 
@@ -31,6 +35,8 @@ path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
 
 Run the file: `3. file written`. The ready code wrote `key_auth` into that file.
 
+![Step 3: the file webroot/.well-known/acme-challenge/<token>.](step3.svg)
+
 **Step 4. Ask the CA to check: `answer`.**
 
 ```python
@@ -38,6 +44,8 @@ answer = ca.validate(order)
 ```
 
 Run the file. You see the CA download the file and the web server answer `200` (found), then `4. the CA says: valid`.
+
+![Step 4: validate(order): the CA downloads http://bob.example/.well-known/acme-challenge/<token>.](step4.svg)
 
 **Step 5. The certificate: `cert`.** The website's own key and its CSR are ready (made as in Task 4). Send the CSR for the valid order:
 
@@ -47,6 +55,8 @@ cert = ca.finalize(order, csr)
 
 Run the file: a certificate for `bob.example`, valid 90 days.
 
+![Step 5: finalize(order, CSR) gives a certificate for 90 days.](step5.svg)
+
 **Step 6. The attacker: `attacker_auth`.** The attacker saw Bob's token, but has their own account key, `attacker_key` (ready), and writes their answer for a new order `order2`:
 
 ```python
@@ -54,6 +64,8 @@ attacker_auth = order2.token + "." + thumbprint(attacker_key)
 ```
 
 Run the file. What does the CA say, and why?
+
+![Step 6: the attacker writes order2.token + "." + thumbprint(attacker_key); the CA says invalid.](step6.svg)
 
 <details>
 <summary>Check your answer</summary>

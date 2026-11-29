@@ -33,6 +33,8 @@ except x509.ExtensionNotFound:      # no SCT extension in this certificate
 
 Run the file: `SCTs: 2`, `SCTs: 3` and `SCTs: 0`.
 
+![The certificate coventry.pem with its extensions: Key Usage, Extended Key Usage, Basic Constraints, Subject Alternative Name, Certificate Policies and the SCTs, which hold two SCTs: DigiCert Sphinx2027h1 and Let's Encrypt Willow2027h1.](scts.svg)
+
 **Step 3. Which log signed it: `log_name`.** An SCT carries the ID of the log that signed it, `scts[k].log_id`. The ready dictionary `LOGS` (in `ct_logs.py`, copied from Google's list of logs) turns the ID, written in hex, into the log's name:
 
 ```python
