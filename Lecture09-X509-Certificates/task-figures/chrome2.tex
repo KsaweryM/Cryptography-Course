@@ -1,0 +1,17 @@
+% Chrome, step 2: the menu of the site, "Connection is secure"
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=7.0cm, minimum height=3.3cm, anchor=north west] at (0,0) {};
+  \node[row, font=\normalsize\bfseries] at (0.3,-0.5) {coventry.ac.uk};
+  \node[row] at (0.3,-1.25) {\faLock\ \ Connection is secure};
+  \node[font=\small, text=nInk] at (6.6,-1.25) {\faChevronRight};
+  \node[row] at (0.3,-1.95) {\faCookieBite\ \ Cookies and site data};
+  \node[font=\small, text=nInk] at (6.6,-1.95) {\faChevronRight};
+  \node[row] at (0.3,-2.65) {\faCog\ \ Site settings};
+  \draw[hot] (0.15,-1.6) rectangle (6.85,-0.9);
+\end{tikzpicture}
+\end{document}

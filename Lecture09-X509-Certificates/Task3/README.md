@@ -16,10 +16,25 @@ Find the fields of a certificate in your browser for `www.coventry.ac.uk` and tw
 
 ## Steps
 
-1. Open `https://www.coventry.ac.uk` and the certificate's details:
-   - **Chrome, Edge**: the icon left of the address, "Connection is secure", "Certificate is valid", then the **Details** tab. Click a field to see its value at the bottom.
-   - **Firefox**: the padlock, "Connection secure", "More information", "View Certificate". Serial Number, Signature Algorithm and Version are under "Miscellaneous".
-   - **Safari**: the padlock, "Show Certificate", then "Details".
+1. Open `https://www.coventry.ac.uk` in Chrome and its certificate:
+
+   - **a.** Click the icon left of the address.
+
+     ![The address bar of Chrome with coventry.ac.uk; the icon left of the address is marked.](chrome1.svg)
+
+   - **b.** Click **Connection is secure**.
+
+     ![The menu of the site: coventry.ac.uk, then "Connection is secure" (marked), "Cookies and site data", "Site settings".](chrome2.svg)
+
+   - **c.** Click **Certificate details**. A window "Certificate Viewer" opens.
+
+     ![The panel "Security" of coventry.ac.uk: "Connection is secure", then "Certificate details" (marked).](chrome3.svg)
+
+   - **d.** Open the tab **Details**. Under Certificate Hierarchy, `www.coventry.ac.uk` is selected. Click a field in Certificate Fields to see its value at the bottom, in Field Value.
+
+     ![The window "Certificate Viewer: www.coventry.ac.uk" on the tab "Details" (marked). Certificate Hierarchy: WE1 (the CA) at the top, www.coventry.ac.uk (the website) below it, selected. Below: Certificate Fields with Certificate and Extensions, and Field Value.](chrome4.svg)
+
+
 2. Fill in the university's column. Two hex digits of the serial number are one byte.
 3. Fill in the columns of two other websites you use (a bank, a shop, a news site).
 4. Which fields are the same everywhere, and which differ?

@@ -4,7 +4,7 @@
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth, card]
-  \foreach \x/\t/\s in {0/{a website of your choice}/{}, 7.6/{WE1}/{the CA that signed www.coventry.ac.uk}} {
+  \foreach \x/\t/\s in {0/{www.coventry.ac.uk}/{the website}, 7.6/{WE1}/{the CA that signed it}} {
     \node[cardbox, minimum width=6.8cm, minimum height=4.3cm, anchor=north west] at (\x,0) {};
     \node[font=\bfseries, text=nInk, anchor=north west] at (\x+0.2,-0.2) {\faCertificate\ \t};
     \node[font=\footnotesize, text=gray, anchor=north west] at (\x+0.2,-0.75) {\s};

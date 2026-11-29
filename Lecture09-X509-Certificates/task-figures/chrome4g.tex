@@ -1,0 +1,20 @@
+% Chrome, step 4 for Lecture 9 Task 1: the Certificate Viewer opens on the tab General
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=9.6cm, minimum height=7.0cm, anchor=north west] at (0,0) {};
+  \node[row, font=\normalsize\bfseries] at (0.25,-0.45) {Certificate Viewer: www.coventry.ac.uk};
+  \node[row, font=\small\bfseries] (gen) at (0.3,-1.05) {General};
+  \node[row, font=\small, text=gray] at (2.0,-1.05) {Details};
+  \draw[hot] ($(gen.south west)+(-0.03,-0.03)$) rectangle ($(gen.north east)+(0.03,0.03)$);
+  \foreach \y/\h/\r in {-1.75/Issued To/{Common Name (CN): ?}, -2.85/Issued By/{Common Name (CN): ?\\Organization (O): ?},
+      -4.4/Validity Period/{Issued On: ?\\Expires On: ?}} {
+    \node[row, font=\small\bfseries] at (0.3,\y) {\h};
+    \node[row, align=left, anchor=north west] at (0.6,\y-0.25) {\r};
+  }
+  \node[row, font=\small\bfseries] at (0.3,-6.3) {SHA-256 Fingerprints \quad \textcolor{gray}{\mdseries Certificate: ?}};
+\end{tikzpicture}
+\end{document}

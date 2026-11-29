@@ -1,0 +1,17 @@
+% Chrome, step 3: the panel Security, "Certificate details"
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=7.0cm, minimum height=3.4cm, anchor=north west] at (0,0) {};
+  \node[row, font=\normalsize\bfseries] at (0.3,-0.45) {\faArrowLeft\ \ Security};
+  \node[row, font=\scriptsize, text=gray] at (1.05,-0.85) {coventry.ac.uk};
+  \node[row] at (0.3,-1.45) {\faLock\ \ Connection is secure};
+  \node[row, font=\scriptsize, text=gray] at (0.85,-1.9) {Your information is private \ldots};
+  \node[row] at (0.3,-2.7) {\faFile*[regular]\ \ Certificate details};
+  \node[font=\small, text=nInk] at (6.55,-2.7) {\faExternalLink*};
+  \draw[hot] (0.15,-3.05) rectangle (6.85,-2.35);
+\end{tikzpicture}
+\end{document}

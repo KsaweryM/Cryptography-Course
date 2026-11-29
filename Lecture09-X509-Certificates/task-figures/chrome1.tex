@@ -1,0 +1,13 @@
+% Chrome, step 1: the icon left of the address
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[draw=nLine, thick, fill=nFill, rounded corners=10pt, minimum width=7.5cm, minimum height=0.85cm] (bar) at (3.75,0) {};
+  \node[font=\normalsize, text=nInk] (ic) at (0.55,0) {\faSlidersH};
+  \node[row] at (1.0,0) {coventry.ac.uk};
+  \draw[hot] ($(ic)+(-0.32,-0.32)$) rectangle ($(ic)+(0.32,0.32)$);
+\end{tikzpicture}
+\end{document}

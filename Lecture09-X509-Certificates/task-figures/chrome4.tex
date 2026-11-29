@@ -1,0 +1,24 @@
+% Chrome, step 4: the Certificate Viewer, tab Details (www.coventry.ac.uk is selected when it opens)
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=9.6cm, minimum height=7.6cm, anchor=north west] at (0,0) {};
+  \node[row, font=\normalsize\bfseries] at (0.25,-0.45) {Certificate Viewer: www.coventry.ac.uk};
+  \node[row, font=\small, text=gray] at (0.3,-1.05) {General};
+  \node[row, font=\small\bfseries] (det) at (2.0,-1.05) {Details};
+  \draw[hot] ($(det.south west)+(-0.03,-0.03)$) rectangle ($(det.north east)+(0.03,0.03)$);
+  \node[row] at (0.3,-1.7) {Certificate Hierarchy};
+  \node[draw=nLine, fill=white, minimum width=9.0cm, minimum height=1.2cm, anchor=north west] at (0.3,-2.0) {};
+  \node[row] at (0.45,-2.3) {\faCaretDown\ WE1 \ \textcolor{gray}{\footnotesize(the CA)}};
+  \fill[nFill] (0.32,-2.6) rectangle (9.28,-3.15);
+  \node[row] at (1.0,-2.88) {www.coventry.ac.uk \ \textcolor{gray}{\footnotesize(the website, selected)}};
+  \node[row] at (0.3,-3.7) {Certificate Fields};
+  \node[draw=nLine, fill=white, minimum width=9.0cm, minimum height=2.1cm, anchor=north west] at (0.3,-4.0) {};
+  \node[row, align=left] at (0.45,-5.05) {\faCaretDown\ www.coventry.ac.uk\\ \quad \faCaretDown\ Certificate\\ \qquad Version, Serial Number, Issuer, Validity, \ldots\\ \qquad \faCaretRight\ Extensions};
+  \node[row] at (0.3,-6.45) {Field Value};
+  \node[draw=nLine, fill=white, minimum width=9.0cm, minimum height=0.7cm, anchor=north west] at (0.3,-6.75) {};
+\end{tikzpicture}
+\end{document}

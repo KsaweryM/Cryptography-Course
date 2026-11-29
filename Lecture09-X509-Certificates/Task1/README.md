@@ -6,10 +6,25 @@ Open the certificate of two websites in your browser and write down who it is fo
 
 ## Steps
 
-1. Open `https://www.coventry.ac.uk`, click the icon left of the address and open the certificate:
-   - **Chrome, Edge**: "Connection is secure", then "Certificate is valid".
-   - **Firefox**: "Connection secure", then "More information", then "View Certificate".
-   - **Safari**: "Show Certificate".
+1. Open `https://www.coventry.ac.uk` in Chrome and its certificate:
+
+   - **a.** Click the icon left of the address.
+
+     ![The address bar of Chrome with coventry.ac.uk; the icon left of the address is marked.](chrome1.svg)
+
+   - **b.** Click **Connection is secure**.
+
+     ![The menu of the site: coventry.ac.uk, then "Connection is secure" (marked), "Cookies and site data", "Site settings".](chrome2.svg)
+
+   - **c.** Click **Certificate details**. A window "Certificate Viewer" opens.
+
+     ![The panel "Security" of coventry.ac.uk: "Connection is secure", then "Certificate details" (marked).](chrome3.svg)
+
+   - **d.** The window opens on the tab **General**: Issued To, Issued By, Validity Period and the fingerprints are there.
+
+     ![The window "Certificate Viewer: www.coventry.ac.uk" on the tab "General" (marked): Issued To, Issued By, Validity Period, SHA-256 Fingerprints, every value a question mark.](chrome4.svg)
+
+
 2. Write down:
    - **Issued To**: the Common Name (CN),
    - **Issued By**: the CN and the Organisation (O),

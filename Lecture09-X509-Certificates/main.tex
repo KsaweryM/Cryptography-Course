@@ -827,7 +827,7 @@
   \vfill
   \opentask{Task1}{about 6 minutes}
   \vfill
-  \say{Przed zadaniem zapytać salę: jak długo ważny jest certyfikat strony: tydzień, trzy miesiące, rok, dziesięć lat? Zapisać głosy. Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Kroki w README: jak otworzyć okno certyfikatu w Chrome, Edge, Firefoxie i Safari. Zachęcić do porównania pierwszych bajtów odcisku z sąsiadem.}
+  \say{Przed zadaniem zapytać salę: jak długo ważny jest certyfikat strony: tydzień, trzy miesiące, rok, dziesięć lat? Zapisać głosy. Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Kroki w README: jak otworzyć okno certyfikatu w Chrome, krok po kroku na obrazkach. Zachęcić do porównania pierwszych bajtów odcisku z sąsiadem.}
 \end{frame}
 
 \samedot
@@ -1494,7 +1494,7 @@
   \vfill
   \opentask{Task3}{about 8 minutes}
   \vfill
-  \say{Przed zadaniem zapytać salę: czy wszystkie trzy certyfikaty będą miały ten sam rodzaj klucza publicznego? Około 8 minut, w przeglądarce, bez kodu; potrzebny internet. Studenci szukają w zakładce Details pól, które właśnie omówiliśmy: wersja, numer seryjny, wystawca, podmiot, ważność, klucz publiczny, algorytm podpisu. Gdzie są te pola w Chrome, Firefoksie i Safari: w README.}
+  \say{Przed zadaniem zapytać salę: czy wszystkie trzy certyfikaty będą miały ten sam rodzaj klucza publicznego? Około 8 minut, w przeglądarce, bez kodu; potrzebny internet. Studenci szukają w zakładce Details pól, które właśnie omówiliśmy: wersja, numer seryjny, wystawca, podmiot, ważność, klucz publiczny, algorytm podpisu. Gdzie są te pola w Chrome: w README, na obrazkach.}
 \end{frame}
 
 \samedot
@@ -2085,12 +2085,12 @@
 
 \begin{frame}{Task 5: extensions in your browser}
   \vfill
-  \taskgoal{find SAN, Basic Constraints, Key Usage and EKU in two real certificates.}
+  \taskgoal{find four extensions in www.coventry.ac.uk and in WE1, the CA above it.}
   \taskready{a web browser. No code in this task.}
   \vfill
   \opentask{Task5}{about 6 minutes}
   \vfill
-  \say{Przed zadaniem zapytać salę: który z dwóch certyfikatów ma CA:TRUE? Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Najpierw certyfikat dowolnej strony (SAN: ile nazw, czy jest adres bez www, czy jest gwiazdka), potem w łańcuchu certyfikat nad certyfikatem uczelni: WE1. Gdzie szukać w Chrome, Firefoksie i Safari: w README.}
+  \say{Przed zadaniem zapytać salę: który z dwóch certyfikatów ma CA:TRUE? Około 6 minut, w przeglądarce, bez kodu; potrzebny internet. Jedno okno, dwa certyfikaty: najpierw certyfikat strony uczelni, potem w tym samym oknie WE1, CA, które go podpisało. W Chrome w Certificate Hierarchy są dwie linie: WE1 na górze i strona pod nim; README każe kliknąć najpierw stronę, potem WE1, i pokazuje kliknięcia w Chrome na obrazkach.}
 \end{frame}
 
 \samedot
@@ -2112,9 +2112,8 @@
     \end{tabular}
   \end{center}
   \vfill
-  \begin{center}\small Your site: often several names in the SAN (with and without www, sometimes \texttt{*}), \texttt{CA:FALSE}, serverAuth.\end{center}
   \keymsg{Two extensions make the difference between a CA and a website: \texttt{CA:TRUE} and Certificate Sign.}
-  \say{Zapytać salę o ich strony: ile nazw w SAN, czy jest adres bez www, czy jest gwiazdka. Potem: który z dwóch certyfikatów ma CA:TRUE? Certyfikat strony nie może podpisywać certyfikatów (CA:FALSE, brak Certificate Sign), certyfikat WE1 może. WE1 nie ma SAN, bo nie jest stroną.}
+  \say{Zapytać salę: który z dwóch certyfikatów ma CA:TRUE? Certyfikat strony nie może podpisywać certyfikatów (CA:FALSE, brak Certificate Sign), certyfikat WE1 może. WE1 nie ma SAN, bo nie jest stroną.}
 \end{frame}
 
 \begin{frame}{An extension has three parts}
