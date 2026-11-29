@@ -1988,31 +1988,6 @@
   \say{Ta sama nazwa stoi w certyfikacie uczelni dwa razy: w CN podmiotu i w rozszerzeniu SAN. Przeglądarka sprawdza tylko SAN. Dlaczego są dwa miejsca: dawniej przeglądarki porównywały adres z CN, ale CN mieści jedną nazwę i jest dowolnym tekstem bez typu (nie wiadomo, czy to domena, firma czy osoba). SAN to lista nazw z typami, więc jeden certyfikat obsługuje wiele adresów. Chrome przestał patrzeć na CN w 2017 roku (wersja 58); reguły dla publicznych CA wymagają, żeby CN, jeśli jest, był jedną z nazw z SAN. Nasz certyfikat Boba jest uproszczony i nie ma SAN; prawdziwa przeglądarka by go odrzuciła. Przeglądarka porównuje z SAN nazwę z paska adresu, a nie adres IP z odpowiedzi DNS. Jeśli atakujący podmieni odpowiedź DNS i skieruje Alice na swój serwer, nie ma certyfikatu z tą nazwą podpisanego przez zaufane CA (albo klucza prywatnego do takiego certyfikatu), więc przeglądarka go zatrzyma. To dobra odpowiedź na pytanie z sali: a co, jeśli DNS kłamie?}
 \end{frame}
 
-\samedot
-\begin{frame}{The CN is not checked: www.bbc.co.uk}
-  % CHECKED: openssl x509 -in checks/bbc_leaf.pem -noout -subject -ext subjectAltName: CN = www.bbc.com, 22 DNS names, among them www.bbc.co.uk
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[draw=nLine, thick, fill=white, rounded corners=7pt, font=\small, text=nInk, inner sep=4pt] (bar) at (0,0) {\faLock\ https://\textbf{www.bbc.co.uk}};
-      \node[font=\scriptsize, text=gray, anchor=south] at (bar.north) {you type};
-      \node[card, minimum width=6.6cm, minimum height=3.4cm, anchor=west] (c) at (3.2,0) {};
-      \node[font=\small\bfseries, text=nInk, anchor=north west] at (3.4,1.55) {\faCertificate\ the certificate the server sends};
-      \node[font=\scriptsize, text=nInk, anchor=west] (cn) at (3.45,0.75) {subject: \texttt{CN=\textbf{www.bbc.com}}};
-      \node[font=\scriptsize, text=nInk, anchor=west] at (3.45,0.15) {SAN, 22 names:};
-      \node[font=\scriptsize\ttfamily, text=nInk, anchor=west, align=left] (san) at (3.6,-0.75) {DNS:www.bbc.com\\ DNS:news.bbc.co.uk\\ \ldots\\ \textbf{DNS:www.bbc.co.uk}};
-      \node[font=\large, anchor=west] at (10.0,0.75) {\nok};
-      \node[font=\scriptsize, text=nInk, anchor=west] at (10.5,0.75) {not the same name};
-      \node[font=\large, anchor=west] at (10.0,-1.15) {\ok};
-      \node[font=\scriptsize, text=nInk, anchor=west] at (10.5,-1.15) {in the SAN};
-      \draw[data] (bar.east) to[out=0, in=180] (3.45,-1.15);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small The CN says www.bbc.com, and yet https://www.bbc.co.uk works: its name is in the SAN.\end{center}
-  \keymsg{If the CN counted, this site would not work. Only the SAN counts.}
-  \say{Prawdziwy certyfikat BBC zapisany 15 listopada 2026. W CN jest www.bbc.com, a strona www.bbc.co.uk działa bez ostrzeżenia, bo ta nazwa jest jedną z 22 nazw w SAN. To najprostszy dowód, że przeglądarka nie patrzy na CN. Jeden certyfikat obsługuje wiele serwisów BBC.}
-\end{frame}
 
 \samedot
 \begin{frame}{SAN, continued: a name with *}
@@ -2036,39 +2011,6 @@
   \say{Ciąg dalszy SAN: nazwa z gwiazdką (wildcard). Zamiast wpisywać do SAN każdą poddomenę osobno, Bob wpisuje *.bob.example. Gwiazdka zastępuje dokładnie jedną etykietę, czyli fragment między kropkami, i tylko z lewej strony. Dlatego *.bob.example nie obejmuje samego bob.example (nic w miejscu gwiazdki) ani a.login.bob.example (dwie etykiety); firmy wpisują więc zwykle dwie nazwy: bob.example i *.bob.example. Jedna etykieta ogranicza zasięg klucza, gdy wycieknie; publiczne CA nie wystawią też *.co.uk (Baseline Requirements 3.2.2.6). Szczegóły reguły są w README zadań 6 i 9.}
 \end{frame}
 
-\begin{frame}{A CA has a certificate too}
-  % CHECKED: openssl x509 -in checks/cov_we1.pem -noout -subject -issuer: CN = WE1, issued by CN = GTS Root R4;
-  %   checks/cov_leaf.pem: issuer CN = WE1 (saved on 15 November 2026)
-  \begin{columns}[c,onlytextwidth]
-    \column{0.5\textwidth}
-      \centering
-      \begin{tikzpicture}[>=Stealth]
-        % the root, faint: Lecture 10
-        \node[card, draw=nLight, minimum width=5.6cm, minimum height=0.8cm] (r) at (0,2.35) {};
-        \node[font=\scriptsize, text=gray] at (0,2.35) {\faCertificate\ GTS Root R4\quad (a root CA, Lecture 10)};
-        % WE1
-        \node[card, minimum width=5.6cm, minimum height=1.55cm] (w) at (0,0.95) {};
-        \node[font=\small\bfseries, text=sBrown, anchor=west] at (-2.65,1.4) {\faCertificate\ WE1};
-        \node[font=\scriptsize, text=nInk, anchor=east] at (2.65,1.4) {issuer: GTS Root R4};
-        \node[pubval, font=\scriptsize, anchor=west] (wk) at (-2.65,0.6) {\faKey\ WE1's public key};
-        % the university
-        \node[card, minimum width=5.6cm, minimum height=1.55cm] (u) at (0,-1.0) {};
-        \node[font=\small\bfseries, text=nInk, anchor=west] at (-2.65,-0.55) {\faCertificate\ www.coventry.ac.uk};
-        \node[font=\scriptsize, text=nInk, anchor=east] at (2.65,-1.35) {issuer: WE1};
-        \node[caval, font=\scriptsize, anchor=west] (us) at (-2.65,-1.35) {\faStamp\ signed by WE1};
-        \draw[nLine, thick] (r.south) -- (w.north);
-        \draw[nLine, thick] (w.south) -- (u.north);
-        \draw[data, sBrown] (wk.west) to[out=180, in=180, looseness=1.3] node[left, font=\scriptsize, text=sBrown] {checks} (us.west);
-      \end{tikzpicture}
-    \column{0.48\textwidth}
-      {\small\setlength{\parskip}{6pt}In the certificate viewer of Task 1, WE1's certificate stands \textbf{above} the university's.\par
-      It holds WE1's public key: the key that checks WE1's signature on the university's certificate.\par
-      \textcolor{gray}{WE1's own certificate is signed by GTS Root R4. How this chain ends in the browser: Lecture 10.}\par}
-  \end{columns}
-  \vfill
-  \keymsg{A CA has its own certificate, with its own public key. The next extension says: this is a CA.}
-  \say{Do tej pory CA było tylko kluczem w przeglądarce. W prawdziwym świecie CA też ma certyfikat: nazwa CA i jego klucz publiczny, podpisane przez CA wyżej. W oknie certyfikatu z zadania 1 widać to jako drzewko: GTS Root R4, pod nim WE1, pod nim certyfikat uczelni. Klucz z certyfikatu WE1 sprawdza podpis na certyfikacie uczelni. Dziś tylko tyle: łańcuchy, certyfikaty główne (root) i to, skąd przeglądarka je ma, to temat wykładu 10. Ten slajd jest potrzebny, bo zaraz zobaczymy rozszerzenie, które mówi, czy certyfikat należy do CA, a w zadaniu 5 otworzymy certyfikat WE1.}
-\end{frame}
 
 \begin{frame}{Basic Constraints}
   \vfill
