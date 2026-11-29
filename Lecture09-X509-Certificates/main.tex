@@ -754,7 +754,7 @@
   \begin{center}\small Trusty CA checks that bob.example really belongs to Bob, as the office checks who you are.\\
     How a CA checks this: \textbf{Lecture 10}.\end{center}
   \vfill
-  \say{CA sprawdza, czy Bob naprawdę kontroluje bob.example. Na przykład Let's Encrypt prosi o wystawienie pliku z losowym tokenem pod adresem na tej stronie; tylko ktoś, kto kontroluje serwer, może to zrobić. Szczegóły na wykładzie 10. Od tego kroku zależy wszystko: CA, które sprawdza źle, wystawi certyfikat atakującemu (incydenty na wykładzie 12).}
+  \say{CA sprawdza, czy Bob naprawdę kontroluje bob.example. Na przykład Let's Encrypt prosi o wystawienie pliku z losowym tokenem pod adresem na tej stronie; tylko ktoś, kto kontroluje serwer, może to zrobić. Szczegóły na wykładzie 10. Od tego kroku zależy wszystko: CA, które sprawdza źle, wystawi certyfikat atakującemu.}
 \end{frame}
 
 \samedot
@@ -1168,7 +1168,7 @@
   \end{center}
   \vfill
   \keymsg{Idea 2 scales: that is why the web uses certificates.}
-  \say{Oba pomysły zatrzymują atakującego, bo korzystają z czegoś, czego atakujący nie kontroluje: idea 1 z drugiego kanału, idea 2 z klucza CA, który Alice dostała wcześniej. Idea 1 nie skaluje się: nikt nie zadzwoni do każdej strony, którą otwiera. Idea 2 przenosi zaufanie na CA; jeśli CA się pomyli albo zostanie włamane, problem ma każdy: incydenty na wykładzie 12. Nawiązać do wykładu 8, zadanie 9 (whose key?): klucz wbudowany w aplikację działa dla jednej aplikacji, ale nie dla milionów stron.}
+  \say{Oba pomysły zatrzymują atakującego, bo korzystają z czegoś, czego atakujący nie kontroluje: idea 1 z drugiego kanału, idea 2 z klucza CA, który Alice dostała wcześniej. Idea 1 nie skaluje się: nikt nie zadzwoni do każdej strony, którą otwiera. Idea 2 przenosi zaufanie na CA; jeśli CA się pomyli albo zostanie włamane, problem ma każdy (tak było z DigiNotar w 2011 roku). Nawiązać do wykładu 8, zadanie 9 (whose key?): klucz wbudowany w aplikację działa dla jednej aplikacji, ale nie dla milionów stron.}
 \end{frame}
 
 \begin{frame}{PKI: public key infrastructure}
@@ -1179,8 +1179,7 @@
       \foreach \ic/\t/\s/\l [count=\k from 0] in {
           \faCertificate/{certificates}/{the format: X.509}/{today},
           \faLandmark/{certificate authorities}/{chains of trust,\\how certificates are issued}/{Lecture 10},
-          \faCheckDouble/{checking and revoking}/{validation, revocation,\\certificates in HTTPS}/{Lecture 11},
-          \faTools/{in practice}/{where PKI is used,\\mistakes and incidents}/{Lecture 12}} {
+          \faCheckDouble/{checking and revoking}/{validation, revocation,\\certificates in HTTPS}/{Lecture 11}} {
         \node[hw, minimum width=3.3cm, minimum height=2.5cm] (b) at ({3.6*\k},0) {};
         \node[text=nInk, font=\fontsize{24}{26}\selectfont] at ({3.6*\k},0.55) {\ic};
         \node[font=\small\bfseries, text=nInk] at ({3.6*\k},-0.25) {\t};
@@ -1272,7 +1271,7 @@
     \column{0.61\textwidth}
       \centering\fieldcard{\hlrow{-1.38}}
   \end{columns}
-  \say{Numer seryjny to numer certyfikatu u wystawcy, jak numer dowodu osobistego: ten sam urząd nie wyda dwóch dowodów o tym samym numerze. Dlatego para wystawca i numer seryjny wskazuje dokładnie jeden certyfikat na świecie. Do czego służy: gdy CA unieważnia certyfikat, na liście odwołanych podaje właśnie numery seryjne (wykład 11). Numer Boba ma 8 bajtów. Dziś numer jest w większości losowy: co najmniej 64 losowe bity (CA/Browser Forum), najwyżej 20 bajtów (RFC 5280). Losowość w numerze wymagają reguły CA/Browser Forum (wykład 10); przeszkadza ona w atakach na kolizje skrótu (wykład 12).}
+  \say{Numer seryjny to numer certyfikatu u wystawcy, jak numer dowodu osobistego: ten sam urząd nie wyda dwóch dowodów o tym samym numerze. Dlatego para wystawca i numer seryjny wskazuje dokładnie jeden certyfikat na świecie. Do czego służy: gdy CA unieważnia certyfikat, na liście odwołanych podaje właśnie numery seryjne (wykład 11). Numer Boba ma 8 bajtów. Dziś numer jest w większości losowy: co najmniej 64 losowe bity (CA/Browser Forum), najwyżej 20 bajtów (RFC 5280). Losowość w numerze wymagają reguły CA/Browser Forum (wykład 10); przeszkadza ona w atakach na kolizje skrótu (fałszywe CA z MD5, 2008, wykład 7).}
 \end{frame}
 
 \samedot
@@ -1348,7 +1347,7 @@
       \centering\fieldcard{\hlrow{-2.67}}
   \end{columns}
   \vfill
-  \say{Termin ważności ogranicza szkody, gdy klucz wycieknie, i wymusza ponowne sprawdzenie, czy właściciel nadal kontroluje domenę. Każdy program, który używa certyfikatu, sprawdza czas; komputer ze złą datą widzi dobre certyfikaty jako jeszcze nieważne albo wygasłe. Daty zapisuje się jako UTCTime (rok dwiema cyframi, dla lat do 2049) albo GeneralizedTime (cztery cyfry, od 2050 roku), RFC 5280, 4.1.2.5. Limity długości ważności: wykład 10. Wygasłe certyfikaty, które położyły duże serwisy: wykład 12.}
+  \say{Termin ważności ogranicza szkody, gdy klucz wycieknie, i wymusza ponowne sprawdzenie, czy właściciel nadal kontroluje domenę. Każdy program, który używa certyfikatu, sprawdza czas; komputer ze złą datą widzi dobre certyfikaty jako jeszcze nieważne albo wygasłe. Daty zapisuje się jako UTCTime (rok dwiema cyframi, dla lat do 2049) albo GeneralizedTime (cztery cyfry, od 2050 roku), RFC 5280, 4.1.2.5. Limity długości ważności: wykład 10.}
 \end{frame}
 
 \samedot

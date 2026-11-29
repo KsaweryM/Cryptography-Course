@@ -1,3 +1,0 @@
-# SHA-256 fingerprints of the certificates that Bob ordered for bob.example
-6cc6b905667576a3e414b44d9ab9257f3f56495bea738a0ffe48a2866f28de30
-27e96cb21fe59bc307de9be0d694fbe620004e2edbe2dca87a9fb5446acd17f7

@@ -949,7 +949,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \end{center}
   \vfill
   \keymsg{Most errors are mistakes of the administrator, but the client cannot tell, so it always rejects.}
-  \say{Większość błędów w praktyce to błędy administratora, nie ataki. Klient nie umie ich rozróżnić, dlatego zawsze odrzuca. Wiersz unknown issuer zależy od tego, kim jest wystawca: prywatne CA firmy można dodać do magazynu, CA atakującego nie. Czym kończy się wyłączanie sprawdzania, opowie wykład 12.}
+  \say{Większość błędów w praktyce to błędy administratora, nie ataki. Klient nie umie ich rozróżnić, dlatego zawsze odrzuca. Wiersz unknown issuer zależy od tego, kim jest wystawca: prywatne CA firmy można dodać do magazynu, CA atakującego nie. Wyłączone sprawdzanie (verify=False) to otwarte drzwi dla atakującego w środku.}
 \end{frame}
 
 \begin{frame}{Task 3: check six chains yourself}
@@ -1627,8 +1627,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
     \end{tabular}
   \end{center}
   \vfill
-  {\centering\small\textcolor{gray}{Wi-Fi with 802.1X, VPNs and smart cards: Lecture 12.}\par}
-  \say{Service mesh to warstwa, która sama dodaje mTLS między usługami w klastrze, bez zmian w kodzie aplikacji. Inne zastosowania certyfikatów klienta będą w wykładzie 12.}
+  \say{Service mesh to warstwa, która sama dodaje mTLS między usługami w klastrze, bez zmian w kodzie aplikacji. Certyfikaty klienta są też w Wi-Fi z 802.1X, w VPN i na kartach chipowych.}
 \end{frame}
 
 \begin{frame}{The server's side}
@@ -1705,11 +1704,11 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
   \vfill
   \begin{center}\small
     Any of them may issue a certificate for \texttt{api.bob.example}: a CA that makes a mistake,
-    a CA that is broken into (Lecture 12), a CA the user was told to install (a company proxy, malware; Lecture 12: Superfish).
+    a CA that is broken into (DigiNotar, 2011), a CA the user was told to install (a company proxy, malware such as Superfish).
   \end{center}
   \vfill
   \keymsg{The app talks to ONE server that Bob controls. Why trust everybody?}
-  \say{Przeglądarka musi ufać wielu CA, bo łączy się z całym internetem. Aplikacja mobilna Boba łączy się tylko z serwerem Boba. Incydenty z CA, które wydały fałszywe certyfikaty, będą w wykładzie 12. Gdyby ktoś pytał: od Androida 7 aplikacje domyślnie nie ufają CA dodanym przez użytkownika, tylko systemowym, co częściowo zamyka furtkę firmowego proxy i złośliwego CA.}
+  \say{Przeglądarka musi ufać wielu CA, bo łączy się z całym internetem. Aplikacja mobilna Boba łączy się tylko z serwerem Boba. Zdarzały się CA, które wydały fałszywe certyfikaty, np. DigiNotar w 2011 roku. Gdyby ktoś pytał: od Androida 7 aplikacje domyślnie nie ufają CA dodanym przez użytkownika, tylko systemowym, co częściowo zamyka furtkę firmowego proxy i złośliwego CA.}
 \end{frame}
 
 \begin{frame}{Pinning}
@@ -1875,7 +1874,7 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
   {\centering\small Pin the key (SPKI) \;$\cdot$\; set an expiration \;$\cdot$\; keep a backup key offline \;$\cdot$\; test the rotation\par}
   \vfill
   \keymsg{Pinning adds safety against other CAs, at the price of your own outages.}
-  \say{Dziś wiele firm rezygnuje z pinningu albo przypina tylko klucze własnego prywatnego CA. Więcej o dobrych praktykach w wykładzie 12. W wykładzie 12: gdzie jeszcze używa się PKI, dobre praktyki i prawdziwe incydenty.}
+  \say{Dziś wiele firm rezygnuje z pinningu albo przypina tylko klucze własnego prywatnego CA.}
 \end{frame}
 
 \end{document}

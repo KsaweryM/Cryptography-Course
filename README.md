@@ -6,7 +6,7 @@ A hands-on course on **how modern ciphers work and how they break**, how **hash 
 digital signatures** protect data, and how we know **whose public key we hold**.
 
 The course has three parts: **ciphers** (Lectures 1 to 5), **hash functions and signatures** (Lectures 6
-to 8) and **PKI**, public key infrastructure (Lectures 9 to 12). Every lecture has small tasks in
+to 8) and **PKI**, public key infrastructure (Lectures 9 to 11). Every lecture has small tasks in
 **Python 3**: you measure, attack and repair real algorithms instead of only reading about them.
 
 Author: **Ksawery Możdżyński**
@@ -28,10 +28,9 @@ Author: **Ksawery Możdżyński**
 | **9** | Why PKI and the X.509 Certificate | How Mallory swaps a public key and how a certificate stops her. The X.509 format field by field, its encodings and a real certificate. |
 | **10** | Certificate Authorities and the Certificate Lifecycle | Chains of trust, trust stores and who checks the CAs. The life of a certificate from the CSR to Certificate Transparency, ACME and renewal. |
 | **11** | Validation, Revocation and Certificates in TLS | How a browser checks a chain and what revocation can and cannot do. Certificates in the TLS 1.3 handshake, mutual TLS and pinning. |
-| **12** | PKI in Practice: Good Practices and Incidents | Code signing, signed documents, S/MIME and client certificates. Good practices, common mistakes and real incidents from MD5 to Symantec. |
 
 Lectures 1 to 5 take about 130 to 145 minutes each, Lectures 6 to 8 about 220 minutes each and
-Lectures 9 to 12 about 170 minutes each, tasks included.
+Lectures 9 to 11 about 170 minutes each, tasks included.
 
 ---
 
@@ -70,7 +69,6 @@ Ready-to-use presentation slides are available in the [`builded_presentation/`](
 - [Lecture 9: Why PKI and the X.509 Certificate](builded_presentation/Lecture_9_Why_PKI_and_the_X.509_Certificate.pdf)
 - [Lecture 10: Certificate Authorities and the Certificate Lifecycle](builded_presentation/Lecture_10_Certificate_Authorities_and_the_Certificate_Lifecycle.pdf)
 - [Lecture 11: Validation, Revocation and Certificates in TLS](builded_presentation/Lecture_11_Validation_Revocation_and_Certificates_in_TLS.pdf)
-- [Lecture 12: PKI in Practice: Good Practices and Incidents](builded_presentation/Lecture_12_PKI_in_Practice_Good_Practices_and_Incidents.pdf)
 
 ---
 

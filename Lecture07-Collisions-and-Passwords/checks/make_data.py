@@ -3,8 +3,8 @@
 # the slides and the lecturer's guide stay correct. If you change anything here, update them.
 #
 # Task 4 needs two real collisions, taken from public files:
-#   - MD5: the two 128-byte messages of Wang, Feng, Lai and Yu (2004), as in Lecture12-PKI-in-Practice/Task5 (bytes 0 to 127
-#     of request_a.bin and request_b.bin there);
+#   - MD5: the two 128-byte messages of Wang, Feng, Lai and Yu (2004), "Collisions for Hash Functions MD4, MD5,
+#     HAVAL-128 and RIPEMD" (the pair of blocks with the differences in bytes 19, 45, 59, 83, 109 and 123);
 #   - SHA-1: bytes 0 to 319 of shattered-1.pdf and shattered-2.pdf (https://shattered.io, 2017), downloaded
 #     2026-11-17; pass the folder with the two PDFs as the first argument.
 import hashlib

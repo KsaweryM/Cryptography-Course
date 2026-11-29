@@ -652,7 +652,7 @@ the leaf signed the intermediate: @False@
   \begin{center}\small \textbf{HSM} (hardware security module): from a USB stick to a box in a server rack.\\
     Public CAs must use a certified one (FIPS 140 Level 3 or Common Criteria EAL 4, Baseline Requirements 6.2.7).\end{center}
   \keymsg{An HSM signs for you but never hands out the key: stealing the server is not enough.}
-  \say{HSM (hardware security module) to osobne urządzenie do przechowywania kluczy i wykonywania operacji na nich. Klucz powstaje w środku i nigdy nie wychodzi w postaci jawnej: serwer CA wysyła dane do podpisu i dostaje z powrotem podpis. Urządzenie jest zaplombowane; próba otwarcia albo przewiercenia kasuje klucze. Do uruchomienia potrzeba kilku osób z kartami, np. 3 z 5, jak w ceremonii klucza. Wielkość: od klucza USB (np. YubiHSM) do skrzynki w szafie serwerowej. Reguły CA/Browser Forum (Baseline Requirements, punkt 6.2.7) wymagają od publicznych CA urządzenia certyfikowanego na FIPS 140 poziom 3 albo Common Criteria EAL 4. Klucze pośrednich CA też siedzą w HSM, ale ten jest podłączony do sieci, bo podpisuje cały dzień. Szczegóły ochrony kluczy na serwerach, HSM i TPM: wykład 12.}
+  \say{HSM (hardware security module) to osobne urządzenie do przechowywania kluczy i wykonywania operacji na nich. Klucz powstaje w środku i nigdy nie wychodzi w postaci jawnej: serwer CA wysyła dane do podpisu i dostaje z powrotem podpis. Urządzenie jest zaplombowane; próba otwarcia albo przewiercenia kasuje klucze. Do uruchomienia potrzeba kilku osób z kartami, np. 3 z 5, jak w ceremonii klucza. Wielkość: od klucza USB (np. YubiHSM) do skrzynki w szafie serwerowej. Reguły CA/Browser Forum (Baseline Requirements, punkt 6.2.7) wymagają od publicznych CA urządzenia certyfikowanego na FIPS 140 poziom 3 albo Common Criteria EAL 4. Klucze pośrednich CA też siedzą w HSM, ale ten jest podłączony do sieci, bo podpisuje cały dzień.}
 \end{frame}
 
 \begin{frame}{If an intermediate leaks}
@@ -699,10 +699,10 @@ the leaf signed the intermediate: @False@
   \vfill
   \begin{columns}[t,onlytextwidth]
     \column{0.49\textwidth}\stepbox{The rules: Baseline Requirements}{written by the CA/Browser Forum (CAs and browser makers, since 2005), in force since 2012: how to check names, how long a certificate lives}
-    \column{0.49\textwidth}\stepbox{To get in, and to stay}{public rules (CP/CPS), a yearly audit (WebTrust or ETSI), every incident reported. Removed from a program: Lecture 12.}
+    \column{0.49\textwidth}\stepbox{To get in, and to stay}{public rules (CP/CPS), a yearly audit (WebTrust or ETSI), every incident reported, or the CA is removed.}
   \end{columns}
   \keymsg{A handful of root programs decide whom billions of devices trust.}
-  \say{Program root to zespół, który decyduje, jakie rooty trafiają na listę: to są listy z zadania 1. Mozilla prowadzi dyskusje publicznie, dlatego jej listy używa wiele systemów, także Python przez pakiet certifi. Reguły dla wszystkich ustala CA/Browser Forum, wspólne forum urzędów i producentów przeglądarek: Baseline Requirements to wymagania dla certyfikatów stron, np. jak sprawdzać nazwy i jak długo certyfikat może żyć. Wrócą w tym wykładzie kilka razy. CP i CPS to publiczne dokumenty CA: jakie reguły obiecuje i jak je wykonuje. Audyt co rok. Jak CA wypada z programów, zobaczymy na wykładzie 12 (DigiNotar, Symantec).}
+  \say{Program root to zespół, który decyduje, jakie rooty trafiają na listę: to są listy z zadania 1. Mozilla prowadzi dyskusje publicznie, dlatego jej listy używa wiele systemów, także Python przez pakiet certifi. Reguły dla wszystkich ustala CA/Browser Forum, wspólne forum urzędów i producentów przeglądarek: Baseline Requirements to wymagania dla certyfikatów stron, np. jak sprawdzać nazwy i jak długo certyfikat może żyć. Wrócą w tym wykładzie kilka razy. CP i CPS to publiczne dokumenty CA: jakie reguły obiecuje i jak je wykonuje. Audyt co rok. CA, która łamie reguły, wypada z programów: DigiNotar w 2011 roku po włamaniu i fałszywych certyfikatach dla Google, Symantec w latach 2017 i 2018 po latach błędów przy wystawianiu.}
 \end{frame}
 
 \begin{frame}{Task 3: build your own PKI}
@@ -929,7 +929,7 @@ key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
   % CHECKED: read 25 Nov 2026: Baseline Requirements (cabforum/servercert BR.md) 3.2.2.9: MPIC from 2025-03-15, a failure blocks issuance
   %   from 2025-09-15; ballot SC067 in the table of revisions; CAA: local/audyt/fakty.md
   \begin{center}\small \faGlobe\ The CA asks from several places on the internet (required since 2025), so one hijacked route is not enough.\end{center}
-  \say{Token to losowy napis, który CA wymyśla dla tego jednego sprawdzenia. Każda metoda sprawdza to samo: czy wnioskodawca kontroluje domenę. Słowo acme-challenge w ścieżce pochodzi od protokołu ACME, który zobaczymy w sekcji Automation and expiry. Sprawdzanie z kilku miejsc (Multi-Perspective Issuance Corroboration, ballot SC-067) utrudnia atak przez przejęcie trasy BGP albo DNS w jednym miejscu sieci. CAA (RFC 8659) to rekord DNS, w którym właściciel domeny wpisuje, które CA mogą dla niej wystawiać; CA musi go sprawdzić przed wystawieniem. Więcej o CAA na wykładzie 12.}
+  \say{Token to losowy napis, który CA wymyśla dla tego jednego sprawdzenia. Każda metoda sprawdza to samo: czy wnioskodawca kontroluje domenę. Słowo acme-challenge w ścieżce pochodzi od protokołu ACME, który zobaczymy w sekcji Automation and expiry. Sprawdzanie z kilku miejsc (Multi-Perspective Issuance Corroboration, ballot SC-067) utrudnia atak przez przejęcie trasy BGP albo DNS w jednym miejscu sieci. CAA (RFC 8659) to rekord DNS, w którym właściciel domeny wpisuje, które CA mogą dla niej wystawiać; CA musi go sprawdzić przed wystawieniem.}
 \end{frame}
 
 \begin{frame}{Step 4: the CA issues the certificate}
@@ -951,7 +951,7 @@ key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
   \begin{center}\small From the CSR the CA takes only the public key and the names it has checked.\end{center}
   \keymsg{The CA decides what goes into the certificate, not the applicant.}
   % CHECKED: read 25 Nov 2026: Baseline Requirements (BR.md), certificate profiles: serial numbers non-sequential, greater than 0, with at least 64 bits of output from a CSPRNG
-  \say{CA nie kopiuje CSR na ślepo. Bierze klucz i sprawdzone nazwy, a resztę ustala sama: numer seryjny, daty, rozszerzenia. Gdyby CA kopiowała z CSR flagę CA:TRUE, każdy dostałby własne CA. Numer seryjny ma co najmniej 64 losowe bity (Baseline Requirements 7.1): wtedy nikt nie przewidzi z góry, jakie bajty CA podpisze. To ważne przy słabych skrótach, zobaczymy na wykładzie 12 (MD5, 2008).}
+  \say{CA nie kopiuje CSR na ślepo. Bierze klucz i sprawdzone nazwy, a resztę ustala sama: numer seryjny, daty, rozszerzenia. Gdyby CA kopiowała z CSR flagę CA:TRUE, każdy dostałby własne CA. Numer seryjny ma co najmniej 64 losowe bity (Baseline Requirements 7.1): wtedy nikt nie przewidzi z góry, jakie bajty CA podpisze. To ważne przy słabych skrótach: fałszywe CA z MD5 w 2008 roku (wykład 7) udało się, bo numer seryjny był przewidywalny.}
 \end{frame}
 
 \begin{frame}[fragile]{Good to know: the whole path in openssl}
@@ -995,7 +995,7 @@ subject=CN = bob.example
   \end{center}
   \vfill
   \keymsg{A wrongly issued certificate looks perfectly valid.}
-  \say{Sama kryptografia tu nie pomoże: certyfikat jest poprawnie podpisany przez prawdziwe CA. Takie przypadki się zdarzały (wykład 12). Pytanie do sali: jak Bob mógłby się o tym dowiedzieć?}
+  \say{Sama kryptografia tu nie pomoże: certyfikat jest poprawnie podpisany przez prawdziwe CA. Takie przypadki się zdarzały, np. DigiNotar w 2011 roku. Pytanie do sali: jak Bob mógłby się o tym dowiedzieć?}
 \end{frame}
 
 \begin{frame}{The idea: public logs}
@@ -1192,7 +1192,7 @@ my-shop.pem     valid for  90 days   SCTs: @0@
   \end{center}
   \vfill
   \keymsg{Whatever a person does once a year, a person forgets.}
-  \say{Ręczne odnawianie raz na rok to przepis na awarię: wykład 12 pokaże prawdziwe przykłady. Pytanie do sali: co by było, gdyby certyfikat żył 47 dni?}
+  \say{Ręczne odnawianie raz na rok to przepis na awarię: wygasłe certyfikaty wyłączały już duże serwisy. Pytanie do sali: co by było, gdyby certyfikat żył 47 dni?}
 \end{frame}
 
 \begin{frame}{Let's Encrypt}
@@ -1410,9 +1410,9 @@ my-shop.pem     valid for  90 days   SCTs: @0@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small The server keeps sending the old certificate until somebody replaces it. \quad Outages: Lecture 12.\end{center}
+  \begin{center}\small The server keeps sending the old certificate until somebody replaces it.\end{center}
   \keymsg{Expiry is exact to the second, and the server does not notice.}
-  \say{Po notAfter każdy klient odrzuca certyfikat, co do sekundy. Serwer o tym nie wie i dalej wysyła stary. Prawdziwe awarie z tego powodu: wykład 12.}
+  \say{Po notAfter każdy klient odrzuca certyfikat, co do sekundy. Serwer o tym nie wie i dalej wysyła stary.}
 \end{frame}
 
 \begin{frame}{Validity is getting shorter}
@@ -1501,7 +1501,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \end{center}
   \vfill
   \begin{center}\small A company CA can be limited to its own names (\textbf{Name Constraints}): Acme's CA signs only names under \texttt{acme.example}.\\[3pt]
-    \textcolor{gray}{Tools: Microsoft AD CS, step-ca, HashiCorp Vault, EJBCA, \texttt{openssl}. Uses in detail: Lecture 12.}\end{center}
+    \textcolor{gray}{Tools: Microsoft AD CS, step-ca, HashiCorp Vault, EJBCA, \texttt{openssl}.}\end{center}
   \vfill
   {\centering\small Still open: how Alice's browser checks all of this when it connects, and how a certificate is revoked: \textbf{Lecture 11}.\par}
   \keymsg{Private PKI gives freedom, and with it all the work of a CA.}

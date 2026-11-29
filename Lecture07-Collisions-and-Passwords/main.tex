@@ -930,7 +930,7 @@
 \end{frame}
 
 \begin{frame}{The bytes of the first MD5 collision}
-  % CHECKED: Task4/md5_a.bin and md5_b.bin (= bytes 0 to 127 of Lecture12-PKI-in-Practice/Task5/request_a.bin, request_b.bin);
+  % CHECKED: Task4/md5_a.bin and md5_b.bin (the MD5 pair of Wang, Feng, Lai and Yu, 2004);
   %   differ at bytes 19, 45, 59, 83, 109, 123; MD5 of both 79054025255fb1a26e4bc422aef54eb4 (python3 hashlib)
   \vfill
   \begin{center}
@@ -960,7 +960,7 @@
   \vfill
   \begin{center}MD5(A) = MD5(B) = \dig{\texttt{79054025255fb1a26e4bc422aef54eb4}}\end{center}
   \keymsg{Two 128-byte messages, 6 bytes apart, one MD5 digest.}
-  \say{To prawdziwa para z pracy Wanga (2004). Każdy kwadracik to jeden bajt; różnią się bajty 19, 45, 59, 83, 109 i 123, zawsze o jeden bit (0x80). Te same bajty studenci zobaczą w zadaniu 4 i (w wykładzie 12) w zadaniu o certyfikatach.}
+  \say{To prawdziwa para z pracy Wanga (2004). Każdy kwadracik to jeden bajt; różnią się bajty 19, 45, 59, 83, 109 i 123, zawsze o jeden bit (0x80). Te same bajty studenci zobaczą w zadaniu 4.}
 \end{frame}
 
 \begin{frame}{Recall: Merkle-Damgård}
@@ -1075,7 +1075,7 @@ else                   show(page_2);     /* file B: "pay 1000" */
 \end{lstlisting}
   \vspace{4pt}
   \keymsg{Both files hold both pages; the colliding byte only flips a switch.}
-  \say{Odpowiedź na pytanie, które zwykle pada: jak dwa pliki różniące się kilkoma bajtami pokazują zupełnie inną treść? Kolizja sama w sobie to śmieci (losowo wyglądające bajty). Sens jest w części wspólnej: oba pliki zawierają obie treści i tę samą regułę, która patrzy na jeden bajt z bloku kolizji. Dzięki budowie Merkle-Damgård wspólna końcówka nie psuje kolizji, więc oba pliki mają ten sam skrót. Ten sam pomysł zobaczymy za chwilę w SHAttered (PDF). Studenci napiszą taką przeglądarkę w zadaniu 4 (TODO 4), a w wykładzie 12 (zadanie 5) ten sam pomysł robi z jednego podpisu CA dwa certyfikaty.}
+  \say{Odpowiedź na pytanie, które zwykle pada: jak dwa pliki różniące się kilkoma bajtami pokazują zupełnie inną treść? Kolizja sama w sobie to śmieci (losowo wyglądające bajty). Sens jest w części wspólnej: oba pliki zawierają obie treści i tę samą regułę, która patrzy na jeden bajt z bloku kolizji. Dzięki budowie Merkle-Damgård wspólna końcówka nie psuje kolizji, więc oba pliki mają ten sam skrót. Ten sam pomysł zobaczymy za chwilę w SHAttered (PDF). Studenci napiszą taką przeglądarkę w zadaniu 4 (TODO 4); ten sam pomysł w 2008 roku zrobił z jednego podpisu CA dwa certyfikaty (slajd o fałszywym CA).}
 \end{frame}
 
 \begin{frame}{Two kinds of real collisions}
@@ -1245,7 +1245,7 @@ else                   show(page_2);     /* file B: "pay 1000" */
   \end{columns}
   \vfill
   \keymsg{One MD5 collision gave them a CA certificate that browsers would have trusted (they backdated it to 2004 on purpose).}
-  \say{Sotirov, Stevens, Appelbaum, Lenstra, Molnar, Osvik, de Weger; pokazane 30 grudnia 2008 na 25C3 w Berlinie. Urząd certyfikacji (CA) zaświadcza, że klucz należy do strony; robi to, podpisując skrót certyfikatu. Badacze kupili zwykły certyfikat, ale przygotowali go tak, że miał ten sam MD5 co certyfikat urzędu z ich kluczem. Mieli więc certyfikat urzędu, któremu przeglądarki by zaufały; żeby nikomu nie zaszkodzić, celowo ustawili jego ważność na sierpień 2004, czyli był już wygasły. Szczegóły certyfikatów to wykłady 9 do 12; w wykładzie 12 wrócimy do tej historii jednym slajdem „Recall” i zobaczymy, co zmieniło się w urzędach.}
+  \say{Sotirov, Stevens, Appelbaum, Lenstra, Molnar, Osvik, de Weger; pokazane 30 grudnia 2008 na 25C3 w Berlinie. Urząd certyfikacji (CA) zaświadcza, że klucz należy do strony; robi to, podpisując skrót certyfikatu. Badacze kupili zwykły certyfikat, ale przygotowali go tak, że miał ten sam MD5 co certyfikat urzędu z ich kluczem. Mieli więc certyfikat urzędu, któremu przeglądarki by zaufały; żeby nikomu nie zaszkodzić, celowo ustawili jego ważność na sierpień 2004, czyli był już wygasły. Szczegóły certyfikatów to wykłady 9 do 11; po tym ataku urzędy przestały używać MD5 i dodały losowy numer seryjny, którego atakujący nie przewidzi (wykład 10).}
 \end{frame}
 
 \samedot

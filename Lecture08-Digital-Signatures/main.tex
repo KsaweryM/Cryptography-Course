@@ -319,7 +319,7 @@
 
 \begin{frame}
   \titlepage
-  \say{Dzisiejsze pytanie: jak udowodnić, kto napisał wiadomość? Na wykładach 6 i 7 skrót mówił, czy dane się zmieniły. Dziś zobaczymy, że to za mało, i poznamy podpis cyfrowy. Cały wykład trwa około 4 godzin razem z 9 zadaniami (zadanie 3 na kartce). Zadania 2 i 4 do 9 potrzebują biblioteki cryptography (pip install cryptography), tej samej co w wykładach 9 do 12.}
+  \say{Dzisiejsze pytanie: jak udowodnić, kto napisał wiadomość? Na wykładach 6 i 7 skrót mówił, czy dane się zmieniły. Dziś zobaczymy, że to za mało, i poznamy podpis cyfrowy. Cały wykład trwa około 4 godzin razem z 9 zadaniami (zadanie 3 na kartce). Zadania 2 i 4 do 9 potrzebują biblioteki cryptography (pip install cryptography), tej samej co w wykładach 9 do 11.}
 \end{frame}
 
 \begin{frame}{Agenda For Today}
@@ -748,7 +748,7 @@
   \end{center}
   \vfill
   \keymsg{sign needs the private key; verify needs only the public key.}
-  \say{Czarna skrzynka, bez środka. Te same nazwy (sign, verify) będą w zadaniu 2 i w wykładach 9 do 12. Uwaga: verify dostaje wiadomość, a nie tylko podpis; podpis bez wiadomości nic nie znaczy. Podpis jest osobnym kawałkiem bajtów, który podróżuje obok wiadomości (jak tag MAC).}
+  \say{Czarna skrzynka, bez środka. Te same nazwy (sign, verify) będą w zadaniu 2 i w wykładach 9 do 11. Uwaga: verify dostaje wiadomość, a nie tylko podpis; podpis bez wiadomości nic nie znaczy. Podpis jest osobnym kawałkiem bajtów, który podróżuje obok wiadomości (jak tag MAC).}
 \end{frame}
 
 \samedot
@@ -815,7 +815,7 @@ except InvalidSignature:
     \texttt{verify} returns nothing if the signature fits and \textbf{raises an exception} if not:\\
     like a C function that jumps to the error label, so a wrong signature can never be ignored by mistake.
   \end{center}
-  \say{Biblioteka cryptography, ta sama co w wykładach 9 do 12. W zadaniu 2 nie trzeba pisać try/except: gotowy moduł signing.py zamienia to na True albo False (tak samo jak w wykładzie 9). Dlaczego wyjątek: programista, który zapomni sprawdzić wartość zwracaną, zostałby z niesprawdzonym podpisem; wyjątku nie da się przeoczyć, program się zatrzyma.}
+  \say{Biblioteka cryptography, ta sama co w wykładach 9 do 11. W zadaniu 2 nie trzeba pisać try/except: gotowy moduł signing.py zamienia to na True albo False (tak samo jak w wykładzie 9). Dlaczego wyjątek: programista, który zapomni sprawdzić wartość zwracaną, zostałby z niesprawdzonym podpisem; wyjątku nie da się przeoczyć, program się zatrzyma.}
 \end{frame}
 
 \begin{frame}{Task 2: sign and verify}
@@ -917,7 +917,7 @@ except InvalidSignature:
     \textcolor{gray}{Unless the private key was stolen: the owner must protect it and report a leak.}
   \end{center}
   \keymsg{Non-repudiation: a third party can check, so the signer cannot deny.}
-  \say{Porównać ze slajdem Who could have made the tag: z MAC Carol nie wiedziała, czy notatkę zrobiła Alice, czy Bob. Z podpisem wie: tylko klucz prywatny Alice daje podpis, który przechodzi z jej kluczem publicznym. Zastrzeżenie: jeśli klucz ukradziono, Alice może się bronić. Dlatego prawo (w UE rozporządzenie eIDAS) wymaga do podpisu kwalifikowanego klucza w bezpiecznym urządzeniu (karta, token). Co z podpisem zrobionym przed kradzieżą albo przed wygaśnięciem klucza: rozwiązuje to znacznik czasu (wykład 12), a unieważnienie skradzionego klucza: wykład 11.}
+  \say{Porównać ze slajdem Who could have made the tag: z MAC Carol nie wiedziała, czy notatkę zrobiła Alice, czy Bob. Z podpisem wie: tylko klucz prywatny Alice daje podpis, który przechodzi z jej kluczem publicznym. Zastrzeżenie: jeśli klucz ukradziono, Alice może się bronić. Dlatego prawo (w UE rozporządzenie eIDAS) wymaga do podpisu kwalifikowanego klucza w bezpiecznym urządzeniu (karta, token). Co z podpisem zrobionym przed kradzieżą albo przed wygaśnięciem klucza: rozwiązuje to znacznik czasu (zaufana strona podpisuje: ten dokument istniał o tej godzinie), a unieważnienie skradzionego klucza: wykład 11.}
 \end{frame}
 
 \samedot
@@ -1562,7 +1562,7 @@ public_key.verify(signature, data, pss, hashes.SHA256())   # exception if wrong
     Real: a rogue certificate authority (2008) and the Flame malware (2012), both with MD5 (Lecture 7).
   \end{center}
   \keymsg{A signature is only as strong as its hash: sign with SHA-256, never MD5 or SHA-1.}
-  \say{Podpis obejmuje tylko skrót, więc kolizja skrótu to fałszerstwo podpisu. Oba przypadki z wykładu 7: 2008 badacze zrobili fałszywy urząd certyfikacji (CA, wykład 7; dokładnie na wykładzie 9; tu wystarczy: ktoś, kto podpisuje cudze klucze; dokument A był zwykłym certyfikatem strony, B certyfikatem nowego CA), 2012 Flame miał fałszywy podpis kodu Microsoftu. Dlatego przeglądarki od lat odrzucają podpisy z MD5 i SHA-1. Zadanie dokładnie o tym, na prawdziwym certyfikacie, jest w wykładzie 12 (Task 5); tu go nie powtarzamy.}
+  \say{Podpis obejmuje tylko skrót, więc kolizja skrótu to fałszerstwo podpisu. Oba przypadki z wykładu 7: 2008 badacze zrobili fałszywy urząd certyfikacji (CA, wykład 7; dokładnie na wykładzie 9; tu wystarczy: ktoś, kto podpisuje cudze klucze; dokument A był zwykłym certyfikatem strony, B certyfikatem nowego CA), 2012 Flame miał fałszywy podpis kodu Microsoftu. Dlatego przeglądarki od lat odrzucają podpisy z MD5 i SHA-1.}
 \end{frame}
 
 % ======================================================================
@@ -2127,7 +2127,7 @@ public_key.verify(signature, data, pss, hashes.SHA256())   # exception if wrong
   \vfill
   \bigdef{A signed statement ``this public key belongs to this name'' is a \textbf{certificate}. Lecture 9.}
   \vfill
-  \say{Most do wykładów 9 do 12 (PKI). Ten sam podpis z dzisiejszego wykładu, tylko podpisuje się klucz z nazwą. Zaufana strona to urząd certyfikacji (CA); jego klucz jest w systemie albo przeglądarce. Tu tylko idea; budowa certyfikatu X.509 i sprawdzanie na wykładzie 9.}
+  \say{Most do wykładów 9 do 11 (PKI). Ten sam podpis z dzisiejszego wykładu, tylko podpisuje się klucz z nazwą. Zaufana strona to urząd certyfikacji (CA); jego klucz jest w systemie albo przeglądarce. Tu tylko idea; budowa certyfikatu X.509 i sprawdzanie na wykładzie 9.}
 \end{frame}
 
 \begin{frame}{Good to know: quantum computers}
