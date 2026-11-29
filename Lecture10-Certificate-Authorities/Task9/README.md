@@ -23,17 +23,16 @@ Check eight certificates against the limit that held on the day each was issued.
 ## Ready for you
 
 - `certs/`: the 8 certificates; the list of file names is in `check_validity.py`.
-- `cert_ready.py` (a black box): `load_cert`, `valid_from`, `valid_until`.
-- `check_validity.py` already calls `max_days` once, for 1 April 2026 (it should print 200), and loads each certificate in the loop.
-- A date to compare with: `datetime.datetime(2026, 3, 15, tzinfo=UTC)`; dates compare with `>=` like numbers. The difference of two dates is a duration: `(a - b).total_seconds()`.
+- `cert_ready.py` (a black box): `load_cert`, `valid_from`, `valid_until`, and `validity_days(cert)`: how many days the certificate is valid, counted as the Baseline Requirements do (both `notBefore` and `notAfter` count, and a started day counts as a whole day).
+- `check_validity.py` already calls `max_days` once, for 1 April 2026 (it should print 200), and in the loop loads each certificate and computes its `days`.
+- A date to compare with: `datetime.datetime(2026, 3, 15, tzinfo=UTC)`; dates compare with `>=` like numbers.
 
 ## Steps
 
-Write your code in place of the `TODO` comments in `check_validity.py`. Under each `TODO` there is a `print("not done yet: TODO n")` (with an `if` in TODO 2 and a `break` in TODO 3): replace all of it with your code.
+Write your code in place of the `TODO` comments in `check_validity.py`. Under each `TODO` there is a `print("not done yet: TODO n")` (with a `break` in TODO 2): replace all of it with your code.
 
 1. Write `max_days(issued)`: a chain of `if` statements, the newest date first, that returns the limit from the table (and `None` before 1 March 2018).
-2. In the loop, compute how many days the certificate is valid, the way the Baseline Requirements count it. The period includes both `notBefore` and `notAfter`, so add one second: `seconds = int((valid_until(cert) - valid_from(cert)).total_seconds()) + 1`. A day is 86400 seconds, and any part of a day counts as a whole day: `days = seconds // 86400`, plus 1 if `seconds % 86400 != 0` (integer division and remainder, as `/` and `%` on integers in C).
-3. Compare it with `max_days(valid_from(cert))` (`days <= limit` is allowed) and print the file name, the issue date, the days, the limit, and `OK` or `TOO LONG`.
+2. In the loop, compare `days` with `max_days(valid_from(cert))` (`days <= limit` is allowed) and print the file name, the issue date, the days, the limit, and `OK` or `TOO LONG`.
 
 ## Expected output
 

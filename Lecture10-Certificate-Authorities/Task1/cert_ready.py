@@ -9,6 +9,8 @@
 #   subject_of(x), issuer_of(cert)   the names as text, e.g. "CN=WE1,O=Google Trust Services,C=US"
 #   dns_names_of(x)              the DNS names in the subjectAltName of a certificate or CSR (a list)
 #   valid_from(cert), valid_until(cert)   dates and times in UTC
+#   validity_days(cert)          how many days the certificate is valid, counted as the
+#                                Baseline Requirements do (both ends count, a started day is a day)
 #   ca_flag(cert)                (True or False, path length or None) from Basic Constraints
 #   key_type(cert)               "RSA 4096", "EC P-384", ...
 #   key_id(public_key)           the first 8 bytes of the SHA-256 of the public key, in hex
@@ -18,9 +20,9 @@
 #   make_csr(key, cn, dns_names) build and sign a certificate signing request
 #   scts_of(cert)                the Signed Certificate Timestamps inside a certificate (a list)
 #   sct_time(sct)                the time of an SCT in UTC
-#   tls_check(leaf_key, chain, root, hostname)
-#                                a TLS client that trusts only `root` connects to a server that
-#                                sends `chain`: returns "OK" or the reason why the client said no
+#   browser_check(leaf_key, chain, root, hostname)
+#                                a client like Alice's browser, which trusts only `root`, connects to
+#                                a server that sends `chain`: returns "OK" or the reason why it said no
 
 import datetime
 import os
@@ -104,6 +106,16 @@ def valid_until(cert):
     if hasattr(cert, "not_valid_after_utc"):
         return cert.not_valid_after_utc
     return _utc(cert.not_valid_after)
+
+
+def validity_days(cert):
+    """Days from notBefore to notAfter as the Baseline Requirements count them: both ends count
+    (so one second is added), and every started day counts as a whole day."""
+    seconds = int((valid_until(cert) - valid_from(cert)).total_seconds()) + 1
+    days = seconds // 86400
+    if seconds % 86400 != 0:
+        days = days + 1
+    return days
 
 
 def ca_flag(cert):
@@ -233,15 +245,15 @@ def make_cert(cn, key, issuer=None, issuer_key=None, ca=False, path_len=None, da
     return b.sign(signing_key, hashes.SHA256())
 
 
-# ---------- a TLS client and a TLS server, in memory (no network) ----------
+# ---------- a browser-like client and a server, in memory (no network; the protocol is TLS, Lecture 11) ----------
 
 def _pem(cert):
     return cert.public_bytes(serialization.Encoding.PEM).decode()
 
 
-def tls_check(leaf_key, chain, root, hostname):
-    """A TLS server sends `chain` (the leaf first, then the intermediates) and proves it holds
-    `leaf_key`. A TLS client that trusts only `root` checks the chain and the name `hostname`,
+def browser_check(leaf_key, chain, root, hostname):
+    """A server sends `chain` (the leaf first, then the intermediates) and proves it holds
+    `leaf_key`. A client that trusts only `root` checks the chain and the name `hostname`,
     as a browser would. Returns "OK" or the reason given by OpenSSL."""
     server_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     with tempfile.TemporaryDirectory() as folder:

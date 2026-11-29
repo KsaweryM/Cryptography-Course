@@ -8,7 +8,7 @@
   \person{bob}{0,0}{sTeal}{Bob}
   \attackernode{mal}{0,-3.6}
   \cert{c1}{4.6,1.1}{sTeal}{5.4cm}{bob.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} Bob's key\\signed by Bob's key}
-  \cert{c2}{12.2,1.1}{sPink}{5.4cm}{bob-changed.csr}{\textbf{Subject:} \textcolor{sPinkText}{\textbf{mal}}.example\\\textbf{Key:} Bob's key\\signature: Bob's, as it was}
+  \cert{c2}{12.2,1.1}{sPink}{5.4cm}{bob-changed.csr}{\textbf{Subject:} \textcolor{sPinkText}{\textbf{bad}}.example\\\textbf{Key:} Bob's key\\signature: Bob's, as it was}
   \cert{c3}{4.6,-2.5}{sPink}{5.4cm}{attacker.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} the attacker's key\\signed by the attacker's key}
   \draw[sig] (bob.east) -- (c1h.west |- bob.east);
   \draw[sig] (c1.east) -- node[above, font=\small] {bytes changed} node[below, font=\small] {on the way} (c2.west);

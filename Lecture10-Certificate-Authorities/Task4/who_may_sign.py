@@ -1,7 +1,7 @@
-# Task 4: who may sign? Three chains that a TLS client must reject.
-# cert_ready.py is ready: new_key, make_cert, signed_by, tls_check.
+# Task 4: who may sign? Three chains that Alice's browser must reject.
+# cert_ready.py is ready: new_key, make_cert, signed_by, browser_check.
 # Under each TODO there is a line print("not done yet: TODO n"): replace it with your code.
-from cert_ready import new_key, make_cert, signed_by, tls_check
+from cert_ready import new_key, make_cert, signed_by, browser_check
 
 # Ready: Trusty Root CA (no path length limit) and its intermediate Trusty Issuing CA 1
 #   (the client trusts only the root)
@@ -14,13 +14,13 @@ inter = make_cert("Trusty Issuing CA 1", inter_key, root, root_key, ca=True, pat
 attacker_key = new_key()
 attacker = make_cert("attacker.example", attacker_key, inter, inter_key, ca=False, days=90,
                      dns_names=["attacker.example"])
-print("1. attacker.example:         ", tls_check(attacker_key, [attacker, inter], root, "attacker.example"))
+print("1. attacker.example:         ", browser_check(attacker_key, [attacker, inter], root, "attacker.example"))
 
 # TODO 1: the attacker signs a certificate for bank.example with THEIR leaf key (issuer = the attacker's certificate)
 print("not done yet: TODO 1")
 
 
-# TODO 2: check the signature of the fake certificate, then let the TLS client connect to "bank.example"
+# TODO 2: check the signature of the fake certificate, then let the client connect to "bank.example"
 print("not done yet: TODO 2")
 
 
@@ -28,10 +28,10 @@ print("not done yet: TODO 2")
 print("not done yet: TODO 3")
 
 
-# TODO 4: the Acme CA issues www.acme.example and bank.example; let the TLS client connect to each
+# TODO 4: the Acme CA issues www.acme.example and bank.example; let the client connect to each
 print("not done yet: TODO 4")
 
 
 # TODO 5: Acme makes one more CA below Acme Corp CA (path_len=0 there!) and lets it issue www.acme.example;
-#   let the TLS client connect with the chain [leaf, sub, acme]
+#   let the client connect with the chain [leaf, sub, acme]
 print("not done yet: TODO 5")

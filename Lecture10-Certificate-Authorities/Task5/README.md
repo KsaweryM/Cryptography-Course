@@ -5,12 +5,12 @@
 You play the CA. Three certificate signing requests (CSRs) arrived, and a new customer, Carol, is about to send a fourth:
 
 - `bob.csr`: Bob's request for `bob.example`;
-- `bob-changed.csr`: the same request after the attacker changed a few bytes on the way (the name `bob.example` became `mal.example`);
+- `bob-changed.csr`: the same request after the attacker changed a few bytes on the way (the name `bob.example` became `bad.example`);
 - `attacker.csr`: the attacker's own request for `bob.example`, made with the attacker's own key.
 
 A CSR carries a name, a public key and a signature made with the matching private key. Which requests should you accept?
 
-![Bob sends bob.csr (bob.example, Bob's key, signed by Bob's key). On the way it becomes bob-changed.csr (mal.example, Bob's key, Bob's old signature). The attacker sends attacker.csr (bob.example, the attacker's key, signed by the attacker's key). You, the CA: is the signature valid?](figure.svg)
+![Bob sends bob.csr (bob.example, Bob's key, signed by Bob's key). On the way it becomes bob-changed.csr (bad.example, Bob's key, Bob's old signature). The attacker sends attacker.csr (bob.example, the attacker's key, signed by the attacker's key). You, the CA: is the signature valid?](figure.svg)
 
 ## Goal
 
@@ -43,7 +43,7 @@ Predict first: which CSRs have a valid signature?
 ```
 carol.csr : CN=carol.example ['carol.example']
 bob.csr : CN=bob.example ['bob.example']
-bob-changed.csr : CN=mal.example ['mal.example']
+bob-changed.csr : CN=bad.example ['bad.example']
 attacker.csr : CN=bob.example ['bob.example']
 
 carol.csr signature valid: True

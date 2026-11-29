@@ -1,10 +1,10 @@
 # Task 9: is this validity allowed? Check certificates against the CA/Browser Forum limits.
 # certs/ holds 8 certificates: coventry.pem and python-org.pem are real (saved on 15 November 2026),
 #   the other six were made for this task (some are dated in the future).
-# cert_ready.py is ready: load_cert, subject_of, valid_from, valid_until.
+# cert_ready.py is ready: load_cert, subject_of, valid_from, valid_until, validity_days.
 # Under each TODO there is a line print("not done yet: TODO n"): replace it with your code.
 import datetime
-from cert_ready import load_cert, subject_of, valid_from, valid_until
+from cert_ready import load_cert, subject_of, valid_from, valid_until, validity_days
 
 UTC = datetime.timezone.utc
 
@@ -25,13 +25,9 @@ print("limit for a certificate issued on 1 April 2026:", max_days(datetime.datet
 
 for i in range(len(files)):
     cert = load_cert("certs/" + files[i])
-    days = None
+    days = validity_days(cert)    # ready: counted as the Baseline Requirements do
 
-    # TODO 2: compute how many days the certificate is valid, the way the Baseline Requirements count:
-    #   seconds = (valid_until - valid_from) + 1 second (both ends count); every started day counts as a day
-    if days is None:
-        print("not done yet: TODO 2")
-
-    # TODO 3: compare it with max_days(valid_from(cert)) and print the file, the issue date, days, limit, OK or TOO LONG
-    print("not done yet: TODO 3")
-    break    # remove this line when TODO 3 is done: then the loop checks all 8 files
+    # TODO 2: compare days with max_days(valid_from(cert)) (days <= limit is allowed) and print
+    #   the file, the issue date, days, limit, and OK or TOO LONG
+    print("not done yet: TODO 2")
+    break    # remove this line when TODO 2 is done: then the loop checks all 8 files
