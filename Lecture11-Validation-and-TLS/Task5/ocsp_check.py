@@ -1,42 +1,65 @@
-"""Task 5: ask the OCSP responder about two certificates, then decide like a browser.
-What happens when the attacker blocks the question, or answers it with an old answer?"""
+# Task 5: ask the CA's OCSP responder about two certificates, then decide like a browser,
+# with soft-fail and with hard-fail. The library calls are described in README.md.
+import datetime
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509 import ocsp
+from cryptography.x509.oid import NameOID
 
-from ocsp_ready import NOW, Responder, load_cert, name_of, next_update_of, response_signed_by
+from responder import Responder
 
-responder = Responder()
-ca = load_cert("issuing_ca.pem")            # the CA that issued the certificates and signs the answers
+now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)   # the time now, in UTC
+responder = Responder()                    # Ready: the OCSP responder of Trusty Issuing CA 1
 
-# (the certificate, what the attacker does with the OCSP request: None, "blocks" or "replays")
-CASES = [("bob.pem", None), ("carol.pem", None), ("carol.pem", "blocks"), ("carol.pem", "replays")]
+# Ready: the CA that issued the certificates and signs the answers
+f = open("files/issuing_ca.pem", "rb")
+ca = x509.load_pem_x509_certificate(f.read())
+f.close()
 
+# (the certificate, what the attacker does with the request: None, "blocks" or "replays")
+cases = [("bob.pem", None), ("carol.pem", None), ("carol.pem", "blocks"), ("carol.pem", "replays")]
+notes = {None: "", "blocks": "attacker blocks OCSP", "replays": "attacker replays an old answer"}
 
-def ask_status(cert):
-    """Returns "good", "revoked" or "unknown", or None when there is no valid answer."""
-    # TODO 1: build the request (ocsp.OCSPRequestBuilder, add_certificate with the issuer ca and
-    #         hashes.SHA1(), then build) and turn it into DER bytes (public_bytes)
-    # TODO 2: send it with responder.ask. If it raises ConnectionError, return None.
-    #         Read the answer with ocsp.load_der_ocsp_response.
-    #         If response_signed_by(response, ca) is not True, return None
-    # TODO 3: the freshness. If next_update_of(response) is before NOW, the answer is too old:
-    #         return None (an old answer is no answer)
-    # TODO 4: response.certificate_status is ocsp.OCSPCertStatus.GOOD, .REVOKED or .UNKNOWN:
-    #         return "good", "revoked" or "unknown"
-    return "not done yet: TODO 1"
+for k in range(len(cases)):
+    f = open("files/" + cases[k][0], "rb")
+    cert = x509.load_pem_x509_certificate(f.read())
+    f.close()
+    responder.attacker = cases[k][1]
 
+    # TODO 1: the OCSP request about cert, as DER bytes
+    request_bytes = None
 
-def decide(status, policy):
-    """policy is "soft-fail" or "hard-fail". Returns "accept" or "reject"."""
-    # TODO 5: "good" -> "accept"; "revoked" or "unknown" -> "reject".
-    #         No answer (None): soft-fail accepts, hard-fail rejects.
-    return "not done yet: TODO 5"
+    # Ready: send the request and read the answer; response is None when no answer comes back
+    response = None
+    if request_bytes is not None:
+        try:
+            response = ocsp.load_der_ocsp_response(responder.ask(request_bytes))
+        except ConnectionError:
+            response = None
 
+    # TODO 2: (only if response is not None) did the CA sign the answer? True or False
+    signature_ok = None
 
-NOTES = {None: "", "blocks": "attacker blocks OCSP", "replays": "attacker replays an old answer"}
-for k in range(len(CASES)):
-    cert = load_cert(CASES[k][0])
-    responder.attacker = CASES[k][1]
-    status = ask_status(cert)
-    print("%-14s %-31s answer: %-8s soft-fail: %-7s hard-fail: %s"
-          % (name_of(cert), NOTES[CASES[k][1]], status, decide(status, "soft-fail"), decide(status, "hard-fail")))
+    # TODO 3: (only if response is not None) is the answer still fresh: now before its Next Update?
+    fresh = None
+
+    # TODO 4: status: "GOOD", "REVOKED" or "UNKNOWN" from an answer that is signed and fresh;
+    #         "no answer" if there is no response, or it is not signed by the CA, or it is too old
+    status = None
+
+    # TODO 5: the decision of a browser with soft-fail and with hard-fail: "accept" or "reject"
+    soft = None
+    hard = None
+
+    # Ready: print the result
+    label = "%-14s %-31s" % (cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value, notes[cases[k][1]])
+    if request_bytes is None:
+        print(label, "not done yet: TODO 1")
+    elif status is None:
+        print(label, "not done yet: TODO 2 to 4")
+    elif soft is None or hard is None:
+        print(label, "answer: %-9s not done yet: TODO 5" % status)
+    else:
+        print(label, "answer: %-9s soft-fail: %-6s  hard-fail: %s" % (status, soft, hard))

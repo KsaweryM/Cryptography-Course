@@ -11,7 +11,7 @@
   \node[font=\small\bfseries, text=sIndigo, below=0.08cm of a, align=center] (al) {Alice: \texttt{connect.py}\\ asks for \texttt{bob.example}};
   \node[container, minimum width=3.2cm, minimum height=1.0cm] (ts) at (0,-3.0) {};
   \node[font=\small\bfseries, anchor=north] at (ts.south) {\faArchive\ trust store: \texttt{root.pem}};
-  \node[smallcard=sViolet] at (0,-3.0) {Trusty Root CA};
+  \node[smallcard=sRoot] at (0,-3.0) {Trusty Root CA};
   \draw[data, dashed] (al.south) -- (ts.north);
   \foreach \k/\n/\c/\t in {0/good/sTeal/{\cert\ bob.example \;+\; \cert\ Trusty Issuing CA 1},
       1/expired/sTeal/{\cert\ bob.example, notAfter 1 Oct 2026 \;+\; intermediate},

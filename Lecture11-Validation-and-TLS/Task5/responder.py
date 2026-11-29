@@ -1,4 +1,4 @@
-"""Ready parts of Task 5: the CA's OCSP responder and two helpers. You do not need to change this file.
+"""Ready part of Task 5: the OCSP responder of Trusty Issuing CA 1. You do not need to change this file.
 
 The responder runs inside this program (no network): responder.ask(request) takes the bytes of an
 OCSP request and returns the bytes of a signed OCSP response, as a real responder does over HTTP.
@@ -13,53 +13,25 @@ import os
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509 import ocsp
-from cryptography.x509.oid import NameOID
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = os.path.join(HERE, "files")
 
 
-def load_cert(filename):
+def _load_cert(filename):
     with open(os.path.join(FILES, filename), "rb") as f:
         return x509.load_pem_x509_certificate(f.read())
-
-
-def name_of(cert):
-    """The Common Name of the subject, only to print it."""
-    return cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
-
-
-# the time now, in UTC, without a time zone (the same form as next_update_of)
-NOW = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-
-
-def next_update_of(response):
-    """Next Update of an OCSP answer, in UTC: after this time the answer is too old to use."""
-    if hasattr(response, "next_update_utc"):
-        return response.next_update_utc.replace(tzinfo=None)
-    return response.next_update
-
-
-def response_signed_by(response, issuer):
-    """True if the OCSP response was signed with the private key of issuer."""
-    try:
-        issuer.public_key().verify(response.signature, response.tbs_response_bytes,
-                                   ec.ECDSA(response.signature_hash_algorithm))
-        return True
-    except Exception:
-        return False
 
 
 class Responder:
     """The OCSP responder of Trusty Issuing CA 1. Carol's certificate (serial 0x1002) is revoked."""
 
     def __init__(self):
-        self.ca = load_cert("issuing_ca.pem")
+        self.ca = _load_cert("issuing_ca.pem")
         with open(os.path.join(FILES, "issuing_ca.key"), "rb") as f:
             self.key = serialization.load_pem_private_key(f.read(), None)
-        self.known = [load_cert("bob.pem"), load_cert("carol.pem")]
+        self.known = [_load_cert("bob.pem"), _load_cert("carol.pem")]
         self.revoked = {0x1002: datetime.datetime(2026, 11, 10, 9, 30)}
         self.attacker = None
         # the answer about Carol that the attacker recorded on 5 November 2026, before the revocation

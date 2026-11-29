@@ -1,6 +1,6 @@
-% Task 5: OCSP and soft-fail. Values from Task5/ocsp_ready.py and ../checks/make_files.py.
-% CHECKED: Task5/solution: request 69 bytes, response about 260 bytes; Carol (0x1002) revoked; blocked: ConnectionError;
-%   replayed: good, This Update 5 Nov 2026 09:00, Next Update 12 Nov 2026 09:00 (Task5/ocsp_ready.py)
+% Task 5: OCSP and soft-fail. Values from Task5/responder.py and ../checks/make_files.py.
+% CHECKED 2026-11-29: Task5/solution: request 69 bytes, response 262 to 288 bytes; Carol (0x1002) revoked; blocked: ConnectionError;
+%   replayed: good, This Update 5 Nov 2026 09:00, Next Update 12 Nov 2026 09:00 (Task5/responder.py)
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
@@ -8,14 +8,14 @@
 \begin{tikzpicture}[>=Stealth]
   \node[person=sIndigo] (a) at (0,-1.35) {\faUser};
   \node[font=\small\bfseries, text=sIndigo, below=0.08cm of a] {Alice: \texttt{ocsp\_check.py}};
-  \node[person=sViolet] (r) at (12,-1.35) {\faServer};
-  \node[font=\small\bfseries, text=sViolet, below=0.08cm of r, align=center] {OCSP responder of\\ Trusty Issuing CA 1};
+  \node[person=sBrown] (r) at (12,-1.35) {\faServer};
+  \node[font=\small\bfseries, text=sBrown, below=0.08cm of r, align=center] {OCSP responder of\\ Trusty Issuing CA 1};
   \foreach \k/\who/\note in {0/{bob.example, serial 0x1001}/{}, 1/{carol.example, serial 0x1002}/{}, 2/{carol.example, serial 0x1002}/m, 3/{carol.example, serial 0x1002}/m} {
     \pgfmathsetmacro{\y}{2.6-0.9*\k}
     \node[smallcard=sTeal, anchor=east] at (-1.2,\y) {\cert\ \who};
   }
   \draw[data] (-1.1,2.6) -- node[above, font=\scriptsize] {\textbf{1} request (DER bytes)} (11.2,2.6);
-  \draw[data] (11.2,2.3) -- node[below, font=\scriptsize] {\textbf{2} signed answer: good, revoked or unknown?} (-1.1,2.3);
+  \draw[data] (11.2,2.3) -- node[below, font=\scriptsize] {a signed answer} (-1.1,2.3);
   \draw[data] (-1.1,1.7) -- (11.2,1.7);
   \draw[data] (11.2,1.4) -- (-1.1,1.4);
   \draw[data] (-1.1,0.8) -- (5.4,0.8);
@@ -27,11 +27,11 @@
   \draw[nLight, thick, dashed] (6.6,-0.1) -- (11.2,-0.1);
   \node[person=sPink, minimum size=0.9cm, font=\normalsize] (m2) at (6.0,-0.1) {\faUserSecret};
   \draw[data] (5.6,-0.45) -- node[below, font=\scriptsize] {an answer recorded on 5 Nov} (1.0,-0.45);
-  \node[revdoc, font=\scriptsize, anchor=west] (old) at (6.6,-0.75) {\textbf{good}, signed by the CA\\
+  \node[revdoc, font=\scriptsize, anchor=west] (old) at (6.6,-0.75) {\textbf{good}, \textcolor{sBrown}{signed by the CA}\\
     This Update 5 Nov 2026\\ Next Update 12 Nov 2026};
   \node[font=\scriptsize\bfseries, text=sPinkText, anchor=west] at (6.5,0.18) {the attacker replays an old answer};
-  \node[todo, anchor=north] at (5.0,-3.2) {\textbf{3} is the answer still fresh? \quad \textbf{4} good, revoked or unknown?\\
-    \textbf{5} decide: \texttt{decide(status, "soft-fail")} and \texttt{decide(status, "hard-fail")}\\
+  \node[todo, anchor=north] at (5.0,-3.2) {\textbf{2} is the answer signed by the CA? \quad \textbf{3} is it still fresh?\\
+    \textbf{4} GOOD, REVOKED or no answer? \quad \textbf{5} soft-fail and hard-fail:\\
     accept or reject, for each of the four cases?};
 \end{tikzpicture}
 \end{document}

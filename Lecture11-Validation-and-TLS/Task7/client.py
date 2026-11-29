@@ -1,27 +1,35 @@
-"""Task 7: log in to Bob's server with a client certificate (mutual TLS)."""
+# Task 7: log in to Bob's server with a client certificate (mutual TLS): as Alice, without a certificate,
+# and as the attacker. The library calls are described in README.md.
 import socket
 import ssl
 
-from mtls_ready import ALICE, ATTACKER, SERVER_ROOT, start_server
+from server import start_server
 
-port = start_server()
+port = start_server()           # Ready: Bob's server bob.example on 127.0.0.1; it asks every client for a certificate
 
-# (who connects, the certificate and key files, or None for no certificate)
-CLIENTS = [("Alice", ALICE), ("no certificate", None), ("attacker", ATTACKER)]
+# (who connects, the certificate file, the key file); None: no certificate
+clients = [("Alice", "certs/alice.pem", "certs/alice.key"),
+           ("no certificate", None, None),
+           ("attacker", "certs/attacker.pem", "certs/attacker.key")]
 
+for i in range(len(clients)):
+    who = clients[i][0]
+    cert_file = clients[i][1]
+    key_file = clients[i][2]
 
-def log_in(cert_and_key):
-    """Connects to bob.example on 127.0.0.1 and returns what the server says, or why it failed."""
-    # TODO 1: a client context that trusts the root of the server: ssl.create_default_context(cafile=SERVER_ROOT)
-    # TODO 2: if cert_and_key is not None, give the context our certificate and private key:
-    #         context.load_cert_chain(cert_and_key[0], cert_and_key[1])
-    # TODO 3: connect with socket.create_connection(("127.0.0.1", port)), then
-    #         tls = context.wrap_socket(sock, server_hostname="bob.example") and read the answer: tls.recv(100).
-    #         Return the answer as text (.decode()). In TLS 1.3 a rejected client often learns it only
-    #         when it reads, so put both calls inside try, and on ssl.SSLError return "rejected: " + e.reason
-    #         (in place of the line below)
-    return "not done yet: TODO 1"
+    # TODO 1: a client context that trusts the server's root, certs/server_root.pem
+    context = None
 
+    # TODO 2: if cert_file is not None, give the context our certificate and private key
 
-for i in range(len(CLIENTS)):
-    print("%-15s %s" % (CLIENTS[i][0], log_in(CLIENTS[i][1])))
+    # TODO 3: connect to the server for the name "bob.example" and read its answer as text,
+    #         or "rejected: " + the reason (with try/except)
+    answer = None
+
+    # Ready: print the result
+    if context is None:
+        print("%-15s not done yet: TODO 1" % who)
+    elif answer is None:
+        print("%-15s not done yet: TODO 3" % who)
+    else:
+        print("%-15s %s" % (who, answer))

@@ -1,30 +1,63 @@
-"""Task 4: is Bob's or Carol's certificate revoked? Ask three CRLs, and trust only a good one."""
-from crl_ready import NOW, load_cert, load_crl, name_of, next_update, revoked_on, reason_of
+# Task 4: are Bob's and Carol's certificates revoked? Three CRLs say they come from Trusty Issuing CA 1:
+# trust only a list that the CA signed and that is still fresh. The library calls are described in README.md.
+import datetime
+from cryptography import x509
+from cryptography.x509.oid import NameOID
 
-ca = load_cert("issuing_ca.pem")                 # the CA that issued both certificates and signs the CRL
-certs = [load_cert("bob.pem"), load_cert("carol.pem")]
-LISTS = ["crl.pem", "old_crl.pem", "fake_crl.pem"]
+now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)   # the time now, in UTC
 
+# Ready: the CA that issued both certificates and signs the lists, and the two certificates
+f = open("files/issuing_ca.pem", "rb")
+ca = x509.load_pem_x509_certificate(f.read())
+f.close()
+certs = []
+for name in ["bob.pem", "carol.pem"]:
+    f = open("files/" + name, "rb")
+    certs.append(x509.load_pem_x509_certificate(f.read()))
+    f.close()
 
-def list_is_good(crl):
-    """Returns "OK", or why this CRL must not be used."""
-    # TODO 1: the signature. Use crl.is_signature_valid with the CA's public key.
-    #         If the CA did not sign the list, return "bad signature"
-    # TODO 2: the freshness. If next_update(crl) is before NOW,
-    #         return "too old (next update was %s)" % next_update(crl).date()
-    #         Both checks passed: return "OK" in place of the line below
-    return "not done yet: TODO 1"
+lists = ["crl.pem", "old_crl.pem", "fake_crl.pem"]
+for k in range(len(lists)):
+    # Ready: read the list
+    f = open("files/" + lists[k], "rb")
+    crl = x509.load_pem_x509_crl(f.read())
+    f.close()
 
-for k in range(len(LISTS)):
-    crl = load_crl(LISTS[k])
-    verdict = list_is_good(crl)
-    if verdict != "OK":
-        print("%-13s REJECT the list: %s" % (LISTS[k], verdict))
+    # TODO 1: did the CA sign this list? True or False
+    signature_ok = None
+
+    # TODO 2: is the list still fresh: now before its Next Update? True or False
+    fresh = None
+
+    # Ready: print the verdict on the list; use it only if both checks pass
+    if signature_ok is None or fresh is None:
+        print("%-13s not done yet: TODO 1 and 2" % lists[k])
         continue
-    print("%-13s list OK (next update %s)" % (LISTS[k], next_update(crl).date()))
-    for i in range(len(certs)):
-        cert = certs[i]
-        # TODO 3: look the serial number up in the list (crl.get_revoked_certificate_by_serial_number).
-        #         Not found: print "not revoked";
-        #         found: print "REVOKED on", revoked_on(entry), "reason:", reason_of(entry)
-        print("    %-14s serial %#x  not done yet: TODO 3" % (name_of(cert), cert.serial_number))
+    if not signature_ok:
+        print("%-13s REJECT the list: bad signature" % lists[k])
+        continue
+    if not fresh:
+        print("%-13s REJECT the list: too old (next update was %s)" % (lists[k], crl.next_update.date()))
+        continue
+    print("%-13s list OK (next update %s)" % (lists[k], crl.next_update.date()))
+
+    for cert in certs:
+        # TODO 3: the entry of this certificate's serial number in the list (None if there is none),
+        #         and revoked: True or False
+        entry = None
+        revoked = None
+
+        # TODO 4: only for a revoked certificate: the date of the revocation and the reason
+        date = None
+        reason = None
+
+        # Ready: print the answer
+        label = "    %-14s serial %#x " % (cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value, cert.serial_number)
+        if revoked is None:
+            print(label, "not done yet: TODO 3")
+        elif not revoked:
+            print(label, "not revoked")
+        elif date is None or reason is None:
+            print(label, "REVOKED, not done yet: TODO 4")
+        else:
+            print(label, "REVOKED on", str(date) + ", reason:", reason)

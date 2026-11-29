@@ -69,6 +69,8 @@
 \definecolor{sPinkText}{HTML}{C2185B}
 \definecolor{sAmberText}{HTML}{A06A00}
 \definecolor{sTealText}{HTML}{00796B}
+% a root CA: the brown of every CA, darker
+\colorlet{sRoot}{sBrown!70!black}
 
 % ---------- actions: frames only; results: signs only ----------
 \definecolor{aExec}{HTML}{43A047}     % runs now
@@ -216,13 +218,15 @@
 \newcommand{\say}[1]{\note{\selectlanguage{polish}#1}}
 
 % ======================================================================
-% Colour mapping for this lecture (colour rules, section 6)
-%   S1 sIndigo : Alice, the client (browser, app, device)
+% Colour mapping for this lecture (colour rules, section 6), as in Lectures 9 and 10
+%   S1 sIndigo : Alice, the client (browser, app, device) and her trust store
 %   S2 sPink   : the attacker
-%   S3 sViolet : the CA and its certificates: root, intermediate, trust store
+%   S3 sViolet : public keys
 %   S4 sAmber  : private keys
-%   S5 sTeal   : Bob, the server, and his leaf certificate
-%   S6 sBrown  : revocation information: CRL, OCSP answer, staple
+%   S5 sTeal   : Bob, the server, and his leaf certificate (and any leaf)
+%   S6 sBrown  : every CA, its certificate, its signature and its OCSP responder;
+%                a self-signed root CA is a darker brown (sRoot), any other CA certificate the plain brown
+%   CRLs, OCSP answers and staples are neutral documents with the CA's brown signature;
 %   TLS messages, validators and mechanisms are neutral; a check running now has an aExec frame;
 %   results are signs (\ok, \nok); the message a slide talks about has an orange annotation frame
 % ======================================================================
@@ -234,8 +238,11 @@
   smallcard/.style={draw=#1, thick, fill=#1!12, text=nInk, rounded corners=2pt, align=center, inner sep=3pt,
     font=\scriptsize},
   privval/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
-  revdoc/.style={draw=sBrown, thick, fill=sBrown!12, text=nInk, rounded corners=3pt, align=left, inner sep=5pt,
+  % a CRL or an OCSP answer: a neutral document (the CA's signature on it is brown)
+  revdoc/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=left, inner sep=5pt,
     font=\scriptsize},
+  sig/.style={-{Stealth}, very thick, nInk},
+  hlarrow/.style={-{Stealth}, line width=1.6pt, AccentOrange},
   msg/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=2pt, font=\scriptsize, inner sep=2.5pt,
     minimum height=0.42cm},
   msghl/.style={msg, draw=AccentOrange, line width=1.4pt, fill=AccentOrange!10},
@@ -253,11 +260,26 @@
   \node[person=sPink] (#1) at (#2) {\faUserSecret};
   \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 \newcommand{\cert}{\faCertificate}
+% a certificate card as in Lecture 10: \certcard{name}{x,y}{colour}{width}{header}{rows}
+%   the header (#1h) is a band in the colour of the role, the body (#1) lists the fields
+\newcommand{\certcard}[6]{%
+  \node[fill=#3, draw=#3, text=white, font=\scriptsize\bfseries, minimum width=#4, minimum height=0.5cm,
+    rounded corners=3pt, anchor=north, inner sep=2pt] (#1h) at (#2) {\faCertificate\ #5};
+  \node[draw=#3, line width=0.9pt, fill=white, text=nInk, font=\scriptsize, minimum width=#4, text width=#4-0.3cm,
+    anchor=north, align=left, inner sep=4pt, rounded corners=2pt] (#1) at ([yshift=0.02cm]#1h.south) {#6};}
+% the CA's signature under a document: \casig{text}
+\newcommand{\casig}[1]{\textcolor{sBrown}{\faPen\ #1}}
 % a check step: number in an orange circle
 \newcommand{\num}[1]{\tikz[baseline=(n.base)]\node[circle,fill=AccentOrange,text=white,inner sep=1.5pt,
   minimum size=0.45cm,font=\bfseries\footnotesize] (n) {#1};}
 % a dark terminal window for real command output: \begin{term} ... \end{term}
 \lstdefinestyle{term}{style=code, language={}, basicstyle=\color{VSText}\ttfamily\scriptsize}
+% program output of a task, as in Lecture 10: a light terminal; @...@ marks text in orange
+\lstdefinestyle{termlight}{basicstyle=\color{nInk}\ttfamily\scriptsize, backgroundcolor=\color{nFill}, frame=single,
+  rulecolor=\color{nLine}, framesep=4pt, xleftmargin=5pt, xrightmargin=5pt, columns=fixed, basewidth=0.52em,
+  keepspaces=true, showstringspaces=false, upquote=true,
+  moredelim=[is][\color{AccentOrange}\bfseries]{@}{@}, escapeinside={(*}{*)}}
+\lstnewenvironment{termout}[1][]{\lstset{style=termlight,#1}}{}
 \lstdefinestyle{xml}{style=code, language=XML, basicstyle=\color{VSText}\ttfamily\scriptsize,
 }
 % a step of a series: arrow when it is the step of this slide
@@ -322,7 +344,7 @@
 
 \begin{frame}
   \titlepage
-  \say{Trzeci dzień tygodnia PKI. Certyfikat już znamy (wykład 9) i wiemy, kto go wystawia (wykład 10). Dziś: jak klient sprawdza certyfikat, co zrobić, gdy certyfikat trzeba unieważnić przed końcem, i gdzie certyfikaty pojawiają się w TLS.}
+  \say{Trzeci i ostatni wykład bloku PKI. Certyfikat już znamy (wykład 9), wiemy, kto go wystawia i jak żyje (wykład 10). Dziś: jak klient sprawdza certyfikat, co zrobić, gdy certyfikat trzeba unieważnić przed końcem, i gdzie certyfikaty pojawiają się w TLS. Na końcu jeden slajd, który podsumowuje wszystkie trzy wykłady.}
 \end{frame}
 
 \begin{frame}{Agenda For Today}
@@ -332,78 +354,54 @@
       \foreach \ic/\t [count=\k from 0] in {
           {\faClipboardCheck}/{Check a certificate chain step by step, the way a browser does.},
           {\faBan}/{Find out what happens when a certificate must die before it expires.},
-          {\faHandshake}/{See where certificates travel in TLS 1.3, and how clients and apps use them.}} {
-        \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.9*\k}) {\ic};
-        \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.9*\k}) {\t};
+          {\faHandshake}/{See where certificates travel in TLS 1.3, and how clients and apps use them.},
+          {\faListUl}/{Sum up the three lectures on PKI.}} {
+        \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.6*\k}) {\ic};
+        \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.6*\k}) {\t};
       }
     \end{tikzpicture}
   \end{center}
   \vfill
-  \say{Najpierw sprawdzanie, potem unieważnianie, potem TLS, certyfikaty klienta i pinning w aplikacjach. Osiem zadań, jedno na kartce. Nazwy sekcji są na pasku u góry.}
+  \say{Najpierw sprawdzanie, potem unieważnianie, potem TLS, certyfikaty klienta i pinning w aplikacjach, na końcu podsumowanie bloku PKI. Osiem zadań, jedno na kartce. Nazwy sekcji są na pasku u góry.}
 \end{frame}
 
 % ======================================================================
 \section[Should we trust it?]{Should we trust it?}
 % ======================================================================
 
-% CHECKED: checks/real/coventry_leaf.pem (openssl s_client, 15 Nov 2026): subject CN = www.coventry.ac.uk,
-%   issuer C = US, O = Google Trust Services, CN = WE1; Oct 13 02:29:16 2026 GMT to Jan 11 03:29:14 2027 GMT;
-%   ECDSA P-256; SAN DNS:www.coventry.ac.uk; serial 0E2481FE791419CA0EAAADF665942B2C; ecdsa-with-SHA256
-\begin{frame}{Recall: a certificate}
+% the real chain of www.coventry.ac.uk, as in Lecture 10, three cards from the left: GTS Root R4 (rt), WE1 (we), the leaf (lf)
+% CHECKED: openssl s_client -connect www.coventry.ac.uk:443 -showcerts, 15 Nov 2026, and openssl x509 -noout -subject
+%   -issuer -dates -text on checks/real/coventry_leaf.pem, coventry_we1.pem, gts_root_r4_store.pem (Ubuntu 24.04)
+\newcommand{\covchain}{%
+  \certcard{rt}{-5.2,1.6}{sRoot}{3.9cm}{root}{%
+    \textbf{Subject:}\ GTS Root R4\\ \textbf{Issuer:}\ itself\\
+    \textbf{Valid:}\ 2016-06-22 .. 2036-06-22\\ \textbf{Key:}\ EC P-384}
+  \certcard{we}{0,1.6}{sBrown}{3.9cm}{intermediate}{%
+    \textbf{Subject:}\ WE1 (Google)\\ \textbf{Issuer:}\ GTS Root R4\\
+    \textbf{Valid:}\ 2023-12-13 .. 2029-02-20\\ \textbf{Key:}\ EC P-256}
+  \certcard{lf}{5.2,1.6}{sTeal}{3.9cm}{leaf}{%
+    \textbf{Subject:}\ www.coventry.ac.uk\\ \textbf{Issuer:}\ WE1\\
+    \textbf{Valid:}\ 2026-10-13 .. 2027-01-11\\ \textbf{Key:}\ EC P-256}}
+
+\begin{frame}{Recall: the chain of www.coventry.ac.uk (Lectures 9 and 10)}
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \node[card=sTeal, text width=7.6cm, font=\small] (c) at (0,0) {%
-        {\large\textcolor{sTealText}{\cert}}\ \textbf{Certificate}\\[4pt]
-        \begin{tabular}{@{}ll@{}}
-          Subject & \texttt{CN = www.coventry.ac.uk}\\
-          Issuer & \texttt{Google Trust Services, CN = WE1}\\
-          Validity & 13 Oct 2026 to 11 Jan 2027 (90 days)\\
-          Public key & ECDSA P-256\\
-          SAN & \texttt{DNS: www.coventry.ac.uk}\\
-          Serial & \texttt{0E2481FE791419CA0EAAADF665942B2C}
-        \end{tabular}};
-      \node[smallcard=sViolet, anchor=north, text width=7.4cm, font=\scriptsize] at ([yshift=-0.12cm]c.south)
-        {\faPen\ Signature of \textbf{WE1}\quad \texttt{ecdsa-with-SHA256}};
-      \node[font=\small, text=nInk, align=left, anchor=west] at (4.5,0.3)
-        {what it says:\\ ``this public key belongs to\\ \textbf{www.coventry.ac.uk}'',\\ and WE1 vouches for it};
+      \covchain
+      \draw[sig] (rt.east) to node[above, font=\scriptsize] {signs} (we.west);
+      \draw[sig] (we.east) to node[above, font=\scriptsize] {signs} (lf.west);
+      \node[container, draw=sIndigo, fit=(rth)(rt), inner sep=0.2cm, line width=1.2pt] (ts) {};
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=south] at (ts.north) {\faUser\ Alice's trust store};
+      \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (-1.95,-0.45) -- (7.15,-0.45)
+        node[midway, below=8pt, font=\small, text=nInk] {sent by the server};
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\footnotesize Recall: \texttt{sign(private key, data)} $\to$ signature\\[2pt]
+  {\centering\small \texttt{sign(private key, data)} $\to$ signature \qquad
     \texttt{verify(public key, data, signature)} $\to$ True / False\par}
   \vfill
-  \keymsg{A certificate binds a name to a public key, signed by the issuer.}
-  \say{Przypomnienie z wykładu 9, na prawdziwym certyfikacie strony uczelni zapisanym 15 listopada 2026. Certyfikat to podpisane zdanie: ten klucz publiczny należy do tej nazwy. Podpis jak w tygodniu o podpisach: sign kluczem prywatnym, verify kluczem publicznym, wynik prawda albo fałsz. Numer seryjny przyda się dziś przy odwołaniu.}
-\end{frame}
-
-% CHECKED: grep -c "BEGIN CERT" /etc/ssl/certs/ca-certificates.crt = 120 (Ubuntu 24.04, 19 Nov 2026)
-\samedot
-\begin{frame}{Recall: a chain of trust}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth, scale=0.86, every node/.append style={transform shape}]
-      \node[card=sTeal, text width=3.0cm, align=center] (l) at (0,0) {\textbf{leaf}\\ \texttt{www.coventry.ac.uk}\\ signed by WE1};
-      \node[card=sViolet, text width=3.0cm, align=center] (i) at (4.0,0) {\textbf{intermediate}\\ \texttt{WE1}\\ signed by GTS Root R4};
-      \node[card=sViolet, text width=3.0cm, align=center] (r) at (8.0,0) {\textbf{root}\\ \texttt{GTS Root R4}\\ signed by itself};
-      \draw[flow] (i) -- node[above, font=\scriptsize] {signs} (l);
-      \draw[flow] (r) -- node[above, font=\scriptsize] {signs} (i);
-      \node[font=\scriptsize, text=gray, below=0.1cm of l] {the server's own};
-      \node[font=\scriptsize, text=gray, below=0.1cm of i] {the CA's working key};
-      \node[font=\scriptsize, text=gray, below=0.1cm of r] {the CA's key, kept offline};
-      % the trust store
-      \node[container, minimum width=2.4cm, minimum height=2.6cm] (ts) at (11.6,0) {};
-      \node[font=\scriptsize\bfseries, text=nInk, anchor=south] at (ts.north) {\faArchive\ trust store};
-      \foreach \y/\t in {0.8/{\ldots}, 0.25/{GTS Root R4}, -0.3/{ISRG Root X1}, -0.85/{\ldots}}
-        \node[smallcard=sViolet, minimum width=2cm] at (11.6,\y) {\t};
-      \draw[annot] (10.55,0.03) rectangle (12.65,0.47);
-      \node[font=\scriptsize, text=gray, anchor=north] at (ts.south) {on Alice's computer};
-      \draw[AccentOrange, thick, dashed] (r.east) -- (10.55,0.25);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{We trust the root because it is in our trust store; the rest must lead to it.}
-  \say{Przypomnienie z wykładu 10. Liść to certyfikat serwera, pośredni to certyfikat roboczego klucza CA, root jest w magazynie zaufania na komputerze Alice. Ubuntu na tym laptopie ma 120 rootów w ca-certificates.}
+  \keymsg{Each certificate is signed by the CA on its left; the root counts because it is in Alice's trust store.}
+  \say{Przypomnienie z wykładów 9 i 10 na prawdziwym łańcuchu strony uczelni, zapisanym 15 listopada 2026, w tym samym układzie co na wykładzie 10: root po lewej. Certyfikat to podpisane zdanie: ten klucz publiczny należy do tej nazwy. Podpis jak w tygodniu o podpisach: sign kluczem prywatnym, verify kluczem publicznym, wynik prawda albo fałsz. Root jest samopodpisany; ufamy mu, bo jest w magazynie zaufania Alice. Serwer wysyła liść i WE1.}
 \end{frame}
 
 \begin{frame}{Alice's question}
@@ -416,7 +414,7 @@
       \node[draw=nLine, fill=white, rounded corners=2pt, font=\scriptsize\ttfamily, anchor=south] at (0,0.75)
         {\faLock\ https://www.coventry.ac.uk};
       \draw[data] (10.2,0) -- (0.8,0);
-      \foreach \x/\t/\c in {3.2/www.coventry.ac.uk/sTeal, 5.5/WE1/sViolet, 7.8/GTS Root R4/sViolet}
+      \foreach \x/\t/\c in {2.9/www.coventry.ac.uk/sTeal, 5.5/WE1/sBrown, 8.0/GTS Root R4/sBrown}
         \node[smallcard=\c, minimum width=2cm] at (\x,0.45) {\cert\ \t};
       \node[font=\small, text=nInk] at (5.5,-0.3) {3 certificates};
       \node[text=AccentOrange, font=\fontsize{40}{40}\selectfont\bfseries] at (1.5,1.9) {?};
@@ -426,86 +424,22 @@
   \begin{center}\small Are they for this site? \quad Are they still valid? \quad Signed by someone she trusts?\end{center}
   \vfill
   \keymsg{Anyone can send a certificate. Alice must check it before she sends her password.}
-  \say{Certyfikat jest publiczny, więc może go przysłać każdy, także atakujący. Zanim Alice wpisze hasło, przeglądarka musi zdecydować: ufać czy nie. Pytanie do sali: co trzeba sprawdzić? Zapisać odpowiedzi na tablicy, wrócimy do nich w sekcji The checks.}
-\end{frame}
-
-\begin{frame}{Validation: a black box}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[hwmain, minimum width=3.4cm, minimum height=1.6cm, font=\large\bfseries] (v) at (0,0) {\faCogs\\ validation};
-      \foreach \y/\ic/\t in {1.2/\cert/{certificates from the server}, 0.4/\faGlobe/{the name Alice typed},
-          -0.4/\faClock/{the time now}, -1.2/\faArchive/{the trust store}} {
-        \node[anchor=east, font=\small, text=nInk] (in) at (-3.6,\y) {\t\ \ \ic};
-        \draw[data] (-3.5,\y) -- (v.west |- 0,{0.4*\y});
-      }
-      \draw[data] (v.east) -- (3.0,0);
-      \node[anchor=west, font=\small, align=left] at (3.1,0)
-        {\ok\ \textbf{OK}\\[3pt] or \\[3pt] \nok\ \textbf{an error}, with the reason};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \bigdef{\textbf{Certificate validation} (path validation): checking that a chain of certificates leads from the server's
-    certificate to a trusted root, and that every certificate on it may be used, here and now.
-    \\[2pt]\footnotesize The rules: RFC 5280, section 6.}
-  \say{Najpierw walidacja jako czarna skrzynka: cztery wejścia, jedno wyjście. Czas i trust store to też wejścia: ten sam certyfikat może przejść dziś, a nie przejść za miesiąc albo na innym komputerze. RFC 5280 to profil X.509 dla internetu, sekcja 6 opisuje algorytm walidacji. Link do symulatora jest dopiero po zadaniu 1, bo symulator pokazuje wyniki zadań 1 i 3.}
-\end{frame}
-
-\samedot
-\begin{frame}{What the browser says}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \x/\code/\mean in {0/{NET::ERR\_CERT\_\\DATE\_INVALID}/{expired, or not valid yet},
-          4.6/{NET::ERR\_CERT\_\\COMMON\_NAME\_INVALID}/{the name does not match},
-          9.2/{NET::ERR\_CERT\_\\AUTHORITY\_INVALID}/{no path to a trusted root\\(also: self-signed)}} {
-        \draw[nLine, thick, fill=white, rounded corners=3pt] (\x-2,-1.3) rectangle (\x+2,1.3);
-        \fill[nFill, rounded corners=3pt] (\x-2,1.0) rectangle (\x+2,1.3);
-        \foreach \d in {0,0.18,0.36} \fill[nLine] (\x-1.8+\d,1.15) circle (1.6pt);
-        \node[text=AccentOrange, font=\LARGE] at (\x,0.55) {\faExclamationTriangle};
-        \node[font=\scriptsize\bfseries, text=nInk] at (\x,0.0) {Your connection is not private};
-        \node[font=\scriptsize\ttfamily, text=nInk, align=center] at (\x,-0.7) {\code};
-        \node[font=\small, text=nInk, align=center, anchor=north] at (\x,-1.45) {\mean};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{Three classic errors: the date, the name, and the issuer.}
-  \say{Kody błędów Chrome; inne przeglądarki mają podobne. Nazwa COMMON\_NAME jest historyczna: dziś Chrome sprawdza SAN, nie CN. Za chwilę zobaczymy te same błędy w Pythonie.}
-\end{frame}
-
-\samedot
-\begin{frame}[fragile]{Validation in Python}
-  \vfill
-\begin{lstlisting}[style=py]
-import ssl, socket
-
-context = ssl.create_default_context(cafile="root.pem")          # the trust store
-sock = socket.create_connection(("127.0.0.1", port))
-tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice typed
-# a rejected certificate: wrap_socket raises ssl.SSLCertVerificationError
-\end{lstlisting}
-  \vfill
-  \begin{center}\small Python's \texttt{ssl} module uses \textbf{OpenSSL}: the same validator as \texttt{curl}, nginx and many others.\end{center}
-  \vfill
-  \keymsg{One call does all of validation except revocation (later today); the time is taken from the clock.}
-  % CHECKED: python3 3.12.3: ssl.create_default_context().verify_flags = VERIFY_X509_TRUSTED_FIRST, no VERIFY_CRL_CHECK_LEAF
-  \say{Bez cafile Python bierze systemowy trust store. Jednego sprawdzenia domyślnie nie ma: czy certyfikat nie został odwołany. Wrócimy do tego w sekcji o odwołaniu. server\_hostname robi dwie rzeczy: wysyła nazwę w ClientHello i porównuje ją z certyfikatem. Jeśli coś się nie zgadza, wrap\_socket rzuca wyjątek z powodem w polu verify\_message. OpenSSL to najpopularniejsza biblioteka TLS.}
+  \say{Certyfikat jest publiczny, więc może go przysłać każdy, także atakujący. Zanim Alice wpisze hasło, przeglądarka musi zdecydować: ufać czy nie. Serwer uczelni wysyła trzy certyfikaty, nie dwa; trzeci wyjaśnimy w następnej sekcji. Pytanie do sali: co trzeba sprawdzić? Zapisać odpowiedzi na tablicy, wrócimy do nich w sekcji The checks.}
 \end{frame}
 
 \begin{frame}{Task 1: six servers, one name}
   \vfill
-  \taskgoal{see which of six servers named \texttt{bob.example} Python trusts.}
-  \taskready{\texttt{servers.py} (six local servers) and the trust store \texttt{certs/root.pem}.}
+  \taskgoal{connect to six servers named \texttt{bob.example} and see why Python rejects five.}
+  \taskready{\texttt{servers.py}: six local servers; the trust store \texttt{certs/root.pem}.}
   \vfill
   \opentask{Task1}{about 8 minutes}
   \vfill
-  \say{Około 8 minut. Polecenia są w README. Trzy TODO: kontekst z cafile, wrap\_socket z nazwą bob.example, złapanie wyjątku i wypisanie e.verify\_message. Serwery działają na tym samym komputerze, więc wszystko jest offline.}
+  \say{Około 8 minut. Na wykładzie 10 browser\_check mówił tylko OK albo nie; teraz łączycie się sami i zobaczycie pięć sposobów, w jakie certyfikat może nie przejść. README podaje trzy wywołania modułu ssl: create\_default\_context z cafile (magazyn zaufania tylko z naszym rootem), wrap\_socket z nazwą bob.example i wyjątek SSLCertVerificationError z polem verify\_message. Moduł ssl Pythona używa OpenSSL, tej samej biblioteki co curl i nginx. Serwery działają na tym samym komputerze, wszystko offline. Przed zadaniem zapytać: ile z sześciu serwerów Python przyjmie?}
 \end{frame}
 
 \samedot
 \begin{frame}{Task 1: what we saw}
-  % CHECKED: Task1/solution/connect.py, Python 3.12.3, OpenSSL 3.0.13
+  % CHECKED 2026-11-29: Task1/solution/connect.py rerun, Python 3.12.3, OpenSSL 3.0.13
   \vfill
   \begin{center}\small
     \begin{tabular}{@{}lcl@{}}
@@ -522,9 +456,12 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
     \end{tabular}
   \end{center}
   \vfill
+  {\centering\small \textbf{Validation}: checking that the chain leads to a trusted root and that every certificate may be used, here and now.\\
+    Its inputs: the certificates, the name Alice typed, the trust store, and the \textbf{time now}.\par}
+  \vfill
   \curious{pki/\#3.1}
   \keymsg{One good server, five errors; two different mistakes give the same message.}
-  \say{Wynik sprawdzony programem z folderu solution. Nieznany wystawca i brak certyfikatu pośredniego dają ten sam komunikat: walidator nie umiał zbudować ścieżki do roota. Dlaczego, zobaczymy w następnej sekcji. W symulatorze z linku można wybrać łańcuch i nazwę i zobaczyć werdykt walidacji.}
+  \say{Wynik sprawdzony programem z folderu solution. Nieznany wystawca i brak certyfikatu pośredniego dają ten sam komunikat: walidator nie umiał zbudować ścieżki do roota. Dlaczego, zobaczymy w następnej sekcji. Walidacja (path validation, RFC 5280, sekcja 6) ma cztery wejścia; czas i magazyn zaufania też są wejściami, więc ten sam certyfikat może przejść dziś, a nie przejść za miesiąc albo na innym komputerze. Moduł ssl domyślnie nie sprawdza jednego: czy certyfikat nie został odwołany; wrócimy do tego w sekcji o odwołaniu. W symulatorze z linku można wybrać łańcuch i nazwę i zobaczyć werdykt walidacji.}
 \end{frame}
 
 % ======================================================================
@@ -538,29 +475,82 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \foreach \y/\n/\t/\i/\c in {0/0/www.coventry.ac.uk/WE1/sTeal, -0.85/1/WE1/GTS Root R4/sViolet,
-          -1.7/2/GTS Root R4/GlobalSign Root CA/sViolet} {
+      \foreach \y/\n/\t/\i/\c in {0/0/www.coventry.ac.uk/WE1/sTeal, -0.85/1/WE1/GTS Root R4/sBrown,
+          -1.7/2/GTS Root R4/GlobalSign Root CA/sBrown} {
         \node[font=\small\bfseries, text=gray] at (-0.6,\y) {\n};
         \node[smallcard=\c, minimum width=3.6cm, anchor=west, font=\small] at (0,\y) {\cert\ \t};
         \node[font=\small, text=nInk, anchor=west] at (4.0,\y) {issued by \textbf{\i}};
       }
       \draw[annot] (-0.85,-2.05) rectangle (8.6,-1.35);
       \node[font=\scriptsize, text=AccentOrange, anchor=north] at (3.9,-2.1)
-        {the same root key, signed by another root: \textbf{cross-signing} (Lecture 10)};
+        {GTS Root R4 again, but issued by another root: why? Next slide};
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{center}\small The pile may be: \quad \textbf{in the wrong order} \quad $\cdot$ \quad \textbf{missing a certificate}
     \quad $\cdot$ \quad \textbf{carrying extra ones}\end{center}
   \vfill
-  \say{Serwer wysyła listę, a nie gotową ścieżkę. TLS 1.3 każe zacząć od liścia, ale resztę klient i tak musi ułożyć sam, a części może nie potrzebować. Trzeci certyfikat Coventry to ten sam klucz GTS Root R4, ale podpisany przez starszy root GlobalSign: to jest cross-signing z wykładu 10.}
+  \keymsg{The client must build the path itself, from the pile and its trust store.}
+  \say{Serwer wysyła listę, a nie gotową ścieżkę. TLS 1.3 każe zacząć od liścia, ale resztę klient i tak musi ułożyć sam, a części może nie potrzebować. Trzeci certyfikat Coventry to znowu GTS Root R4, ale wystawiony przez inny, starszy root GlobalSign. Po co: następny slajd.}
 \end{frame}
 
-% CHECKED: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier: leaf AKI 90:77:92:35:67:C4...,
-%   WE1 SKI 90:77:92:35:67:C4..., WE1 AKI 80:4C:D6:EB:74:FF..., GTS Root R4 SKI 80:4C:D6:EB:74:FF... (both copies)
+% CHECKED: coventry_gts_r4_cross.pem: Nov 15 2023 to Jan 28 00:00:42 2028, issuer GlobalSign Root CA, SKI 80:4C:D6:EB;
+%   gts_root_r4_store.pem (= /etc/ssl/certs/GTS_Root_R4.pem): Jun 22 2016 to Jun 22 2036, self-signed, the same SKI and key;
+%   ls /etc/ssl/certs | grep -i globalsign on Ubuntu 24.04 (29 Nov 2026): no "GlobalSign Root CA" (only R3, R6, R46, E46, ECC R4, R5)
+\begin{frame}{Cross-signing: a new root borrows trust}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \node[smallcard=sTeal] (l) at (0,0) {\cert\ leaf};
+      \node[smallcard=sBrown] (i) at (2.1,0) {\cert\ WE1};
+      \node[draw=sViolet, thick, fill=sViolet!12, rounded corners=3pt, font=\scriptsize, text=nInk, inner sep=3pt, align=center]
+        (k) at (4.7,0) {\faKey\ public key of\\ GTS Root R4};
+      \draw[data] (l) -- (i); \draw[data] (i) -- (k);
+      \node[smallcard=sBrown, text width=3.6cm] (x) at (8.7,1.15) {\cert\ \textbf{GTS Root R4}\\ issued by GlobalSign Root CA\\ 2023 to 28 Jan 2028};
+      \node[smallcard=sRoot, text width=3.6cm] (s) at (8.7,-1.15) {\cert\ \textbf{GTS Root R4}\\ issued by itself\\ 2016 to 2036};
+      \node[smallcard=sRoot, text width=2.6cm] (g) at (12.9,1.15) {\cert\ \textbf{GlobalSign}\\ \textbf{Root CA}};
+      \draw[data] (k.east) -- (x.west); \draw[data] (k.east) -- (s.west); \draw[data] (x) -- (g);
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=north] at (g.south) {old trust stores};
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=west] at (s.east) {new trust stores};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small A new root reaches devices only with their updates, years later.
+    Until then, an old root that is already everywhere signs the new root's key.\par}
+  \vfill
+  \keymsg{\textbf{Cross-signing}: a second certificate for the same root key, from an older root, so that old devices work too.}
+  \say{Nowy root trafia do magazynów zaufania dopiero z aktualizacjami systemów i przeglądarek; stare telefony i telewizory mogą go nigdy nie dostać. Dlatego stary, wszędzie obecny root, tu GlobalSign Root CA, podpisuje klucz nowego roota: to jest drugi certyfikat na ten sam klucz, ważny do 28 stycznia 2028. Strzałki czytamy: wystawiony przez. Stare urządzenie idzie górną ścieżką do GlobalSign, nowe kończy na GTS Root R4 z własnego magazynu. Ten laptop z Ubuntu nie ma już GlobalSign Root CA, więc używa ścieżki dolnej.}
+\end{frame}
+
+% CHECKED 2026-11-29: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier on checks/real/*.pem (values below);
+%   python3, cryptography 41.0.7: every SKI equals x509.SubjectKeyIdentifier.from_public_key(key) (SHA-1, 20 bytes)
+\begin{frame}{Key identifiers: SKI and AKI}
+  \vfill
+  \bigdef{\textbf{Subject Key Identifier (SKI)}: a short ID of the certificate's own public key.\\
+    \textbf{Authority Key Identifier (AKI)}: the ID of the key that signed the certificate.}
+  \vfill
+  \begin{center}\small
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      certificate & SKI & AKI\\
+      \midrule
+      \texttt{www.coventry.ac.uk} & \texttt{80:EE:3D:B9\ldots} & \hl{\texttt{90:77:92:35\ldots}}\\
+      WE1 & \hl{\texttt{90:77:92:35\ldots}} & \textcolor{sBrown}{\textbf{\texttt{80:4C:D6:EB\ldots}}}\\
+      GTS Root R4, issued by GlobalSign & \textcolor{sBrown}{\textbf{\texttt{80:4C:D6:EB\ldots}}} & \texttt{60:7B:66:1A\ldots}\\
+      GTS Root R4, issued by itself & \textcolor{sBrown}{\textbf{\texttt{80:4C:D6:EB\ldots}}} & (none)\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  {\centering\small The AKI of a child is the SKI of its parent. One CA name can have several keys, and one key several certificates.\par}
+  \vfill
+  \keymsg{Match the key IDs, not only the names.}
+  \say{Dwa rozszerzenia certyfikatu. SKI to identyfikator własnego klucza publicznego; tu, jak zwykle, 20 bajtów SHA-1 z klucza (sprawdziłem w Pythonie dla wszystkich czterech). AKI to identyfikator klucza wystawcy. Po co, skoro jest nazwa wystawcy: ta sama nazwa CA może mieć kilka kluczy, na przykład po wymianie klucza, a jeden klucz kilka certyfikatów, jak GTS Root R4 z poprzedniego slajdu: oba jego certyfikaty mają to samo SKI. Identyfikatory pozwalają szybko znaleźć właściwego kandydata; ostatecznie i tak decyduje podpis. Wartości prawdziwe, skrócone do 4 bajtów z 20.}
+\end{frame}
+
 \newcommand{\pathsteps}[1]{%
   \small
-  \ifnum#1=1\now\else\notnow\fi 1. Start at the leaf. Find a certificate whose \textbf{Subject} is the leaf's \textbf{Issuer}.\\[2pt]
+  \ifnum#1=1\now\else\notnow\fi 1. Start at the leaf. Find a certificate whose \textbf{Subject} is the leaf's \textbf{Issuer} and whose SKI is its AKI.\\[2pt]
   \ifnum#1=2\now\else\notnow\fi 2. Do the same for that certificate.\\[2pt]
   \ifnum#1=3\now\else\notnow\fi 3. Stop at a certificate that is in the \textbf{trust store}.\par}
 \begin{frame}{Path building, step 1}
@@ -569,19 +559,15 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
   \begin{center}
     \begin{tikzpicture}
       \node[card=sTeal, text width=4.6cm] (l) at (0,0) {\textbf{leaf} \texttt{www.coventry.ac.uk}\\[3pt]
-        Issuer: \texttt{\ldots CN = WE1}\\ AKI: \texttt{90:77:92:35:67:C4\ldots}};
-      \node[card=sViolet, text width=4.6cm] (i) at (7.4,0) {\textbf{WE1}\\[3pt]
-        Subject: \texttt{\ldots CN = WE1}\\ SKI: \texttt{90:77:92:35:67:C4\ldots}};
+        Issuer: \texttt{\ldots CN = WE1}\\ AKI: \texttt{90:77:92:35\ldots}};
+      \node[card=sBrown, text width=4.6cm] (i) at (7.4,0) {\textbf{WE1}\\[3pt]
+        Subject: \texttt{\ldots CN = WE1}\\ SKI: \texttt{90:77:92:35\ldots}};
       \draw[aExec, line width=1.6pt, -{Stealth}] (2.5,0.0) to node[above, font=\scriptsize] {name matches \ok} (5.0,0.0);
       \draw[aExec, line width=1.6pt, -{Stealth}] (2.5,-0.4) to node[below, font=\scriptsize] {key ID matches \ok} (5.0,-0.4);
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\footnotesize
-    Recall (Lecture 10): \textbf{SKI} (Subject Key Identifier) is a short ID of the certificate's own key,\\
-    \textbf{AKI} (Authority Key Identifier) the ID of the key that signed it. A name can have several keys.
-  \end{center}
-  \say{SKI i AKI znamy z wykładu 10. Dopasowanie po nazwie nie wystarcza, bo ta sama nazwa może mieć kilka kluczy, na przykład po wymianie klucza CA. Dlatego porównujemy też identyfikatory kluczy: AKI w dziecku i SKI w rodzicu. Ostatecznie decyduje podpis, ale identyfikatory pozwalają szybko znaleźć kandydata. Identyfikatory są prawdziwe, skrócone do 6 bajtów z 20.}
+  \say{Pierwszy krok: liść mówi, kto go wystawił, nazwą i identyfikatorem klucza. W kupce od serwera jest certyfikat WE1 z tą nazwą i tym SKI: to kandydat na rodzica.}
 \end{frame}
 
 \samedot
@@ -590,11 +576,11 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \node[card=sViolet, text width=4.6cm] (i) at (0,0) {\textbf{WE1}\\[3pt]
-        Issuer: \texttt{\ldots CN = GTS Root R4}\\ AKI: \texttt{80:4C:D6:EB:74:FF\ldots}};
-      \node[card=sViolet, text width=4.4cm] (r1) at (7.4,0.8) {\textbf{GTS Root R4}, sent by the server\\
+      \node[card=sBrown, text width=4.6cm] (i) at (0,0) {\textbf{WE1}\\[3pt]
+        Issuer: \texttt{\ldots CN = GTS Root R4}\\ AKI: \texttt{80:4C:D6:EB\ldots}};
+      \node[card=sBrown, text width=5.0cm] (r1) at (7.6,0.8) {\textbf{GTS Root R4}, sent by the server\\
         SKI \texttt{80:4C:D6:EB\ldots}, issued by GlobalSign};
-      \node[card=sViolet, text width=4.4cm] (r2) at (7.4,-0.8) {\textbf{GTS Root R4}, in Alice's trust store\\
+      \node[card=sRoot, text width=5.0cm] (r2) at (7.6,-0.8) {\textbf{GTS Root R4}, in Alice's trust store\\
         SKI \texttt{80:4C:D6:EB\ldots}, issued by itself};
       \draw[aExec, line width=1.6pt, -{Stealth}] (i.east) -- (r1.west);
       \draw[aExec, line width=1.6pt, -{Stealth}] (i.east) -- (r2.west);
@@ -602,7 +588,7 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
     \end{tikzpicture}
   \end{center}
   \vfill
-  \say{Teraz są dwa certyfikaty o tej samej nazwie i tym samym kluczu. Jeden przysłał serwer, drugi jest w magazynie. Walidator musi wybrać.}
+  \say{Teraz są dwa certyfikaty o tej samej nazwie i tym samym kluczu: cross-sign przysłany przez serwer i root z magazynu. Walidator musi wybrać.}
 \end{frame}
 
 \samedot
@@ -612,8 +598,8 @@ tls = context.wrap_socket(sock, server_hostname="bob.example")  # the name Alice
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \node[smallcard=sTeal] (l) at (0,0) {\cert\ www.coventry.ac.uk};
-      \node[smallcard=sViolet] (i) at (3.4,0) {\cert\ WE1};
-      \node[smallcard=sViolet, aexec] (r) at (7.0,0) {\faArchive\ GTS Root R4, from the trust store};
+      \node[smallcard=sBrown] (i) at (3.4,0) {\cert\ WE1};
+      \node[smallcard=sRoot, aexec] (r) at (7.0,0) {\faArchive\ GTS Root R4, from the trust store};
       \draw[data] (l) -- (i); \draw[data] (i) -- (r);
       \node[font=\small, anchor=west] at (9.4,0) {\ok\ \textbf{path found}};
       \node[smallcard=nLine, text=nLine] (x) at (7.0,-0.75) {GTS Root R4 sent by the server};
@@ -631,54 +617,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 \end{lstlisting}
   \vfill
   \keymsg{\textbf{Trust anchor}: the certificate from the trust store where the path ends.}
-  \say{OpenSSL zatrzymał się na roocie z magazynu, a kopii od serwera nie użył. Untrusted przy głębokości 0 i 1 znaczy: przyszło z sieci, nie z magazynu. Sprawdzone na zapisanym łańcuchu, pliki w checks/real.}
-\end{frame}
-
-% CHECKED: coventry_gts_r4_cross.pem: Nov 15 2023 to Jan 28 00:00:42 2028, issuer GlobalSign Root CA;
-%   /etc/ssl/certs/GTS_Root_R4.pem: Jun 22 2016 to Jun 22 2036, self-signed, same SKI 80:4C:D6:EB
-\begin{frame}{Recall: cross-signing gives two paths}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[smallcard=sTeal] (l) at (0,0) {\cert\ leaf};
-      \node[smallcard=sViolet] (i) at (2.2,0) {\cert\ WE1};
-      \node[privval, font=\scriptsize] (k) at (4.6,0) {\faKey\ the GTS Root R4 key};
-      \draw[data] (l) -- (i); \draw[data] (i) -- (k);
-      \node[card=sViolet, text width=3.4cm, align=center] (g) at (11.0,1.4) {\textbf{GlobalSign Root CA}\\ in old trust stores};
-      \node[card=sViolet, text width=3.4cm, align=center] (s) at (11.0,-1.4) {\textbf{GTS Root R4}, self-signed\\ in new trust stores};
-      \draw[data] (k.east) -- (g.west);
-      \draw[data] (k.east) -- (s.west);
-      \node[font=\scriptsize, text=nInk, align=center] at (7.0,1.35) {cross-signed,\\ until 28 Jan 2028};
-      \node[font=\scriptsize, text=nInk, align=center] at (7.0,-1.35) {self-signed,\\ 2016 to 2036};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{For path building, a cross-sign means two candidate paths; the client needs one that ends in its store.}
-  \say{Przypomnienie z wykładu 10, bez powtarzania całej historii: ten sam klucz GTS Root R4 ma dwa certyfikaty, więc od WE1 prowadzą dwie ścieżki. Dla budowy ścieżki ważne jest tylko to, że walidator musi wybrać tę, którą umie zakończyć w swoim magazynie. Ten laptop z Ubuntu nie ma już GlobalSign Root CA w magazynie, więc używa ścieżki dolnej.}
-\end{frame}
-
-% source: Let's Encrypt, "DST Root CA X3 Expiration (September 2021)" (letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021):
-%   OpenSSL 1.0.x fails; Android before 7.1.1 does not check the expiry of a trust anchor, so the special cross-sign
-%   of ISRG Root X1 by DST Root CA X3 kept old Android working until 30 September 2024 (as in Lecture 10)
-\samedot
-\begin{frame}{Good to know: when one of two paths expires}
-  \begin{center}\small Recall (Lecture 10): on 30 September 2021 \textbf{DST Root CA X3}, which cross-signed
-    Let's Encrypt's \textbf{ISRG Root X1}, expired.\end{center}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}llc@{}}
-      \toprule
-      path builder & what it did & \\
-      \midrule
-      a good one & tried the other path, to ISRG Root X1 in the store & \ok\\
-      OpenSSL 1.0.x & took the path through the expired root and did not try another & \nok\\
-      old Android (before 7.1.1) & ignores the dates of a root in its store: kept working until 2024 & \ok\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{Path building is not trivial: two paths, and one of them expires.}
-  \say{Można pominąć. Historię DST Root CA X3 opowiada wykład 10; tu tylko to, co dotyczy budowy ścieżki. Stary OpenSSL (1.0.x) wybierał ścieżkę przez wygasły root i nie próbowała drugiej, więc odrzucał poprawne certyfikaty, choć ISRG Root X1 był w magazynie. Dobra budowa ścieżki próbuje wszystkich możliwości. Stary Android działał dalej z innego powodu: nie sprawdza dat korzenia z magazynu, a Let's Encrypt miał specjalny podpis krzyżowy ważny do 30 września 2024.}
+  \say{OpenSSL zatrzymał się na roocie z magazynu, a kopii od serwera nie użył. Untrusted przy głębokości 0 i 1 znaczy: przyszło z sieci, nie z magazynu. Sprawdzone na zapisanym łańcuchu, pliki w checks/real. Starsze urządzenie, które ma tylko GlobalSign Root CA, wybrałoby drugą ścieżkę; dobry walidator próbuje wszystkich możliwości, aż któraś skończy się w magazynie.}
 \end{frame}
 
 % CHECKED: coventry_leaf.pem: Authority Information Access: CA Issuers - URI:http://i.pki.goog/we1.crt
@@ -721,8 +660,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       \pcard{4.6,-1.6}{E}{Carol Issuing CA}{Trusty Root CA}{SKI C0DE AKI 1A2B}{CA:TRUE}
       \node[container, minimum width=4.2cm, minimum height=1.2cm] (ts) at (9.2,-1.75) {};
       \node[font=\scriptsize\bfseries, anchor=south] at (ts.north) {\faArchive\ Alice's trust store};
-      \node[smallcard=sViolet] at (9.2,-1.5) {Trusty Root CA \ SKI 1A2B};
-      \node[smallcard=sViolet] at (9.2,-2.0) {Old Root 2008 \ SKI 5500};
+      \node[smallcard=sRoot] at (9.2,-1.5) {Trusty Root CA \ SKI 1A2B};
+      \node[smallcard=sRoot] at (9.2,-2.0) {Old Root 2008 \ SKI 5500};
     \end{tikzpicture}
   \end{center}
   \vspace{-0.1cm}
@@ -740,10 +679,10 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}
     \begin{tikzpicture}[>=Stealth, font=\small]
       \node[smallcard=sTeal] (a) at (0,0) {A};
-      \node[smallcard=sViolet] (b) at (2,0) {B};
-      \node[smallcard=sViolet] (t) at (5,0.6) {\faArchive\ Trusty Root CA};
-      \node[smallcard=sViolet] (d) at (5,-0.6) {D};
-      \node[smallcard=sViolet] (o) at (8.2,-0.6) {\faArchive\ Old Root 2008};
+      \node[smallcard=sBrown] (b) at (2,0) {B};
+      \node[smallcard=sRoot] (t) at (5,0.6) {\faArchive\ Trusty Root CA};
+      \node[smallcard=sBrown] (d) at (5,-0.6) {D};
+      \node[smallcard=sRoot] (o) at (8.2,-0.6) {\faArchive\ Old Root 2008};
       \draw[data] (a) -- (b); \draw[data] (b) -- (t); \draw[data] (b) -- (d); \draw[data] (d) -- (o);
       \node[anchor=west] at (7.0,0.6) {path 1 \ok};
       \node[anchor=west] at (9.9,-0.6) {path 2 \ok\ (D is a cross-sign)};
@@ -789,7 +728,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   {\centering\footnotesize On every certificate, too: a \textbf{critical} extension the client does not understand $\to$ reject
     (Recall: the critical flag, Lecture 9; RFC 5280, 4.2).\par}
   \vfill
-  \say{Każde sprawdzenie łapie inny atak albo błąd. Pokażę je po kolei, z prawdziwymi wartościami Coventry, a potem napiszecie je sami w zadaniu 3. Porównać z listą z tablicy ze slajdu Alice's question. Reguła o rozszerzeniach krytycznych: flaga critical z wykładu 9 znaczy dokładnie to, że klient, który rozszerzenia nie rozumie, musi odrzucić certyfikat; dzięki temu nowe ograniczenia, na przykład Name Constraints, nie są po cichu pomijane przez stare programy.}
+  \say{Każde sprawdzenie łapie inny atak albo błąd. Nowe są podpisy, daty i kotwica zaufania: każde ma swój slajd z prawdziwymi wartościami Coventry. Nazwa, Basic Constraints i przeznaczenie klucza to pola z wykładu 9: jeden slajd przypomnienia. Potem napiszecie sprawdzenia 1 do 5 sami w zadaniu 3. Porównać z listą z tablicy ze slajdu Alice's question. Reguła o rozszerzeniach krytycznych: flaga critical z wykładu 9 znaczy dokładnie to, że klient, który rozszerzenia nie rozumie, musi odrzucić certyfikat; dzięki temu nowe ograniczenia, na przykład Name Constraints, nie są po cichu pomijane przez stare programy.}
 \end{frame}
 
 % CHECKED: leaf: Signature Algorithm ecdsa-with-SHA256; WE1: ecdsa-with-SHA384 (openssl x509 -text)
@@ -797,8 +736,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[smallcard=sViolet, minimum width=3.4cm, font=\small] (r) at (0,1.5) {\cert\ GTS Root R4};
-      \node[smallcard=sViolet, minimum width=3.4cm, font=\small] (i) at (0,0) {\cert\ WE1};
+      \node[smallcard=sRoot, minimum width=3.4cm, font=\small] (r) at (0,1.5) {\cert\ GTS Root R4};
+      \node[smallcard=sBrown, minimum width=3.4cm, font=\small] (i) at (0,0) {\cert\ WE1};
       \node[smallcard=sTeal, minimum width=3.4cm, font=\small, aexec] (l) at (0,-1.5) {\cert\ www.coventry.ac.uk};
       \draw[data] (r) -- node[right, font=\scriptsize, align=left] {verify with the root's public key\\ \texttt{ecdsa-with-SHA384}\ \ \ok} (i);
       \draw[data] (i) -- node[right, font=\scriptsize, align=left] {verify with WE1's public key\\ \texttt{ecdsa-with-SHA256}\ \ \ok} (l);
@@ -835,42 +774,32 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \say{Sprawdzamy wszystkie certyfikaty, nie tylko liść: wygasły pośredni też psuje ścieżkę, zobaczycie to w zadaniu 3. Jeśli zegar w telefonie jest zły, wszystkie strony mają błąd daty; Chrome ma na to osobny komunikat.}
 \end{frame}
 
-% source: RFC 9525 (2023), section 6.3: the wildcard is only the complete leftmost label; Chrome 58 (2017) dropped CN
-\begin{frame}{Check 3: the name}
-  \begin{center}\small Alice typed \texttt{www.coventry.ac.uk}; the leaf's SAN is \texttt{DNS: www.coventry.ac.uk}\ \ \ok\end{center}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}llcl@{}}
-      \toprule
-      name in the certificate & host name & & \\
-      \midrule
-      \texttt{bob.example} & \texttt{BOB.example} & \ok & case does not matter\\
-      \texttt{*.bob.example} & \texttt{www.bob.example} & \ok & a \textbf{wildcard} covers one label\\
-      \texttt{*.bob.example} & \texttt{bob.example} & \nok & not the bare name\\
-      \texttt{*.bob.example} & \texttt{a.b.bob.example} & \nok & not two labels\\
-      \bottomrule
-    \end{tabular}
+% CHECKED: leaf SAN DNS:www.coventry.ac.uk; WE1 Basic Constraints: critical CA:TRUE, pathlen:0; leaf: critical CA:FALSE;
+%   leaf Key Usage critical Digital Signature, EKU TLS Web Server Authentication (openssl x509 -text on checks/real)
+% source: RFC 9525 (2023), section 6.3: the wildcard is only the complete leftmost label; Chrome 58 (2017) dropped CN;
+%   Moxie Marlinspike, "Internet Explorer SSL Vulnerability", August 2002
+\begin{frame}{Checks 3 to 5: recall from Lecture 9}
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \x/\head/\body in {
+          0/{3. The name}/{the name typed is in the leaf's \textbf{SAN}; the CN does not count.\\[3pt]
+            \texttt{*.bob.example}: \ok\ \texttt{www.bob.example}\\ \nok\ \texttt{bob.example} \ \nok\ \texttt{a.b.bob.example}},
+          5.0/{4. Basic Constraints}/{every certificate above the leaf has \texttt{CA:TRUE}.\\[3pt]
+            WE1: \texttt{CA:TRUE, pathlen:0}\\ the leaf: \texttt{CA:FALSE}},
+          10.0/{5. Key Usage and EKU}/{the leaf's key may sign (\textbf{Digital Signature}) and is for a TLS server (\textbf{serverAuth}).\\[3pt]
+            a client certificate on a server: \nok}} {
+        \node[hw, minimum width=4.7cm, minimum height=2.2cm, anchor=north] at (\x,0) {};
+        \node[font=\small\bfseries, text=DeepBlue, anchor=north west] at (\x-2.2,-0.1) {\head};
+        \node[font=\scriptsize, text=nInk, align=left, text width=4.4cm, anchor=north] at (\x,-0.55) {\body};
+      }
+    \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small Recall (Lecture 9): only the SAN counts; the Common Name is ignored (Chrome since 2017). Rules: RFC 9525.\end{center}
-  \say{Gwiazdka zastępuje dokładnie jedną etykietę, czyli jeden kawałek między kropkami, i tylko z lewej. Dlatego certyfikaty często mają w SAN dwie nazwy: bob.example i *.bob.example. Common Name był używany dawniej; od Chrome 58 w 2017 liczy się tylko SAN.}
-\end{frame}
-
-% CHECKED: WE1 Basic Constraints: critical CA:TRUE, pathlen:0; leaf: critical CA:FALSE
-% source: Moxie Marlinspike, "Internet Explorer SSL Vulnerability", August 2002
-\begin{frame}{Check 4: may it sign certificates?}
-  \begin{center}\small
-    \begin{tabular}{@{}lll@{}}
-      WE1: & \texttt{Basic Constraints: CA:TRUE, pathlen:0} & may sign leaves only\\
-      leaf: & \texttt{Basic Constraints: CA:FALSE} & may not sign anything
-    \end{tabular}
-  \end{center}
-  \vfill
-  {\centering\small The attacker has a real leaf for \texttt{attacker.example} and signs a fake ``bob.example'' with its key:\par}
-  \vspace{0.2cm}
+  {\centering\small Check 4 stops this: the attacker's real leaf for \texttt{attacker.example} signs a fake ``bob.example''.\par}
+  \vspace{0.15cm}
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[smallcard=sViolet, font=\small] (i) at (0,0) {\cert\ Trusty Issuing CA 1};
+      \node[smallcard=sBrown, font=\small] (i) at (0,0) {\cert\ Trusty Issuing CA 1};
       \node[smallcard=sPink, font=\small] (m) at (4.4,0) {\cert\ attacker.example, \texttt{CA:FALSE}};
       \node[smallcard=sPink, font=\small] (b) at (9.0,0) {\cert\ ``bob.example''};
       \draw[data] (i) -- (m); \draw[data] (m) -- (b);
@@ -879,44 +808,19 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\footnotesize In the same place: \textbf{Name Constraints} (Lecture 10), the names an issuer may sign for.\\
-    \textcolor{gray}{2002: Internet Explorer did not check Basic Constraints (Moxie Marlinspike).}\par}
-  \say{Przypomnienie z wykładu 10: Basic Constraints mówi, czy certyfikat jest urzędem. pathlen:0 w WE1 znaczy: pod nim mogą być tylko liście. Bez tego sprawdzenia każdy właściciel zwykłego certyfikatu mógłby wystawiać certyfikaty dla dowolnych stron. W 2002 roku Internet Explorer tego nie sprawdzał. Name Constraints, też z wykładu 10, sprawdza się w tym samym miejscu.}
-\end{frame}
-
-% CHECKED: leaf Key Usage critical Digital Signature, EKU TLS Web Server Authentication;
-%   WE1 Digital Signature, Certificate Sign, CRL Sign; EKU TLS Web Server Authentication, TLS Web Client Authentication
-\begin{frame}{Check 5: what is the key for?}
-  \vfill
-  \begin{center}\footnotesize
-    \begin{tabular}{@{}lll@{}}
-      \toprule
-      & \textbf{Key Usage} (what the key may do) & \textbf{Extended Key Usage} (for which job)\\
-      \midrule
-      leaf & Digital Signature & TLS Web Server Authentication\\
-      WE1 & Digital Signature, Certificate Sign, CRL Sign & TLS Web Server and Client Auth.\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \begin{center}\small
-    \nok\ a certificate for a client (\texttt{clientAuth} only) on a server: rejected\\[3pt]
-    \nok\ a key for signing e-mail on a web server: rejected
-  \end{center}
-  \vfill
-  \keymsg{A certificate is valid for one job, not for every job.}
-  \say{Key Usage mówi, jakie operacje wolno robić kluczem, a Extended Key Usage, do jakiej roli służy certyfikat: serwer TLS, klient TLS, podpis kodu. Przeglądarka wymaga serverAuth w liściu. W zadaniu 3 jeden przypadek to certyfikat klienta na serwerze.}
+  \keymsg{The name, \texttt{CA:TRUE} of every issuer, and the purpose of the key: all three were fields of Lecture 9.}
+  \say{Trzy sprawdzenia, których pola znamy z wykładu 9, na jednym slajdzie. Nazwa: liczy się tylko SAN; Chrome przestał patrzeć na Common Name w wersji 58 w 2017 roku. Gwiazdka zastępuje dokładnie jedną etykietę, i tylko z lewej (RFC 9525). Basic Constraints: każdy wystawca musi mieć CA:TRUE; pathlen:0 w WE1 znaczy, że pod nim mogą być tylko liście. Bez tego sprawdzenia każdy właściciel zwykłego certyfikatu mógłby wystawiać certyfikaty dla dowolnych stron: w 2002 roku Internet Explorer tego nie sprawdzał (Moxie Marlinspike), a na wykładzie 10 w zadaniu 3, krok 9, klient odrzucił taki łańcuch błędem invalid CA certificate. Key Usage mówi, jaką operację wolno wykonać kluczem, EKU, do jakiej roli służy certyfikat; przeglądarka wymaga serverAuth w liściu. W zadaniu 3 każde z tych trzech sprawdzeń ma swój przypadek.}
 \end{frame}
 
 \begin{frame}{Check 6: a trust anchor}
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[card=sViolet, text width=3.6cm, align=center] (g) at (0,0) {\textbf{GTS Root R4}\\ signed by itself\\ key \texttt{80:4C:D6:EB\ldots}};
+      \node[card=sRoot, text width=3.6cm, align=center] (g) at (0,0) {\textbf{GTS Root R4}\\ signed by itself\\ key \texttt{80:4C:D6:EB\ldots}};
       \node[card=sPink, text width=3.6cm, align=center] (m) at (5.4,0) {\textbf{``GTS Root R4''}\\ signed by itself\\ the attacker's key};
       \node[container, minimum width=3.4cm, minimum height=1.6cm] (ts) at (10.4,0) {};
       \node[font=\small\bfseries, anchor=south] at (ts.north) {\faArchive\ trust store};
-      \node[smallcard=sViolet] at (10.4,0) {GTS Root R4, \texttt{80:4C:\ldots}};
+      \node[smallcard=sRoot] at (10.4,0) {GTS Root R4, \texttt{80:4C:\ldots}};
       \draw[data] (g.south) to[bend right=20] node[below, font=\scriptsize] {in the store \ok} (ts.south);
       \node[font=\small, text=aWrite, below=0.15cm of m] {\nok\ not in the store};
     \end{tikzpicture}
@@ -955,38 +859,35 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 \begin{frame}{Task 3: check six chains yourself}
   \vfill
   \taskgoal{write the checks 1 to 5 and find the rule each of six chains breaks.}
-  \taskready{\texttt{certs\_ready.py}, which reads the fields of the certificates.}
+  \taskready{the six chains and the root; the library \texttt{cryptography}.}
   \vfill
   \opentask{Task3}{about 15 minutes}
   \vfill
-  \say{Około 15 minut. signed\_by to gotowa czarna skrzynka: sprawdza podpis i nazwę wystawcy. Najciekawsze TODO to gwiazdka w name\_matches. Sprawdzenia w kolejności ze slajdu Six checks on every path. Nieruszony plik wypisuje not done yet: TODO 1; ostatnie TODO 6 to return OK.}
+  \say{Około 15 minut. README podaje wywołania biblioteki cryptography: verify\_directly\_issued\_by jak w zadaniu 2 wykładu 10, daty, SAN, Basic Constraints i EKU. Najciekawsze TODO to gwiazdka w name\_matches. Wczytanie łańcuchów i wypisywanie wyników jest gotowe; program pokazuje pięć wyników dla każdego łańcucha i pierwsze sprawdzenie, które nie przeszło. Przed zadaniem zapytać: czy każde sprawdzenie jest potrzebne, czy któreś łapie to samo co inne?}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 3: what we saw}
-  % CHECKED: Task3/solution/check_chain.py; openssl verify -purpose sslserver -verify_hostname bob.example:
-  %   case2 error 10 at depth 1, case3 62, case4 79 at depth 1, case5 7 at depth 1, case6 26
+\begin{frame}[fragile]{Task 3: what we saw}
+  % CHECKED 2026-11-29: Task3/solution/check_chain.py rerun (cryptography 41.0.7); openssl verify -purpose sslserver
+  %   -verify_hostname bob.example: case1 OK, case2 error 10 at depth 1, case3 62, case4 79 at depth 1, case5 7 at depth 1, case6 26
   \vfill
-  \begin{center}\scriptsize
-    \begin{tabular}{@{}lcll@{}}
-      \toprule
-      case & & output & what it was\\
-      \midrule
-      1 & \ok & \texttt{OK} & a good chain\\
-      2 & \nok & \texttt{check 2: certificate 1 is not valid now (until 2026-06-30)} & an expired intermediate\\
-      3 & \nok & \texttt{check 3: bob.example is not in ['*.bob.example']} & a wildcard, not the bare name\\
-      4 & \nok & \texttt{check 4: certificate 1 (attacker.example) is not a CA} & the attacker's leaf as a CA\\
-      5 & \nok & \texttt{check 1: certificate 1 is not signed by a trusted root} & a fake ``Trusty Issuing CA 1''\\
-      6 & \nok & \texttt{check 5: the leaf is for ['clientAuth'], not for a server} & a client certificate\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
+\begin{termout}
+           1 signatures 2 dates      3 name       4 CA         5 server     verdict
+case1.pem  ok           ok           ok           ok           ok           @OK@
+case2.pem  ok           @FAIL@         ok           ok           ok           rejected by check 2
+case3.pem  ok           ok           @FAIL@         ok           ok           rejected by check 3
+case4.pem  ok           ok           ok           @FAIL@         ok           rejected by check 4
+case5.pem  @FAIL@         ok           ok           ok           ok           rejected by check 1
+case6.pem  ok           ok           ok           ok           @FAIL@         rejected by check 5
+\end{termout}
   \vfill
-  {\centering\small \texttt{openssl verify} agrees: errors 10, 62, 79, 7 (signature failure) and 26 (unsuitable purpose).\par}
+  {\centering\small case 2: an expired intermediate \quad 3: \texttt{*.bob.example} \quad 4: the attacker's leaf as a CA\\
+    5: a fake ``Trusty Issuing CA 1'' \quad 6: a client certificate\\[3pt]
+    \texttt{openssl verify} agrees: errors 10, 62, 79, 7 (signature failure) and 26 (unsuitable purpose).\par}
   \vfill
   \curious{pki/\#3.1}
   \keymsg{Each check catches a chain that passes all the others.}
-  \say{Wynik sprawdzony; OpenSSL daje te same diagnozy. W case4 wszystkie podpisy są prawdziwe, daty i nazwa też: łapie go tylko Basic Constraints. W case5 atakujący podrobił nazwę pośredniego, ale nie podpis roota. W symulatorze z linku jest scenariusz dla każdego sprawdzenia: fałszywy pośredni (podpis), wygasły pośredni (daty), gwiazdka (nazwa), liść jako CA, certyfikat klienta na serwerze; widać, które sprawdzenie pada i co mówi OpenSSL.}
+  \say{Wynik sprawdzony; OpenSSL daje te same diagnozy. Każdy łańcuch łamie dokładnie jedną regułę. W case4 wszystkie podpisy są prawdziwe, daty i nazwa też: łapie go tylko Basic Constraints. W case5 atakujący podrobił nazwę pośredniego, ale nie podpis roota. W symulatorze z linku jest scenariusz dla każdego sprawdzenia: fałszywy pośredni (podpis), wygasły pośredni (daty), gwiazdka (nazwa), liść jako CA, certyfikat klienta na serwerze; widać, które sprawdzenie pada i co mówi OpenSSL.}
 \end{frame}
 
 % ======================================================================
@@ -1063,7 +964,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}
     \begin{tikzpicture}
       \node[revdoc, text width=9.6cm, font=\footnotesize] (c) at (0,0) {%
-        {\large\textcolor{sBrown}{\faList}}\ \textbf{Certificate Revocation List} (version 2)\\[4pt]
+        {\large\faList}\ \textbf{Certificate Revocation List} (version 2)\\[4pt]
         \begin{tabular}{@{}ll@{}}
           Issuer & \texttt{CN = WE1} (Google Trust Services)\\
           Last Update & 15 Nov 2026 13:20:18\\
@@ -1071,8 +972,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
           \midrule
           \texttt{ACC40C19689A00140E48249D35E48D46} & revoked 3 Nov 2026 02:28
         \end{tabular}};
-      \node[smallcard=sViolet, anchor=north, text width=9.4cm] at ([yshift=-0.12cm]c.south)
-        {\faPen\ Signature of \textbf{WE1}\quad \texttt{ecdsa-with-SHA256}};
+      \node[smallcard=sBrown, anchor=north, text width=9.4cm] at ([yshift=-0.12cm]c.south)
+        {\casig{Signature of \textbf{WE1}}\quad \texttt{ecdsa-with-SHA256}};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -1128,34 +1029,29 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 \begin{frame}{Task 4: check a CRL}
   \vfill
   \taskgoal{check two certificates against a CRL; refuse a list that is old or fake.}
-  \taskready{\texttt{crl\_ready.py} and three CRLs: a good one, an old one, a fake one.}
+  \taskready{three CRLs (a good one, an old one, a fake one); the library \texttt{cryptography}.}
   \vfill
   \opentask{Task4}{about 10 minutes}
   \vfill
-  \say{Około 10 minut. Trzy listy: dobra, stara i fałszywa. Trzy TODO: podpis listy, świeżość, szukanie numeru seryjnego. Biblioteka ma gotowe crl.is\_signature\_valid i crl.get\_revoked\_certificate\_by\_serial\_number; gotowe linie są w README w zwiniętej podpowiedzi.}
+  \say{Około 10 minut. Cztery kroki: podpis listy (crl.is\_signature\_valid z kluczem publicznym CA), świeżość (now przed next\_update), szukanie numeru seryjnego (get\_revoked\_certificate\_by\_serial\_number) i data z powodem odwołania. Wszystkie wywołania są w README. Przed zadaniem zapytać: co powie stara lista o Carol, a co fałszywa?}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 4: what we saw}
-  % CHECKED: Task4/solution/check_crl.py output
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED 2026-11-29: Task4/solution/check_crl.py rerun (cryptography 41.0.7)
   \vfill
-  \begin{center}\scriptsize
-    \begin{tabular}{@{}ll@{}}
-      \toprule
-      list & output\\
-      \midrule
-      \texttt{crl.pem} & \texttt{list OK (next update 2027-12-31)}\\
-      & \texttt{bob.example \ \ serial 0x1001 not revoked} \ok\\
-      & \texttt{carol.example serial 0x1002 REVOKED on 2026-11-10 09:30:00, reason: keyCompromise} \nok\\
-      \rowcolor{AccentOrange!12}\texttt{old\_crl.pem} & \texttt{REJECT the list: too old (next update was 2026-10-08)}\\
-      \rowcolor{AccentOrange!12}\texttt{fake\_crl.pem} & \texttt{REJECT the list: bad signature}\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
+\begin{termout}
+crl.pem       list OK (next update 2027-12-31)
+    bob.example    serial 0x1001  not revoked
+    carol.example  serial 0x1002  @REVOKED on 2026-11-10 09:30:00, reason: key_compromise@
+old_crl.pem   @REJECT the list: too old (next update was 2026-10-08)@
+fake_crl.pem  @REJECT the list: bad signature@
+\end{termout}
+  \vfill
   {\centering\small The old list does not list Carol yet; the fake one is the attacker's, without Carol.\par}
   \vfill
-  \keymsg{Without steps 2 and 3, the old and the fake list would both say ``Carol is fine''.}
-  \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i plik trzeba wygenerować na nowo (checks/make\_files.py).}
+  \keymsg{Without the signature and the freshness checks, the old and the fake list would both say ``Carol is fine''.}
+  \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i pliki trzeba wygenerować na nowo (checks/make\_files.py), a potem uruchomić rozwiązania i poprawić wyniki.}
 \end{frame}
 
 % ======================================================================
@@ -1170,8 +1066,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
       \personnode{al}{0,0}{sIndigo}{Alice}
-      \node[person=sViolet] (r) at (11,0) {\faServer};
-      \node[font=\small\bfseries, text=sViolet, below=0.08cm of r, align=center] {OCSP responder\\ \footnotesize ocsp.sectigo.com};
+      \node[person=sBrown] (r) at (11,0) {\faServer};
+      \node[font=\small\bfseries, text=sBrown, below=0.08cm of r, align=center] {OCSP responder\\ \footnotesize ocsp.sectigo.com};
       \draw[data] (0.8,0.3) to node[above, font=\scriptsize] {serial \texttt{3E1D6026B4B0AEA279DCA2EFBBCED82B} of Sectigo DV E36?} (10.2,0.3);
       \draw[data] (10.2,-0.2) to node[below, font=\scriptsize] {signed answer, 278 bytes} (0.8,-0.2);
       \node[revdoc, font=\small, anchor=north] at (5.5,-0.9) {%
@@ -1179,7 +1075,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
           Cert Status & \textbf{good}\\
           This Update & 15 Nov 2026 13:37:32\\
           Next Update & 22 Nov 2026 13:37:31 \ (7 days)\\
-          Signature & \texttt{ecdsa-with-SHA256}
+          \casig{Signature} & \textcolor{sBrown}{\texttt{ecdsa-with-SHA256}}
         \end{tabular}};
     \end{tikzpicture}
   \end{center}
@@ -1238,8 +1134,8 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       \personnode{al}{0,0}{sIndigo}{Alice}
       \attackernode{m}{5,0}
       \node[privval, font=\scriptsize, anchor=south] at (5,0.65) {\faKey\ Carol's stolen key};
-      \node[person=sViolet] (r) at (10,0) {\faServer};
-      \node[font=\small\bfseries, text=sViolet, below=0.08cm of r] {OCSP responder};
+      \node[person=sBrown] (r) at (10,0) {\faServer};
+      \node[font=\small\bfseries, text=sBrown, below=0.08cm of r] {OCSP responder};
       \draw[data] (0.8,0) to node[above, font=\scriptsize] {is carol.example revoked?} (4.2,0);
       \draw[data, dashed, nLine] (5.8,0) -- (9.2,0);
       \node[text=AccentOrange, font=\LARGE\bfseries] at (6.3,0) {$\times$};
@@ -1259,116 +1155,74 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
 
 \begin{frame}{Task 5: OCSP and soft-fail}
   \vfill
-  \taskgoal{ask OCSP about two certificates, then decide by soft-fail and hard-fail.}
-  \taskready{\texttt{ocsp\_ready.py}, with the CA's OCSP responder inside the program.}
+  \taskgoal{ask OCSP about two certificates, then decide by soft-fail and by hard-fail.}
+  \taskready{\texttt{responder.py}: the CA's OCSP responder; the library \texttt{cryptography}.}
   \vfill
   \opentask{Task5}{about 14 minutes}
   \vfill
-  \say{Około 14 minut. Responder działa w tym samym programie, bez sieci, ale przyjmuje i zwraca prawdziwe bajty OCSP. Pięć TODO: zbudować żądanie, wysłać i sprawdzić podpis, sprawdzić świeżość, odczytać status, napisać decyzję dla obu polityk. Cztery przypadki: Bob, Carol, Carol z zablokowanym pytaniem i Carol ze starą odpowiedzią good, którą atakujący nagrał 5 listopada. Przed uruchomieniem zapytać: co da czwarty przypadek bez kroku 3?}
+  \say{Około 14 minut. Responder działa w tym samym programie, bez sieci, ale przyjmuje i zwraca prawdziwe bajty OCSP. Student buduje żądanie, sprawdza podpis odpowiedzi kluczem CA (jak na wykładzie 8), świeżość, czyta status i pisze decyzję dla obu polityk. Cztery przypadki: Bob, Carol, Carol z zablokowanym pytaniem i Carol ze starą odpowiedzią good, którą atakujący nagrał 5 listopada. Przed uruchomieniem zapytać: co da czwarty przypadek bez sprawdzenia świeżości?}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 5: what we saw}
-  % CHECKED: Task5/solution/ocsp_check.py output; request 69 bytes, response 262 to 264 bytes (good), 287 to 290 (revoked),
-  %   six runs (the ECDSA signature is 70 to 72 bytes); without the freshness check the last row is good, accept, accept
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED 2026-11-29: Task5/solution/ocsp_check.py rerun (cryptography 41.0.7); request 69 bytes, response 262 to 263 bytes
+  %   (GOOD) and 287 to 288 (REVOKED) in three runs; without the freshness check the last line is GOOD, accept, accept
   \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}lllll@{}}
-      \toprule
-      certificate & attacker? & answer & soft-fail & hard-fail\\
-      \midrule
-      \texttt{bob.example} & & good & accept & accept\\
-      \texttt{carol.example} & & revoked & reject & reject\\
-      \rowcolor{AccentOrange!12}\texttt{carol.example} & blocks OCSP & \texttt{None} & accept \nok & reject\\
-      \rowcolor{AccentOrange!12}\texttt{carol.example} & replays an old answer & \texttt{None} (too old) & accept \nok & reject\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  {\centering\small Without the freshness check, the old answer says \texttt{good}, and even hard-fail accepts.\par}
+\begin{termout}
+bob.example                                    answer: GOOD      soft-fail: accept  hard-fail: accept
+carol.example                                  answer: REVOKED   soft-fail: reject  hard-fail: reject
+carol.example  attacker blocks OCSP            answer: no answer soft-fail: @accept@  hard-fail: reject
+carol.example  attacker replays an old answer  answer: no answer soft-fail: @accept@  hard-fail: reject
+\end{termout}
+  \vfill
+  {\centering\small Without the freshness check, the old answer says \texttt{GOOD}, and even hard-fail accepts.\par}
   \vfill
   \keymsg{With soft-fail, one blocked question or one old answer turns a revoked certificate into a good one.}
-  \say{Wynik sprawdzony. Żądanie ma 69 bajtów, odpowiedź około 260 (good) albo 290 (revoked); podpis ECDSA ma 70 do 72 bajtów, więc rozmiar zmienia się o bajt lub dwa między uruchomieniami. Dwa ostatnie wiersze pokazują problem soft-fail: stara odpowiedź to żadna odpowiedź. Jak to naprawić, nie psując internetu?}
+  \say{Wynik sprawdzony. Żądanie ma 69 bajtów, odpowiedź około 263 (good) albo 288 (revoked); podpis ECDSA ma 70 do 72 bajtów, więc rozmiar zmienia się o bajt między uruchomieniami. Dwa ostatnie wiersze pokazują problem soft-fail: stara odpowiedź to żadna odpowiedź. Jak to naprawić, nie psując internetu?}
 \end{frame}
 
-% source: RFC 6066, section 8 (status_request); RFC 9846, section 4.5.1.1 (RFC 8446: 4.4.2.1) (OCSP status in the CertificateEntry)
+% source: RFC 6066, section 8 (status_request); RFC 9846, section 4.5.1.1 (RFC 8446: 4.4.2.1) (OCSP status in the CertificateEntry);
+%   RFC 7633 (TLS Feature extension, Must-Staple); Let's Encrypt "Ending OCSP Support in 2025": Must-Staple orders fail from 30 Jan 2025
+%   (new accounts), all from 7 May 2025
 \begin{frame}{OCSP stapling}
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[person=sViolet] (r) at (0,1.4) {\faServer};
-      \node[font=\scriptsize\bfseries, text=sViolet, left=0.1cm of r] {OCSP responder};
+      \node[person=sBrown] (r) at (0,1.4) {\faServer};
+      \node[font=\scriptsize\bfseries, text=sBrown, left=0.1cm of r] {OCSP responder};
       \node[person=sTeal] (b) at (9,1.4) {\faServer};
       \node[font=\scriptsize\bfseries, text=sTealText, right=0.1cm of b] {Bob's server};
       \personnode{al}{0,-1.2}{sIndigo}{Alice}
       \draw[data] (r) -- node[above, font=\scriptsize] {a fresh signed answer, every few hours} (b);
       \draw[data] (b.south) |- (al.east);
-      \node[smallcard=sTeal, font=\small] at (4.5,-1.0) {\cert\ certificate \;+\; \textcolor{sBrown}{\faPaperclip\ the answer}};
+      \node[smallcard=sTeal, font=\small] at (4.5,-1.0) {\cert\ certificate \;+\; \faPaperclip\ the answer, \casig{signed by the CA}};
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{center}\small privacy \ok\ the CA does not see Alice \qquad speed \ok\ no extra connection\end{center}
-  {\centering\footnotesize TLS extension \texttt{status\_request} (RFC 6066); in TLS 1.3 the answer travels inside the Certificate message.\par}
+  {\centering\footnotesize TLS extension \texttt{status\_request} (RFC 6066); in TLS 1.3 the answer travels inside the Certificate message.\\[3pt]
+    \textbf{Must-Staple} (RFC 7633): the certificate says ``I always come with a staple''; rarely used.\par}
   \vfill
-  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale co, jeśli atakujący po prostu nie dołączy odpowiedzi?}
-\end{frame}
-
-% source: RFC 7633 (TLS Feature extension, OID 1.3.6.1.5.5.7.1.24); Let's Encrypt "Ending OCSP Support in 2025": Must-Staple orders fail from 30 Jan 2025 (new accounts), all from 7 May 2025
-\samedot
-\begin{frame}{Must-Staple}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \node[card=sTeal, text width=5.4cm, font=\small] (c) at (0,0) {\cert\ \textbf{carol.example}\\ \ldots\\ TLS Feature: \texttt{status\_request}};
-      \draw[annot] (-2.8,-0.62) rectangle (2.8,-0.18);
-      \node[font=\small, text=AccentOrange, anchor=west] at (3.1,-0.4) {``I always come with a staple'' \ (RFC 7633)};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small The attacker with Carol's stolen key and certificate, without a staple $\to$ the client rejects \ok\par}
-  \vfill
-  \probbox{Rarely used}{One missing staple takes the site down. Let's Encrypt stopped offering Must-Staple in 2025.}
-  \say{Must-Staple zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. W praktyce prawie nikt go nie używał, bo serwery nie zawsze miały świeżą odpowiedź. Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
+  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale atakujący z kluczem Carol po prostu nie dołączy odpowiedzi. Na to jest Must-Staple: rozszerzenie certyfikatu, które mówi, że bez odpowiedzi OCSP certyfikat jest nieważny; zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. Prawie nikt go nie używał, bo jeden brak świeżej odpowiedzi wyłączał stronę; Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
 \end{frame}
 
 % CHECKED: Python 3.12 docs, ssl.VERIFY_DEFAULT: "certificate revocation lists (CRLs) are not checked";
 %   python3: create_default_context().verify_flags = VERIFY_X509_TRUSTED_FIRST only
-% source: Mozilla Hacks, 19 Aug 2025: CRLite on for all desktop users since Firefox 137 (April 2025); Chrome CRLSets since 2012 (ImperialViolet, 5 Feb 2012)
+% source: Mozilla Hacks, 19 Aug 2025: CRLite on for all desktop users since Firefox 137 (April 2025); Chrome CRLSets since 2012 (ImperialViolet, 5 Feb 2012);
+%   Larisch, Choffnes, Levin, Maggs, Mislove, Wilson, "CRLite", IEEE S&P 2017 (a cascade of Bloom filters built from the CT logs)
 \begin{frame}{What browsers do today}
   \vfill
   \begin{center}\small
     \begin{tabular}{@{}clp{10.6cm}@{}}
       \LARGE\faChrome & Chrome & no OCSP questions; a small list of important revocations is pushed to it (\textbf{CRLSets}, since 2012)\\[8pt]
-      \LARGE\faFirefox & Firefox & \textbf{CRLite}: all revocations, compressed, pushed to the browser (on by default since 2025)\\[8pt]
+      \LARGE\faFirefox & Firefox & \textbf{CRLite}: all revocations, packed into a small filter built from the CT logs, pushed to the browser (on by default since 2025)\\[8pt]
       \LARGE\faSafari & Safari & Apple pushes its own revocation data to its devices\\[8pt]
       \LARGE\faTerminal & Python, \texttt{curl} & \textbf{no revocation check by default} (OpenSSL): the code of Task 1 would accept a revoked certificate
     \end{tabular}
   \end{center}
   \vfill
   \keymsg{The trend: the browser gets the revocations in advance and asks nobody during the connection.}
-  \say{Przeglądarki przestały pytać w czasie połączenia. CRLSets w Chrome zawierają tylko wybrane, ważne odwołania. Firefox z CRLite ma wszystkie. Szczegóły zmieniają się co roku, więc mówię tylko o kierunku. Ostatni wiersz to praktyczny wniosek: create\_default\_context z zadania 1 nie sprawdza odwołania; trzeba samemu włączyć VERIFY\_CRL\_CHECK\_LEAF i wczytać listę (load\_verify\_locations), jak w zadaniu 4. curl z OpenSSL też nie sprawdza bez --crlfile; curl na Windows (Schannel) pyta system, który sprawdza.}
-\end{frame}
-
-% source: Larisch, Choffnes, Levin, Maggs, Mislove, Wilson, "CRLite", IEEE S&P 2017
-\samedot
-\begin{frame}{CRLite: a filter cascade}
-  \vfill
-  \bigdef{\textbf{Bloom filter}: a compact bit array that answers ``surely not in the set'' or ``maybe in the set''.}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[hw, minimum width=3cm, font=\small] (all) at (0,0) {all certificates\\ in the CT logs};
-      \node[revdoc, minimum width=2.6cm, align=center, font=\small] (f1) at (4.0,0) {filter 1\\ ``maybe revoked?''};
-      \node[revdoc, minimum width=2.2cm, align=center, font=\small] (f2) at (8.0,0) {filter 2\\ ``maybe good?''};
-      \node[revdoc, minimum width=1.6cm, align=center, font=\small] (f3) at (11.4,0) {filter 3\\ \ldots};
-      \draw[data] (all) -- (f1); \draw[data] (f1) -- node[above, font=\tiny] {its mistakes} (f2);
-      \draw[data] (f2) -- node[above, font=\tiny] {its mistakes} (f3);
-      \node[font=\scriptsize, text=gray, below=0.15cm of f3] {until no mistakes are left};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small It works because the CT logs (Lecture 10) list \textbf{every} certificate: each mistake of a filter can be found and fixed by the next one.\\
-    The answer is computed in the browser: offline, private, no soft-fail.\par}
-  \say{Można pominąć. Pomysł z pracy Larischa i innych (IEEE S\&P 2017). Działa, bo dzięki logom Certificate Transparency z wykładu 10 znamy wszystkie certyfikaty, więc filtr można sprawdzić na całym zbiorze i usunąć jego pomyłki kolejnymi warstwami.}
+  \say{Przeglądarki przestały pytać w czasie połączenia. CRLSets w Chrome zawierają tylko wybrane, ważne odwołania. Firefox z CRLite ma wszystkie: kaskadę filtrów Blooma (zwarta tablica bitów, która odpowiada na pewno nie albo może tak), zbudowaną na zbiorze wszystkich certyfikatów z logów Certificate Transparency z wykładu 10; dlatego każdą pomyłkę filtra da się znaleźć i poprawić następną warstwą (Larisch i inni, IEEE S\&P 2017). Odpowiedź liczy przeglądarka u siebie: bez sieci, bez soft-fail. Szczegóły zmieniają się co roku, więc mówię tylko o kierunku. Ostatni wiersz to praktyczny wniosek: create\_default\_context z zadania 1 nie sprawdza odwołania; trzeba samemu włączyć VERIFY\_CRL\_CHECK\_LEAF i wczytać listę (load\_verify\_locations), jak w zadaniu 4. curl z OpenSSL też nie sprawdza bez --crlfile; curl na Windows (Schannel) pyta system, który sprawdza.}
 \end{frame}
 
 % source: Let's Encrypt, "6-Day and IP Address Certificates Are Generally Available", 15 Jan 2026 (first 6-day certificate 20 Feb 2025, allowlisted)
@@ -1376,7 +1230,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   \begin{center}
     \begin{tikzpicture}[x=1.1cm]
-      \fill[sBrown!30] (0,0.4) rectangle (7,0.8); \draw[sBrown, thick] (0,0.4) rectangle (7,0.8);
+      \fill[nFill] (0,0.4) rectangle (7,0.8); \draw[nLine, thick] (0,0.4) rectangle (7,0.8);
       \node[font=\small, anchor=east] at (-0.1,0.6) {an OCSP answer or a CRL};
       \node[font=\small, anchor=west] at (7.1,0.6) {7 to 10 days};
       \fill[sTeal!30] (0,-0.4) rectangle (6,0); \draw[sTeal, thick] (0,-0.4) rectangle (6,0);
@@ -1388,7 +1242,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
   \vfill
   {\centering\small If the certificate dies before the news of its revocation would arrive, revocation hardly matters.\par}
   \vfill
-  {\centering\small Let's Encrypt offers 6-day certificates to everyone (since 2026). All public certificates get shorter (Lecture 10).\par}
+  {\centering\small Let's Encrypt offers 6-day certificates to everyone (since 2026).\\ All public certificates get shorter (Lecture 10): at most 200 days now, 47 days from March 2029.\par}
   \say{Zamiast odwoływać, pozwalamy wygasnąć. Jeśli certyfikat żyje 6 dni, a odpowiedź OCSP 7 dni (GitHub), a lista CRL 10 dni (WE1), odwołanie i tak nie zadziała szybciej niż wygaśnięcie. Harmonogram skracania ważności był w wykładzie 10.}
 \end{frame}
 
@@ -1446,7 +1300,8 @@ X509v3 CRL Distribution Points:
 % ======================================================================
 
 % CHECKED: checks/real/s_client_coventry.txt: New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384;
-%   Server Temp Key: X25519, 253 bits; Peer signature type: ECDSA
+%   Server Temp Key: X25519, 253 bits; Peer signature type: ECDSA; OCSP response: no response sent;
+%   SSL handshake has read 2788 bytes and written 409 bytes; Verification: OK
 % source: RFC 9846 (July 2026, obsoletes RFC 8446 of August 2018), section 2, figure 1
 \begin{frame}{The TLS 1.3 handshake in one picture}
   \begin{center}\handshake{none}{0}\end{center}
@@ -1454,7 +1309,7 @@ X509v3 CRL Distribution Points:
   {\centering\footnotesize \texttt{www.coventry.ac.uk}: TLSv1.3, X25519, \texttt{TLS\_AES\_256\_GCM\_SHA384}, ECDSA signature.
     \textcolor{gray}{(simplified: no resumption)}\par}
   \curious{pki/\#5.1}
-  \say{Uproszczony obraz z RFC 9846 (lipiec 2026, zastąpiło RFC 8446 z 2018; protokół ten sam), bez wznowienia sesji i 0-RTT. Po dwóch pierwszych komunikatach, ClientHello i ServerHello z udziałami klucza (key share), wszystko jest szyfrowane kluczem z wymiany X25519 z wykładu 5. Teraz krok po kroku. W symulatorze z linku można przejść ten handshake komunikat po komunikacie. Gdyby ktoś pytał o wznowienie: przy wznowieniu sesji (PSK) serwer nie wysyła certyfikatu, a tożsamość pochodzi z pierwszego, pełnego połączenia.}
+  \say{Uproszczony obraz z RFC 9846 (lipiec 2026, zastąpiło RFC 8446 z 2018; protokół ten sam), bez wznowienia sesji i 0-RTT. Po dwóch pierwszych komunikatach, ClientHello i ServerHello z udziałami klucza (key share), wszystko jest szyfrowane kluczem z wymiany X25519 z wykładu 5. Teraz krok po kroku. W symulatorze z linku można przejść ten handshake komunikat po komunikacie. Gdyby ktoś pytał o wznowienie: przy wznowieniu sesji (PSK) serwer nie wysyła certyfikatu, a tożsamość pochodzi z pierwszego, pełnego połączenia. Całość można zobaczyć poleceniem openssl s\_client -connect www.coventry.ac.uk:443 -status (wynik z 15 listopada w checks/real): podpis ECDSA w CertificateVerify, klucz X25519, Verification: OK, brak staple; klient przeczytał 2788 bajtów, w większości trzy certyfikaty.}
 \end{frame}
 
 \newcommand{\hssteps}[1]{%
@@ -1537,49 +1392,32 @@ X509v3 CRL Distribution Points:
   \say{Spacje na początku chronią przed starymi atakami, w których ten sam podpis dało się użyć w innym protokole. Tekst z napisem server albo client sprawia, że podpisu serwera nie można podać jako podpisu klienta. Bajt 00 na szerokość nie jest w skali. W zadaniu 6 zbudujecie te 130 bajtów. Link do symulatora jest przy wyniku zadania 6, bo jego przyciski pokazują werdykty zadania.}
 \end{frame}
 
-% CHECKED: checks/real/s_client_coventry.txt (15 Nov 2026)
-\samedot
-\begin{frame}[fragile]{Seen for real}
-\begin{lstlisting}[style=term]
-$ openssl s_client -connect www.coventry.ac.uk:443 -servername www.coventry.ac.uk -status
-OCSP response: no response sent                  <- no staple (and the leaf has no OCSP address)
-Peer signing digest: SHA256
-Peer signature type: ECDSA                       <- CertificateVerify
-Server Temp Key: X25519, 253 bits                <- the key shares
-SSL handshake has read 2788 bytes and written 409 bytes
-Verification: OK                                 <- the six checks
-New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
-\end{lstlisting}
-  \vfill
-  \keymsg{One command shows every part of this section.}
-  \say{Można pominąć. Prawdziwe linie z 15 listopada 2026, pełny wynik w checks/real. Klient przeczytał 2788 bajtów, z czego większość to trzy certyfikaty.}
-\end{frame}
-
 \begin{frame}{Task 6: CertificateVerify by hand}
   \vfill
   \taskgoal{build the 130 bytes a TLS 1.3 server signs and check three signatures.}
-  \taskready{\texttt{handshake\_ready.py}: Bob's certificate, the hash, three signatures.}
+  \taskready{Bob's certificate, a transcript hash and three signatures; the library \texttt{cryptography}.}
   \vfill
   \opentask{Task6}{about 10 minutes}
   \vfill
-  \say{Około 10 minut. Trzy podpisy: od Boba, od atakującego z kopią certyfikatu Boba, i stary podpis Boba z wczorajszego połączenia. Weryfikacja jak w wykładzie 8: public\_key().verify.}
+  \say{Około 10 minut. Trzy podpisy: od Boba, od atakującego z kopią certyfikatu Boba, i stary podpis Boba z wczorajszego połączenia. Student składa 130 bajtów z tabeli w README i weryfikuje jak w wykładzie 8: public\_key().verify. Przed zadaniem zapytać: który z trzech podpisów przejdzie?}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 6: what we saw}
-  % CHECKED: Task6/solution/certificate_verify.py output
+\begin{frame}[fragile]{Task 6: what we saw}
+  % CHECKED 2026-11-29: Task6/solution/certificate_verify.py rerun (cryptography 41.0.7)
   \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}llcl@{}}
-      \toprule
-      who & output & & why\\
-      \midrule
-      Bob, today & \texttt{signature OK} & \ok & \\
-      attacker with Bob's certificate & \texttt{signature BAD} & \nok & the certificate, but not the key\\
-      attacker replays Bob's old signature & \texttt{signature BAD} & \nok & it was made over another transcript\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
+\begin{termout}
+signed content: 130 bytes
+bytes 64 to 97: b'TLS 1.3, server CertificateVerify\x00'
+Bob, today                            signature OK
+attacker with Bob's certificate       signature @BAD@
+attacker replays Bob's old signature  signature @BAD@
+\end{termout}
+  \vfill
+  \begin{columns}[t,onlytextwidth]
+    \column{0.48\textwidth}\stepbox{The attacker with Bob's certificate}{has the certificate, which is public, but not Bob's private key.}
+    \column{0.48\textwidth}\stepbox{Bob's old signature}{was made over another transcript: every handshake has fresh random bytes.}
+  \end{columns}
   \vfill
   \curious{pki/\#5.3}
   \keymsg{Only the key owner, in this very handshake, can make a CertificateVerify that passes.}
@@ -1642,7 +1480,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
         \node[font=\scriptsize\bfseries, text=sTealText, below=0.05cm of b] {Bob's server};
         \node[container, minimum width=3cm, minimum height=1.1cm] (ts) at (0,-1.9) {};
         \node[font=\scriptsize, anchor=north] at (ts.south) {trust store for clients};
-        \node[smallcard=sViolet] at (0,-1.9) {Bob Staff CA \ok};
+        \node[smallcard=sRoot] at (0,-1.9) {Bob Staff CA \ok};
         \node[smallcard=nLine, text=gray] (p) at (0,-3.3) {120 public roots};
         \draw[aWrite, thick] (p.south west) -- (p.north east);
       \end{tikzpicture}
@@ -1655,32 +1493,28 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
 \begin{frame}{Task 7: log in with a certificate}
   \vfill
   \taskgoal{log in to Bob's server as Alice, then without a certificate, then as the attacker.}
-  \taskready{\texttt{mtls\_ready.py}, which starts Bob's server.}
+  \taskready{\texttt{server.py}, which starts Bob's server; certificates for Alice and the attacker.}
   \vfill
   \opentask{Task7}{about 10 minutes}
   \vfill
-  \say{Około 10 minut. Jedna nowa funkcja: context.load\_cert\_chain(certyfikat, klucz) po stronie klienta. Atakujący ma certyfikat z nazwą Alice, ale zrobił go sam.}
+  \say{Około 10 minut. Jedna nowa funkcja: context.load\_cert\_chain(certyfikat, klucz) po stronie klienta; serwer jest gotowy w server.py. Atakujący ma certyfikat z nazwą Alice, ale zrobił go sam. Przed zadaniem zapytać: czy serwer wpuści atakującego, skoro jego certyfikat mówi Alice?}
 \end{frame}
 
 \samedot
-\begin{frame}{Task 7: what we saw}
-  % CHECKED: Task7/solution/client.py output (three runs, the same)
+\begin{frame}[fragile]{Task 7: what we saw}
+  % CHECKED 2026-11-29: Task7/solution/client.py rerun three times, the same output (Python 3.12.3, OpenSSL 3.0.13)
   \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}llc@{}}
-      \toprule
-      client & output & \\
-      \midrule
-      Alice & \texttt{hello, Alice: you are logged in} & \ok\\
-      no certificate & \texttt{rejected: TLSV13\_ALERT\_CERTIFICATE\_REQUIRED} & \nok\\
-      attacker & \texttt{rejected: TLSV1\_ALERT\_UNKNOWN\_CA} \ \ (the certificate also says ``Alice'') & \nok\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
+\begin{termout}
+Alice           hello, Alice: you are logged in
+no certificate  rejected: @TLSV13_ALERT_CERTIFICATE_REQUIRED@
+attacker        rejected: @TLSV1_ALERT_UNKNOWN_CA@
+\end{termout}
+  \vfill
+  {\centering\small The attacker's certificate also says \texttt{CN = Alice}, but its issuer is not Bob Staff CA.\par}
   \vfill
   \curious{pki/\#5.5}
   \keymsg{The name in a client certificate means nothing until the issuer is checked.}
-  \say{Wynik sprawdzony. W TLS 1.3 klient często dowiaduje się o odrzuceniu dopiero przy czytaniu, bo jego Finished leci na końcu. Dlatego w zadaniu recv jest w tym samym try co wrap\_socket. W symulatorze z linku można przejść stronę klienta w handshake mTLS komunikat po komunikacie.}
+  \say{Wynik sprawdzony. W TLS 1.3 klient często dowiaduje się o odrzuceniu dopiero przy czytaniu, bo jego certyfikat i Finished lecą na końcu. Dlatego w zadaniu recv jest w tym samym try co wrap\_socket. W symulatorze z linku można przejść stronę klienta w handshake mTLS komunikat po komunikacie.}
 \end{frame}
 
 % ======================================================================
@@ -1696,7 +1530,7 @@ New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
       \node[person=sTeal] (api) at (6,0) {\faServer};
       \node[font=\small\bfseries, text=sTealText, below=0.05cm of api] {api.bob.example};
       \draw[data] (app) -- (api);
-      \foreach \x in {1.5,2.3,3.1,3.9,4.7} \node[smallcard=sViolet, minimum width=0.6cm] at (\x,1.4) {\cert};
+      \foreach \x in {1.5,2.3,3.1,3.9,4.7} \node[smallcard=sRoot, minimum width=0.6cm] at (\x,1.4) {\cert};
       \node[smallcard=sPink, minimum width=0.6cm] at (5.5,1.4) {\cert};
       \node[font=\scriptsize, text=gray] at (3.5,2.0) {more than 100 trusted roots};
     \end{tikzpicture}
@@ -1795,7 +1629,7 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
 \begin{frame}{Task 8: pins and renewals}
   \vfill
   \taskgoal{compute two kinds of pins and see which renewals Bob's app accepts.}
-  \taskready{\texttt{pins\_ready.py} and four certificates of \texttt{api.bob.example}.}
+  \taskready{four certificates of \texttt{api.bob.example}; \texttt{hashlib}, \texttt{base64}, \texttt{cryptography}.}
   \vfill
   \opentask{Task8}{about 10 minutes}
   \vfill
@@ -1803,27 +1637,23 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
 \end{frame}
 
 \samedot
-\begin{frame}{Task 8: what we saw}
-  % CHECKED: Task8/solution/pins.py output; the key pins equal the openssl command above
+\begin{frame}[fragile]{Task 8: what we saw}
+  % CHECKED 2026-11-29: Task8/solution/pins.py rerun; the key pin of api_2026.pem equals the openssl command of How a pin is computed
   \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}lccl@{}}
-      \toprule
-      certificate & certificate pin & key pin & \\
-      \midrule
-      \texttt{api\_2026.pem} & match & match & \\
-      \texttt{api\_2027\_same\_key.pem} & NO & match & renewal with the same key\\
-      \rowcolor{AccentOrange!12}\texttt{api\_2027\_new\_key.pem} & NO & NO & a new key: the app stops working \nok\\
-      \texttt{api\_2027\_backup\_key.pem} & NO & match & the backup key was pinned in 2026 \ok\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
+\begin{termout}[basewidth=0.5em]
+app cert pin: YG8DPNekiK+QyyAVTSAYvpVlTXSPIcO51TvSbnO5GVE=
+app key pins: ['/Bbx1A2gOvArfgXexc8HhPf+aZ1GbF9+OPlh0/gtaFQ=', '80E24poONJAEyvB/qmN1uvdylRrWLUT6ExA0k7hu+I4=']
+api_2026.pem               cert pin: match  key pin: match
+api_2027_same_key.pem      cert pin: @NO@     key pin: match
+api_2027_new_key.pem       cert pin: @NO@     key pin: @NO@
+api_2027_backup_key.pem    cert pin: @NO@     key pin: match
+\end{termout}
   \vfill
   {\centering\small Every renewal breaks a certificate pin; a key pin survives a renewal with the same key, or with the pinned backup key.\par}
   \vfill
   \curious{pki/\#6.2}
   \keymsg{Pin the key (SPKI), not the certificate, and always pin a backup key that you keep offline.}
-  \say{Wynik sprawdzony; piny zgadzają się z poleceniem openssl ze slajdu How a pin is computed. Porównać z przewidywaniami z tablicy. W symulatorze z linku można odnowić certyfikat i zobaczyć, który pin przetrwa.}
+  \say{Wynik sprawdzony; piny zgadzają się z poleceniem openssl ze slajdu How a pin is computed. Porównać z przewidywaniami z tablicy. Nowy klucz, którego nikt nie przypiął: aplikacja przestaje działać, aż użytkownicy zainstalują aktualizację. W symulatorze z linku można odnowić certyfikat i zobaczyć, który pin przetrwa.}
 \end{frame}
 
 \begin{frame}{The risk: a new key}
@@ -1845,22 +1675,6 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
 \end{frame}
 
 % source: RFC 7469 (April 2015); deprecated in Chrome 67 (2018), removed in Chrome 72 (January 2019) and Firefox 72 (January 2020)
-\begin{frame}{HPKP: pinning for the web, and its end}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}lp{11.4cm}@{}}
-      \textbf{2015} & HTTP Public Key Pinning (RFC 7469): a site sends \texttt{Public-Key-Pins: pin-sha256="..."; max-age=...},
-        and the browser remembers the pins.\\[6pt]
-      \textbf{problems} & a wrong pin locks the site out for months (``HPKP suicide'');
-        an attacker who takes over a server can set \textbf{their own} pins and ask for a ransom; very few sites used it.\\[6pt]
-      \textbf{2019 to 2020} & removed from Chrome and Firefox. Instead: Certificate Transparency (Lecture 10).
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{Pinning for the whole web was too dangerous; it stayed only in apps.}
-  \say{HPKP to pinning dla zwykłych stron WWW, ustawiany nagłówkiem. Pomysł był dobry, ale jeden błąd administratora blokował stronę dla wszystkich odwiedzających na długie miesiące. Przeglądarki go usunęły; zamiast tego certyfikaty muszą być w logach CT, więc fałszywy certyfikat da się wykryć.}
-\end{frame}
-
 \samedot
 \begin{frame}{Should you pin?}
   \vfill
@@ -1873,8 +1687,52 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
   \vfill
   {\centering\small Pin the key (SPKI) \;$\cdot$\; set an expiration \;$\cdot$\; keep a backup key offline \;$\cdot$\; test the rotation\par}
   \vfill
+  {\centering\footnotesize\textcolor{gray}{Pinning for web sites (HPKP, 2015) locked sites out after one wrong pin; browsers removed it in 2019 and 2020.}\par}
+  \vfill
   \keymsg{Pinning adds safety against other CAs, at the price of your own outages.}
-  \say{Dziś wiele firm rezygnuje z pinningu albo przypina tylko klucze własnego prywatnego CA.}
+  \say{Dziś wiele firm rezygnuje z pinningu albo przypina tylko klucze własnego prywatnego CA. Dla zwykłych stron WWW pinning był: HPKP (HTTP Public Key Pinning, RFC 7469 z 2015 roku), ustawiany nagłówkiem odpowiedzi; jeden błędny pin blokował stronę dla odwiedzających na miesiące, a atakujący, który przejął serwer, mógł ustawić własne piny. Chrome usunął HPKP w 2019 roku, Firefox w 2020; zamiast tego fałszywe certyfikaty wykrywają logi Certificate Transparency z wykładu 10.}
+\end{frame}
+
+% ======================================================================
+\section[PKI in three lectures]{PKI in three lectures}
+% ======================================================================
+
+\begin{frame}{PKI in three lectures}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \x/\ic/\head/\items in {
+          0/\faCertificate/{Lecture 9\\ the certificate}/{%
+            \ok\ a name and a public key,\\ \phantom{\ok\ }signed by a CA\\
+            \ok\ the name in the SAN, wildcards\\
+            \ok\ \texttt{CA:TRUE} or \texttt{CA:FALSE}\\
+            \ok\ Key Usage and EKU\\
+            \ok\ DER and PEM\\
+            \ok\ a self-signed certificate},
+          5.0/\faLandmark/{Lecture 10\\ who issues it, how it lives}/{%
+            \ok\ root, intermediate, leaf\\
+            \ok\ trust stores, root programs\\
+            \ok\ the root key offline, an HSM\\
+            \ok\ CSR; DV, OV, EV; ACME\\
+            \ok\ Certificate Transparency\\
+            \ok\ 200 days now, 47 from 2029},
+          10.0/\faClipboardCheck/{Lecture 11\\ how it is checked and revoked}/{%
+            \ok\ path building, SKI, AKI\\
+            \ok\ the six checks\\
+            \ok\ revocation: CRL, OCSP,\\ \phantom{\ok\ }stapling, CRLite\\
+            \ok\ short-lived certificates\\
+            \ok\ CertificateVerify in TLS 1.3\\
+            \ok\ mutual TLS, pinning}} {
+        \node[hw, minimum width=4.7cm, minimum height=4.6cm, anchor=north] at (\x,0) {};
+        \node[text=DeepBlue, font=\Large] at (\x,-0.45) {\ic};
+        \node[font=\small\bfseries, text=DeepBlue, align=center, anchor=north] at (\x,-0.8) {\head};
+        \node[font=\scriptsize, text=nInk, align=left, text width=4.3cm, anchor=north] at (\x,-1.7) {\items};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{A certificate is worth only as much as the checks that a client makes on it.}
+  \say{Podsumowanie całego bloku PKI. Wykład 9: czym jest certyfikat i jakie ma pola. Wykład 10: kto go wystawia, skąd komputer zna rooty, jak certyfikat powstaje, jest logowany, odnawiany i wygasa. Wykład 11: jak klient buduje ścieżkę, jakie sześć sprawdzeń robi, jak działa odwołanie i gdzie certyfikat pojawia się w TLS. Poprosić studentów, żeby przy każdym punkcie powiedzieli jedno zdanie; to dobra powtórka przed egzaminem.}
 \end{frame}
 
 \end{document}

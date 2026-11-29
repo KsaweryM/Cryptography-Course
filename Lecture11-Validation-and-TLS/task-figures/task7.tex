@@ -6,9 +6,9 @@
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
   \node[person=sTeal] (s) at (14.5,0) {\faServer};
-  \node[font=\small\bfseries, text=sTealText, below=0.08cm of s, align=center] (sl) {Bob's server, bob.example\\ \footnotesize (\texttt{mtls\_ready.py})};
-  \node[container, minimum width=4.2cm, minimum height=1.0cm, anchor=north] (ts) at (14.5,-1.95) {};
-  \node[smallcard=sViolet] at (ts.center) {\faArchive\ trusts for clients: Bob Staff CA};
+  \node[font=\small\bfseries, text=sTealText, below=0.08cm of s, align=center] (sl) {Bob's server, bob.example\\ \footnotesize (\texttt{server.py})};
+  \node[container, minimum width=5.8cm, minimum height=1.0cm, anchor=north] (ts) at (14.5,-1.95) {};
+  \node[smallcard=sRoot] at (ts.center) {\faArchive\ trusts for clients: Bob Staff CA};
   \foreach \k/\p/\c/\ic/\t in {0/sIndigo/sIndigo/\faUser/{\cert\ CN = Alice, issued by Bob Staff CA},
       1/sIndigo/nLine/\faUser/{no certificate},
       2/sPink/sPink/\faUserSecret/{\cert\ CN = Alice, issued by ``Alice'' (made by the attacker)}} {
@@ -21,7 +21,7 @@
   \node[font=\small\bfseries, text=sIndigo, anchor=east] at (-0.6,1.6) {Alice};
   \node[font=\small\bfseries, text=gray, anchor=east] at (-0.6,0) {Alice};
   \node[font=\small\bfseries, text=sPinkText, anchor=east] at (-0.6,-1.6) {Attacker};
-  \node[todo, anchor=north] at (6,-3.0) {\textbf{1} trust the server's root \quad \textbf{2} load your certificate and key \quad
+  \node[todo, anchor=north] at (6,-3.4) {\textbf{1} trust the server's root \quad \textbf{2} load your certificate and key \quad
     \textbf{3} connect, read the answer};
 \end{tikzpicture}
 \end{document}

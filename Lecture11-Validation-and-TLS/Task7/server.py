@@ -1,4 +1,4 @@
-"""Ready parts of Task 7: Bob's server that asks every client for a certificate. Do not change this file.
+"""Ready part of Task 7: Bob's server that asks every client for a certificate. You do not need to change this file.
 
 The server is bob.example on 127.0.0.1. Its own certificate comes from the Trusty CA.
 It accepts only clients whose certificate was issued by "Bob Staff CA", Bob's private CA for his staff,
@@ -12,9 +12,6 @@ import threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 CERTS = os.path.join(HERE, "certs")
 
-SERVER_ROOT = os.path.join(CERTS, "server_root.pem")       # the root the client trusts for the server
-ALICE = (os.path.join(CERTS, "alice.pem"), os.path.join(CERTS, "alice.key"))
-ATTACKER = (os.path.join(CERTS, "attacker.pem"), os.path.join(CERTS, "attacker.key"))
 
 
 def _serve(listener, context):

@@ -1,52 +1,74 @@
-"""Task 3: check six certificate chains yourself. Each case breaks at most one rule."""
-from certs_ready import (NOW, load_chain, load_store, name_of, signed_by, valid_from, valid_until,
-                         dns_names, is_ca, key_purposes)
+# Task 3: write the checks 1 to 5 yourself and find the rule that each of six chains breaks.
+# The library calls are described in README.md.
+import datetime
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature
+from cryptography.x509.oid import ExtendedKeyUsageOID
 
-# (the file the server sent, the name Alice typed)
-CASES = [
-    ("case1.pem", "bob.example"),
-    ("case2.pem", "bob.example"),
-    ("case3.pem", "bob.example"),
-    ("case4.pem", "bob.example"),
-    ("case5.pem", "bob.example"),
-    ("case6.pem", "bob.example"),
-]
+now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)   # the time now, in UTC
+host = "bob.example"                                                       # the name Alice typed
+files = ["case1.pem", "case2.pem", "case3.pem", "case4.pem", "case5.pem", "case6.pem"]
 
-
-def name_matches(pattern, host):
-    """True if a DNS name from the certificate (pattern) covers the host name."""
-    # TODO 3a: return True if pattern and host are equal, ignoring upper and lower case (.lower()).
-    #          A wildcard "*.bob.example" covers exactly ONE more label in front of ".bob.example":
-    #          "www.bob.example" yes, "bob.example" no, "a.b.bob.example" no.
-    return False
+# Ready: the trust store, a single root: the Trusty Root CA
+f = open("chains/root.pem", "rb")
+root = x509.load_pem_x509_certificate(f.read())
+f.close()
 
 
-def check(chain, store, host):
-    """chain[0] is the leaf. Returns "OK", or which check failed and on which certificate."""
-    n = len(chain)
-
-    # TODO 1: signatures. For every i from 0 to n - 2: chain[i] must be signed_by chain[i + 1],
-    #         else return "check 1: certificate %d is not signed by certificate %d" % (i, i + 1).
-    #         The last one, chain[n - 1], must be signed by a root in store (the trust anchor),
-    #         else return "check 1: certificate %d is not signed by a trusted root" % (n - 1)
-
-    # TODO 2: dates. Every certificate: valid_from(c) <= NOW <= valid_until(c),
-    #         else return "check 2: certificate %d is not valid now (until %s)" % (i, valid_until(c).date())
-
-    # TODO 3b: the name. host must match at least one of dns_names(chain[0]) (use name_matches),
-    #          else return "check 3: %s is not in %s" % (host, dns_names(chain[0]))
-
-    # TODO 4: Basic Constraints. Every certificate except the leaf must be a CA (is_ca),
-    #         else return "check 4: certificate %d (%s) is not a CA" % (i, name_of(chain[i]))
-
-    # TODO 5: Extended Key Usage. "serverAuth" must be in key_purposes(chain[0]),
-    #         else return "check 5: the leaf is for %s, not for a server" % key_purposes(chain[0])
-
-    # TODO 6: every check passed: return "OK" in place of the line below
-    return "not done yet: TODO 1"
+def signed_by(child, parent):
+    """True if parent signed child, False if not."""
+    # TODO 1a: verify_directly_issued_by with try/except
+    return None
 
 
-store = load_store()
-for k in range(len(CASES)):
-    chain = load_chain(CASES[k][0])
-    print("%s  %d certificates  %s" % (CASES[k][0], len(chain), check(chain, store, CASES[k][1])))
+def name_matches(pattern, name):
+    """True if the DNS name pattern from a certificate covers the name Alice typed."""
+    # TODO 3a: equal names (ignore upper and lower case), or a wildcard "*.bob.example"
+    #          that covers exactly one more label: "www.bob.example" yes, "bob.example" no, "a.b.bob.example" no
+    return None
+
+
+def show(value):
+    if value is None:
+        return "not done yet"
+    if value:
+        return "ok"
+    return "FAIL"
+
+
+print("%-10s %-12s %-12s %-12s %-12s %-12s %s" % ("", "1 signatures", "2 dates", "3 name", "4 CA", "5 server",
+                                                  "verdict"))
+for k in range(len(files)):
+    # Ready: the chain the server sent, the leaf first: chain[0] is the leaf, chain[1] the certificate above it, ...
+    f = open("chains/" + files[k], "rb")
+    chain = x509.load_pem_x509_certificates(f.read())
+    f.close()
+
+    # TODO 1b: every chain[i] signed by chain[i + 1], and the last one signed by root
+    signatures_ok = None
+
+    # TODO 2: every certificate valid now
+    dates_ok = None
+
+    # TODO 3b: the DNS names in the SAN of the leaf, and does one of them match host?
+    names = None
+    name_ok = None
+
+    # TODO 4: every certificate above the leaf has CA:TRUE in Basic Constraints
+    issuers_are_cas = None
+
+    # TODO 5: the leaf's Extended Key Usage contains serverAuth
+    for_server = None
+
+    # Ready: print the five results and the first check that fails
+    results = [signatures_ok, dates_ok, name_ok, issuers_are_cas, for_server]
+    verdict = "OK"
+    for c in range(len(results)):
+        if results[c] is None:
+            verdict = "not done yet"
+            break
+        if not results[c]:
+            verdict = "rejected by check %d" % (c + 1)
+            break
+    print("%-10s %-12s %-12s %-12s %-12s %-12s %s" % (files[k], show(signatures_ok), show(dates_ok), show(name_ok),
+                                                      show(issuers_are_cas), show(for_server), verdict))

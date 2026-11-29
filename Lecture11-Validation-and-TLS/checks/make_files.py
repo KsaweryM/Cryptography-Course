@@ -3,7 +3,7 @@
     python3 make_files.py
 
 Writes into ../TaskN/ and the same files into ../TaskN/solution/. Running it again makes NEW keys:
-then the pins in Task8, the values in Task6/handshake_ready.py and the outputs copied into the READMEs
+then the pins in Task8, the values in Task6/files/values.py and the outputs copied into the READMEs
 and the slides change, so run every solution again and update them.
 
 All keys are ECDSA P-256. "Trusty Root CA" and its issuing CA play a private test CA; the attacker has their own.

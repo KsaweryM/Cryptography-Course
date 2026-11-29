@@ -1,7 +1,8 @@
 % Shared preamble of the task figures of Lecture 11 (a copy of Lecture02-ChaCha20/task-figures/common.tex).
 % The colours and styles are copied from the preamble of ../main.tex (keep them in sync).
-% Colour mapping as in ../main.tex: Alice indigo, the attacker pink, the CA violet, private keys amber,
-% Bob and his leaf teal, revocation information (CRL, OCSP answer) brown.
+% Colour mapping as in ../main.tex and Lectures 9 and 10: Alice indigo, the attacker pink, every CA brown
+% (a root CA darker brown), public keys violet, private keys amber, Bob and his leaf teal;
+% revocation information (CRL, OCSP answer) is a neutral document with the CA's brown signature.
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \renewcommand{\familydefault}{\sfdefault}
@@ -17,10 +18,11 @@
 % ---------- actors and categories (S1 to S6) ----------
 \definecolor{sIndigo}{HTML}{5C6BC0}   % Alice, the client
 \definecolor{sPink}{HTML}{EC407A}     % the attacker
-\definecolor{sViolet}{HTML}{7E57C2}   % the CA and its certificates
+\definecolor{sViolet}{HTML}{7E57C2}   % public keys
 \definecolor{sAmber}{HTML}{FFB300}    % private keys
 \definecolor{sTeal}{HTML}{26A69A}     % Bob, the server, his leaf
-\definecolor{sBrown}{HTML}{8D6E63}    % CRL, OCSP answer
+\definecolor{sBrown}{HTML}{8D6E63}    % every CA, its certificate and its signature
+\colorlet{sRoot}{sBrown!70!black}     % a root CA: the same brown, darker
 \definecolor{sPinkText}{HTML}{C2185B}
 \definecolor{sAmberText}{HTML}{A06A00}
 \definecolor{sTealText}{HTML}{00796B}
@@ -81,7 +83,8 @@
   card/.style={draw=#1, thick, fill=#1!10, text=nInk, rounded corners=3pt, align=left, inner sep=5pt, font=\small},
   smallcard/.style={draw=#1, thick, fill=#1!12, text=nInk, rounded corners=2pt, align=center, inner sep=4pt, font=\small},
   privval/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt, font=\small},
-  revdoc/.style={draw=sBrown, thick, fill=sBrown!12, text=nInk, rounded corners=3pt, align=left, inner sep=5pt, font=\small},
+  % a CRL or an OCSP answer: a neutral document; the CA's signature on it is written in brown
+  revdoc/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=left, inner sep=5pt, font=\small},
   todo/.style={draw=AccentOrange, thick, dashed, fill=AccentOrange!8, text=nInk, rounded corners=3pt, align=center,
     inner sep=4pt, font=\small},
 }

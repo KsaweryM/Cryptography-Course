@@ -1,37 +1,58 @@
-"""Task 8: Bob's phone app pins api.bob.example. Which renewed certificates will the app still accept?"""
+# Task 8: Bob's phone app pins api.bob.example. Which renewed certificates will the app still accept?
+# The library calls are described in README.md.
 import base64
 import hashlib
-
+from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
-from pins_ready import FILES, load_cert
+files = ["api_2026.pem", "api_2027_same_key.pem", "api_2027_new_key.pem", "api_2027_backup_key.pem"]
+
+
+def load(name):
+    f = open("certs/" + name, "rb")
+    cert = x509.load_pem_x509_certificate(f.read())
+    f.close()
+    return cert
 
 
 def cert_pin(cert):
-    """A pin of the whole certificate: base64 of the SHA-256 of its DER bytes."""
-    # TODO 1: the DER bytes of the certificate (public_bytes), their SHA-256 (hashlib.sha256),
-    #         the 32 bytes in base64 (base64.b64encode), as text (.decode())
-    return "not done yet: TODO 1"
+    """A pin of the whole certificate: base64 of the SHA-256 of its DER bytes, as text."""
+    # TODO 1
+    return None
 
 
 def spki_pin(cert):
-    """A pin of the public key only: base64 of the SHA-256 of the SubjectPublicKeyInfo DER bytes."""
-    # TODO 2: the same as in cert_pin, but only for the DER bytes of the public key
-    #         (public_key().public_bytes in the SubjectPublicKeyInfo format)
-    return "not done yet: TODO 2"
+    """A pin of the public key only: base64 of the SHA-256 of its SubjectPublicKeyInfo DER bytes, as text."""
+    # TODO 2
+    return None
 
 
-# What the app shipped with in 2026: a pin of the 2026 certificate, and two key pins:
-# the 2026 key and a backup key that Bob keeps offline and has never used.
-first = load_cert("api_2026.pem")
-APP_CERT_PIN = cert_pin(first)
-APP_SPKI_PINS = [spki_pin(first), "80E24poONJAEyvB/qmN1uvdylRrWLUT6ExA0k7hu+I4="]
-print("app cert pin:", APP_CERT_PIN)
-print("app key pins:", APP_SPKI_PINS)
+# Ready: what the app shipped with in 2026: a pin of the 2026 certificate, and two key pins:
+# the 2026 key and a backup key that Bob keeps offline and has never used
+first = load("api_2026.pem")
+app_cert_pin = cert_pin(first)
+app_key_pins = [spki_pin(first), "80E24poONJAEyvB/qmN1uvdylRrWLUT6ExA0k7hu+I4="]
+if app_cert_pin is None:
+    print("app cert pin: not done yet: TODO 1")
+else:
+    print("app cert pin:", app_cert_pin)
+if app_key_pins[0] is None:
+    print("app key pins: not done yet: TODO 2")
+else:
+    print("app key pins:", app_key_pins)
 
-for i in range(len(FILES)):
-    cert = load_cert(FILES[i])
-    # TODO 3: does the certificate pin match? (cert_pin(cert) == APP_CERT_PIN)
-    #         does a key pin match? (spki_pin(cert) is one of APP_SPKI_PINS; use a loop)
-    #         print the file name and "match" or "NO" for each kind of pin
-    print("%-26s not done yet: TODO 3" % FILES[i])
+for i in range(len(files)):
+    cert = load(files[i])
+
+    # TODO 3: does the certificate pin of cert equal app_cert_pin? True or False
+    cert_match = None
+
+    # TODO 4: is the key pin of cert one of app_key_pins? True or False
+    key_match = None
+
+    # Ready: print the result
+    if cert_match is None or key_match is None:
+        print("%-26s not done yet: TODO 3 and 4" % files[i])
+    else:
+        print("%-26s cert pin: %-6s key pin: %s" % (files[i], "match" if cert_match else "NO",
+                                                   "match" if key_match else "NO"))
