@@ -1,4 +1,4 @@
-# Task 8: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
+# Task 6: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
 # Follow the steps in README.md; each TODO below names its step.
 import os                                                       # paths and folders
 from cryptography import x509                                  # names, extensions, CSRs

@@ -1,4 +1,4 @@
-# A ready helper for Task 9. Treat this file as a black box.
+# A ready helper for Task 7. Treat this file as a black box.
 # Everything else about certificates you do yourself with the library `cryptography`.
 #
 #   validity_days(cert)   how many days the certificate is valid, counted as the Baseline Requirements

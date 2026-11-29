@@ -100,3 +100,21 @@ if answer_both is None or answer_leaf is None:
 else:
     print("browser, leaf + intermediate:", answer_both)
     print("browser, leaf only:          ", answer_leaf)
+
+# ---------------------------------------------------------------------------------------------------
+# Finished early? The leaf signs a certificate for another name (step 9 in README.md)
+# ---------------------------------------------------------------------------------------------------
+# TODO step 9: with leaf_key, sign a certificate for "bank.example", then let the browser check it
+fake_key = None
+fake = None
+answer_fake = None
+
+if fake is None or answer_fake is None:
+    print("not done yet: step 9 (optional)")
+else:
+    try:
+        fake.verify_directly_issued_by(leaf)
+        print("leaf signed bank.example:", True)
+    except (ValueError, InvalidSignature):
+        print("leaf signed bank.example:", False)
+    print("browser, bank.example signed by the leaf:", answer_fake)

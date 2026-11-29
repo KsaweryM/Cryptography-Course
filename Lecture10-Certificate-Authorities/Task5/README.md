@@ -1,73 +1,81 @@
-# Task 5: check four CSRs
+# Task 5: find the SCTs
 
-![Bob sends bob.csr (bob.example, Bob's key, signed by Bob's key). On the way it becomes bob-changed.csr (bad.example, Bob's key, Bob's old signature). The attacker sends attacker.csr (bob.example, the attacker's key, signed by the attacker's key). You, the CA: is the signature valid?](figure.svg)
+![Three certificates, coventry.pem (90 days), python-org.pem (397 days) and my-shop.pem (our own, never logged, 90 days), each with SCTs: ?. Above them three CT logs. Steps: 1 how many SCTs, 2 which log and when, 3 minutes after notBefore, 4 days valid.](figure.svg)
 
-You play the CA. Check the signatures of four certificate signing requests (CSRs) and see what a valid one proves:
+Read the Signed Certificate Timestamps (SCTs: a CT log's signed promise to publish the certificate) inside three certificates: `coventry.pem` and `python-org.pem`, real ones saved on 15 November 2026, and `my-shop.pem`, made with `x509.CertificateBuilder` and never logged.
 
-- `carol.csr`: a new customer, Carol; you make it in step 1;
-- `bob.csr`: Bob's request for `bob.example`;
-- `bob-changed.csr`: the same request, changed by the attacker on the way (`bob.example` became `bad.example`);
-- `attacker.csr`: the attacker's own request for `bob.example`, with the attacker's key.
+## The library calls you need, and `ct_logs.py`
 
-## The library calls you need
-
-For Bob's request, for example:
+For `coventry.pem`, for example:
 
 ```python
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
+from ct_logs import LOGS, sct_time
 
-key = ec.generate_private_key(ec.SECP256R1())     # a new private key (elliptic curve P-256)
-builder = x509.CertificateSigningRequestBuilder() # an empty CSR; every call returns a new builder
-builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))
-                                                  # the name CN=bob.example
-builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("bob.example")]), critical=False)
-                                                  # the DNS names the request asks for
-csr = builder.sign(key, hashes.SHA256())          # the CSR, signed with key (its public half goes inside)
-csr.subject.rfc4514_string()                      # "CN=bob.example"
-san = csr.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-san.get_values_for_type(x509.DNSName)             # ['bob.example']: the DNS names, a list
-csr.is_signature_valid                            # True if the signature verifies with the key inside the same CSR
-x509.SubjectKeyIdentifier.from_public_key(csr.public_key()).digest.hex()
-                                                  # "86e4df0f...": a short ID of the key in the CSR
-                                                  # (the SHA-1 of the key), in hex
+ext = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps)
+                                         # the SCT extension; raises x509.ExtensionNotFound if there is none
+scts = ext.value                         # the SCTs in it, used like a list
+len(scts)                                # 2
+scts[0].log_id.hex().upper()             # "46A23967...": the ID of the log that signed SCT 0
+LOGS[scts[0].log_id.hex().upper()]       # "DigiCert Sphinx2027h1": its name, from ct_logs.py
+sct_time(scts[0])                        # 2026-10-13 03:29:17.226000 (UTC): when the log signed it (ct_logs.py)
+cert.not_valid_before                    # 2026-10-13 02:29:16 (UTC): notBefore
+cert.not_valid_after                     # notAfter
+(sct_time(scts[0]) - cert.not_valid_before).total_seconds()
+                                         # 3601.226: the seconds between two dates
+```
+
+A certificate without SCTs has no such extension, so `get_extension_for_class` raises an exception. To get an empty list instead:
+
+```python
+try:
+    scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
+except x509.ExtensionNotFound:           # the certificate has no SCT extension
+    scts = []
 ```
 
 ## Steps
 
-In `check_csrs.py`, replace the `None`s. Saving Carol's CSR as `carol.csr`, loading the four CSRs into `csrs` (Carol's first), the loops and the printing are ready.
+In `find_scts.py`, replace the `None`s. Loading the three files, the loops over the SCTs and the printing (with rounding) are ready.
 
-1. `carol_key`, `carol_csr`: Carol's new key and her CSR for `carol.example`.
-2. `subject`, `dns_names`: the subject (as text) and the DNS names of `csrs[k]`.
-3. `valid`: is the signature on `csrs[k]` valid?
-4. `bob_id`, `attacker_id`: the key ID of the key in `bob.csr` (`csrs[1]`) and in `attacker.csr` (`csrs[3]`).
-5. The attacker's CSR is valid and asks for Bob's name. What does a valid CSR prove, and what must the CA still check?
+1. `scts`: the SCTs of `cert`, or `[]` if it has none.
+2. `log_name`, `time`: the name of the log of `scts[k]` and its time.
+3. `minutes`: the minutes from `cert.not_valid_before` to the time of `scts[k]`.
+4. `days`: the days from `cert.not_valid_before` to `cert.not_valid_after`.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-carol.csr : CN=carol.example ['carol.example']
-bob.csr : CN=bob.example ['bob.example']
-bob-changed.csr : CN=bad.example ['bad.example']
-attacker.csr : CN=bob.example ['bob.example']
+coventry.pem : CN=www.coventry.ac.uk issued by CN=WE1,O=Google Trust Services,C=US
+  valid from: 2026-10-13 02:29:16 UTC
+  SCTs: 2
+    DigiCert Sphinx2027h1 at 2026-10-13 03:29:17.226000 UTC
+    Let's Encrypt Willow2027h1 at 2026-10-13 03:29:17.654000 UTC
+    SCT 1 came 60.0 minutes after notBefore
+    SCT 2 came 60.0 minutes after notBefore
+  valid for 90 days
 
-carol.csr signature valid: True
-bob.csr signature valid: True
-bob-changed.csr signature valid: False
-attacker.csr signature valid: True
+python-org.pem : CN=www.python.org issued by CN=GlobalSign Atlas R3 DV TLS CA 2025 Q4,O=GlobalSign nv-sa,C=BE
+  valid from: 2026-01-13 13:03:46 UTC
+  SCTs: 3
+    Sectigo Elephant2027h1 at 2026-01-13 13:03:48.338000 UTC
+    Cloudflare Nimbus2027 at 2026-01-13 13:03:48.312000 UTC
+    Let's Encrypt Sycamore2027h1 at 2026-01-13 13:03:49.186000 UTC
+    SCT 1 came 0.0 minutes after notBefore
+    SCT 2 came 0.0 minutes after notBefore
+    SCT 3 came 0.1 minutes after notBefore
+  valid for 397 days
 
-key in bob.csr:      86e4df0ff8dca9b1cfd49b0a74a9c6b817c2b44d
-key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
+my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
+  valid from: 2026-11-15 16:13:15 UTC
+  SCTs: 0
+  valid for 90 days
 ```
 
-- The changed request fails: any change breaks the signature.
-- The attacker's request for Bob's name is valid, only with another key.
-- A CSR proves that the sender holds the private key, not that the name is theirs: the CA must check the name (DV, OV or EV) before it issues anything.
-
-`openssl req -in carol.csr -noout -text -verify` shows Carol's CSR.
+- 90 days: 2 SCTs; 397 days: 3 SCTs. Browsers ask for 2 SCTs when a certificate lives up to 180 days and 3 when it lives longer.
+- The SCTs come seconds after issuance. Coventry's `notBefore` is one hour earlier because its CA dates certificates back a little, for clients with a slow clock.
+- Our own certificate has no SCT: no browser would accept it as a public certificate.
 
 </details>
 
@@ -77,5 +85,5 @@ With cryptography 41 or newer:
 
 ```
 pip install cryptography
-python3 check_csrs.py
+python3 find_scts.py
 ```

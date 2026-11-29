@@ -1,81 +1,93 @@
-# Task 6: find the SCTs
+# Task 6: get a certificate by ACME
 
-![Three certificates, coventry.pem (90 days), python-org.pem (397 days) and my-shop.pem (our own, never logged, 90 days), each with SCTs: ?. Above them three CT logs. Steps: 1 how many SCTs, 2 which log and when, 3 minutes after notBefore, 4 days valid.](figure.svg)
+![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
 
-Read the Signed Certificate Timestamps (SCTs: a CT log's signed promise to publish the certificate) inside three certificates: `coventry.pem` and `python-org.pem`, real ones saved on 15 November 2026, and `my-shop.pem`, made with `x509.CertificateBuilder` and never logged.
-
-## The library calls you need, and `ct_logs.py`
-
-For `coventry.pem`, for example:
-
-```python
-from cryptography import x509
-from ct_logs import LOGS, sct_time
-
-ext = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps)
-                                         # the SCT extension; raises x509.ExtensionNotFound if there is none
-scts = ext.value                         # the SCTs in it, used like a list
-len(scts)                                # 2
-scts[0].log_id.hex().upper()             # "46A23967...": the ID of the log that signed SCT 0
-LOGS[scts[0].log_id.hex().upper()]       # "DigiCert Sphinx2027h1": its name, from ct_logs.py
-sct_time(scts[0])                        # 2026-10-13 03:29:17.226000 (UTC): when the log signed it (ct_logs.py)
-cert.not_valid_before                    # 2026-10-13 02:29:16 (UTC): notBefore
-cert.not_valid_after                     # notAfter
-(sct_time(scts[0]) - cert.not_valid_before).total_seconds()
-                                         # 3601.226: the seconds between two dates
-```
-
-A certificate without SCTs has no such extension, so `get_extension_for_class` raises an exception. To get an empty list instead:
-
-```python
-try:
-    scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
-except x509.ExtensionNotFound:           # the certificate has no SCT extension
-    scts = []
-```
+Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. The CA gives you a token; you put a file with the "key authorization" on your web server at `/.well-known/acme-challenge/<token>`; the CA downloads it and, if the text is right, signs your CSR. Everything runs on your computer: the web server on 127.0.0.1 serves the folder `webroot/`, and the CA believes `bob.example` is that server.
 
 ## Steps
 
-In `find_scts.py`, replace the `None`s. Loading the three files, the loops over the SCTs and the printing (with rounding) are ready.
+In `get_certificate.py` the web server and the CA `ca` are started, and writing the challenge file and the printing are ready. `acme_toy.py` gives three things you call: `ca.new_order`, `ca.validate`, `ca.finalize`, and the function `thumbprint`. Run the file after each step.
 
-1. `scts`: the SCTs of `cert`, or `[]` if it has none.
-2. `log_name`, `time`: the name of the log of `scts[k]` and its time.
-3. `minutes`: the minutes from `cert.not_valid_before` to the time of `scts[k]`.
-4. `days`: the days from `cert.not_valid_before` to `cert.not_valid_after`.
+### 1. An account and an order
+
+An ACME account is just a key pair: the CA knows Bob by his public account key. With it, Bob asks for a certificate for `bob.example` (an order); the CA answers with a token. Set `account_key` and `order`.
+
+```python
+account_key = ec.generate_private_key(ec.SECP256R1())   # a new private key (elliptic curve P-256)
+order = ca.new_order("bob.example", account_key)        # acme_toy: a new order for a domain, for this account
+order.token                                             # "S6JM86BW...": the token of the http-01 challenge
+```
+
+### 2. The key authorization
+
+Set `key_auth`: the token, a dot, and the thumbprint (a hash) of the public account key. The thumbprint ties the answer to the account that asked.
+
+```python
+key_auth = order.token + "." + thumbprint(account_key)  # acme_toy: thumbprint gives "ZBiPuY0d..."
+```
+
+### 3. The path of the challenge file
+
+Set `path`: `webroot/.well-known/acme-challenge/<token>`. The CA will download exactly this address from `bob.example`; the ready code writes `key_auth` into the file.
+
+```python
+path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
+                                                        # a path from its parts: "webroot/.well-known/..."
+```
+
+### 4. Ask the CA to validate
+
+Set `answer`. The CA downloads the file from the web server of `bob.example` and compares its text with the key authorization it expects.
+
+```python
+answer = ca.validate(order)                             # acme_toy: "valid" or "invalid: ..."
+```
+
+### 5. A CSR and the certificate
+
+Set `site_key`, `csr` and `cert`. The website gets its own key, not the account key: the account key only talks to the CA. The CSR asks for the name `CN=bob.example` and the DNS name `bob.example`; the CA signs it only for a valid order.
+
+```python
+site_key = ec.generate_private_key(ec.SECP256R1())      # the website's own key
+builder = x509.CertificateSigningRequestBuilder()       # an empty CSR; every call returns a new builder
+builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))
+                                                        # the name CN=bob.example
+builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("bob.example")]), critical=False)
+                                                        # the DNS names the request asks for
+csr = builder.sign(site_key, hashes.SHA256())           # the CSR, signed with the website's key
+cert = ca.finalize(order, csr)                          # acme_toy: a 90-day certificate (None if the order is not valid)
+```
+
+### 6. The attacker
+
+Play an attacker who found Bob's token, but has another account. In step 2 use the thumbprint of another new key and run again:
+
+```python
+key_auth = order.token + "." + thumbprint(ec.generate_private_key(ec.SECP256R1()))
+```
+
+What does the CA say, and why? Change step 2 back afterwards.
 
 <details>
 <summary>Check your answer</summary>
 
+The token and the thumbprint differ in every run:
+
 ```
-coventry.pem : CN=www.coventry.ac.uk issued by CN=WE1,O=Google Trust Services,C=US
-  valid from: 2026-10-13 02:29:16 UTC
-  SCTs: 2
-    DigiCert Sphinx2027h1 at 2026-10-13 03:29:17.226000 UTC
-    Let's Encrypt Willow2027h1 at 2026-10-13 03:29:17.654000 UTC
-    SCT 1 came 60.0 minutes after notBefore
-    SCT 2 came 60.0 minutes after notBefore
-  valid for 90 days
-
-python-org.pem : CN=www.python.org issued by CN=GlobalSign Atlas R3 DV TLS CA 2025 Q4,O=GlobalSign nv-sa,C=BE
-  valid from: 2026-01-13 13:03:46 UTC
-  SCTs: 3
-    Sectigo Elephant2027h1 at 2026-01-13 13:03:48.338000 UTC
-    Cloudflare Nimbus2027 at 2026-01-13 13:03:48.312000 UTC
-    Let's Encrypt Sycamore2027h1 at 2026-01-13 13:03:49.186000 UTC
-    SCT 1 came 0.0 minutes after notBefore
-    SCT 2 came 0.0 minutes after notBefore
-    SCT 3 came 0.1 minutes after notBefore
-  valid for 397 days
-
-my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
-  valid from: 2026-11-15 16:13:15 UTC
-  SCTs: 0
-  valid for 90 days
+1. token: S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI
+2. key authorization: S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI.ZBiPuY0ddMd4NCRxqcgOX7N4UIwK6twfMMNL2tHLPjg
+3. file written
+   [CA] downloads http://bob.example/.well-known/acme-challenge/S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI
+   [web server] GET /.well-known/acme-challenge/S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI -> 200
+4. the CA says: valid
+5. subject: CN=bob.example  issuer: CN=Toy ACME CA R1
+   valid: 2026-11-19 to 2027-02-17
 ```
 
-- 90 days: 2 SCTs; 397 days: 3 SCTs. Browsers ask for 2 SCTs when a certificate lives up to 180 days and 3 when it lives longer.
-- The SCTs come seconds after issuance. Coventry's `notBefore` is one hour earlier because its CA dates certificates back a little, for clients with a slow clock.
-- Our own certificate has no SCT: no browser would accept it as a public certificate.
+- The CA found the right text on the web server, so it signed the CSR: a certificate for 90 days.
+- Only someone who controls the website can put that file there; certbot does the same steps over the internet.
+- Step 6: the CA says `invalid`. The thumbprint ties the answer to the account that asked, so a copied token is worth nothing on another account.
+- Simplified: real ACME also signs every request with the account key and uses HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
 
 </details>
 
@@ -85,5 +97,5 @@ With cryptography 41 or newer:
 
 ```
 pip install cryptography
-python3 find_scts.py
+python3 get_certificate.py
 ```

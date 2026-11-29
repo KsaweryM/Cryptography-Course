@@ -1,16 +1,28 @@
-% Task 1: the real chain of www.coventry.ac.uk (saved 15 Nov 2026). CHECKED: openssl x509 on the three PEM files.
+% Task 1: the chain of a website in the browser, and its root in the lists of the system and of the browser.
+%   CHECKED: the chain of www.coventry.ac.uk (Task2/*.pem); /etc/ssl/certs on Ubuntu 24.04 holds GTS_Root_R4.pem
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
-
-  \cert{lf}{0,0}{sTeal}{6.2cm}{leaf.pem}{\textbf{Subject:} www.coventry.ac.uk\\\textbf{Issuer:} WE1\\\textbf{Valid:} 2026-10-13 .. 2027-01-11\\\textbf{Key:} EC P-256}
-  \cert{we}{7.4,0}{sBrown}{6.2cm}{intermediate.pem}{\textbf{Subject:} WE1, Google Trust Services\\\textbf{Issuer:} GTS Root R4\\\textbf{Valid:} 2023-12-13 .. 2029-02-20\\\textbf{Key:} EC P-256}
-  \cert{rt}{14.8,0}{sRoot}{6.2cm}{root.pem}{\textbf{Subject:} GTS Root R4\\\textbf{Issuer:} GTS Root R4 (itself)\\\textbf{Valid:} 2016-06-22 .. 2036-06-22\\\textbf{Key:} EC P-384}
-  \draw[sig] (we.west) -- node[above, font=\Large\bfseries, text=AccentOrange] {?} (lf.east);
-  \draw[sig] (rt.west) -- node[above, font=\Large\bfseries, text=AccentOrange] {?} (we.east);
-  \node[note, anchor=north] at (7.4,-3.2) {\badge{3}\ same names? \qquad \badge{4}\ did the next one sign it? \qquad \badge{5}\ does the root sign itself? the leaf sign WE1?};
-  \node[note, anchor=south, font=\small\bfseries] at (7.4,0.9) {\faGlobe\ www.coventry.ac.uk: the server sends the first two, the root comes from the trust store};
+  % the chain in the browser
+  \node[container, minimum width=5.6cm, minimum height=6.4cm] (br) at (0,-0.6) {};
+  \node[font=\small\bfseries, text=nInk, anchor=south] at (br.north) {\faGlobe\ in the browser: the chain};
+  \node[fill=sRoot, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (r) at (0,1.6) {\faCertificate\ root};
+  \node[fill=sBrown, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (i) at (0,-0.4) {\faCertificate\ intermediate};
+  \node[fill=sTeal, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (l) at (0,-2.4) {\faCertificate\ the website};
+  \draw[sig] (r) -- node[right, note] {signs} (i);
+  \draw[sig] (i) -- node[right, note] {signs} (l);
+  % the two lists
+  \foreach \t/\y/\n in {{\faDesktop\ the list of your system}/2.0/s, {\faGlobe\ the list of your browser}/-2.6/b} {
+    \node[container, minimum width=7.6cm, minimum height=2.7cm] (\n) at (10.2,\y) {};
+    \node[font=\small\bfseries, text=nInk, anchor=south] at (\n.north) {\t};
+    \foreach \r in {0,1} \foreach \c in {0,...,6} {
+      \node[fill=sRoot, text=white, rounded corners=2pt, minimum width=0.75cm, minimum height=0.7cm, font=\small]
+        at ({7.5+0.9*\c},{\y+0.5-1.0*\r}) {\faCertificate};
+    }
+    \node[circle, draw=AccentOrange, line width=1.6pt, minimum size=1.05cm] (\n q) at (9.3,\y-0.5) {};
+    \draw[sig, AccentOrange, line width=1.4pt] (r.east) to[out=0, in=180] node[pos=0.55, fill=white, font=\small\bfseries, text=AccentOrange, inner sep=2pt] {here?} (\n q.west);
+  }
 \end{tikzpicture}
 \end{document}

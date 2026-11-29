@@ -1,48 +1,63 @@
-# Task 7: did the log only grow?
+# Task 7: is this validity allowed?
 
-![Left: the tree that Bob's monitor saved on 10 November, 4 entries, root 0e166364; entry 2 is the attacker's certificate for bob.example. Right: log A today, 8 entries, root acbf332a; log B today, 8 entries without entry 2, root a16e803c. Question for both: old root + proof hash = new root?](figure.svg)
+![A time line of the limits: 825 days from 1 March 2018, 398 days from 1 September 2020, 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. For each of the 8 certificates in certs/: is the number of days valid within the limit on the day it was issued?](figure.svg)
 
-On 10 November Bob's monitor saved the root of a CT log with 4 entries (`sth-old.txt`); one of them is a certificate for `bob.example` that Bob never asked for. Today the log has 8 entries, and you get two versions of it: log A (4 entries added) and log B (the attacker made it drop that certificate). Find the certificate, then catch the log that removed it.
+Check the 8 certificates in `certs/` against the limit in force on the day each was issued. `coventry.pem` and `python-org.pem` are real; the other six were made for this task, some dated in the future.
 
-## Functions in `merkle_ready.py`
+| Issued on or after | At most |
+|---|---|
+| 1 March 2018 | 825 days |
+| 1 September 2020 | 398 days |
+| 15 March 2026 | 200 days |
+| 15 March 2027 | 100 days |
+| 15 March 2029 | 47 days |
+
+## The library calls you need, and `datetime`
 
 ```python
-entries_a[0]                       # b"0 | 2026-11-02 | Trusty Issuing CA 1 | carol.example | serial ...": one entry, bytes
-entries_a[0].decode()              # the same entry as text
-"| bob.example |" in line          # True if the text line contains "| bob.example |" (`in` looks for a piece of text inside a longer text)
-tree_root(entries_a)               # the root of the Merkle tree over a list of entries (32 bytes)
-node_hash(old_root, proof_a)       # the hash of a node from its left and its right child (32 bytes)
+cert.not_valid_before                               # 2026-10-13 02:29:16 for coventry.pem: notBefore, in UTC
+                                                    # (cryptography 41 gives it without a time zone)
+datetime.datetime(2026, 3, 15)                      # 15 March 2026, 00:00, also without a time zone
+cert.not_valid_before >= datetime.datetime(2026, 3, 15)
+                                                    # True: dates compare with >= like numbers
 ```
+
+`days` is ready in the starter: `validity_days(cert)` from `cert_ready.py` counts the days as the Baseline Requirements do (both `notBefore` and `notAfter` count, a started day counts as a whole day).
 
 ## Steps
 
-In `check_log.py`, replace the `None`s. Everything is loaded (`entries_a`, `root_a`, `proof_a`, the same for `b`, and `old_root`), and the printing is ready.
+In `check_validity.py`, replace the `None`s. Loading each certificate, `days` and the printing are ready.
 
-1. `not_mine`: be Bob's monitor. The list of every entry of log A, as text, that contains `"| bob.example |"` and not `"| Trusty Issuing CA 1 |"`.
-2. `root_ok_a`: is `root_a` the root of the whole tree over `entries_a`?
-3. `grew_a`: the old 4 entries are the full left half of the new tree of 8, and `proof_a` is the root of the right half. Does the node over `old_root` and `proof_a` equal `root_a`?
-4. `root_ok_b`, `grew_b`: steps 2 and 3 for log B.
+1. In `max_days(issued)`, return the limit from the table: a chain of `if` statements, the newest date first, and `None` before 1 March 2018. The first line of output checks it for 1 April 2026: it should print 200.
+2. `limit`: `max_days` for the issue date of `cert` (its `not_valid_before`). `allowed`: `days <= limit`.
+3. `python-org.pem` runs from 13 January 2026 13:03:46 to 14 February 2027 13:03:45; `mail-2027.pem` from 1 April 2027 09:00:00 to 10 July 2027 09:00:00, exactly 100 times 24 hours. Why is the first one OK and the second one TOO LONG?
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-saved root: 0e166364  log A: acbf332a  log B: a16e803c
-1. not mine: 2 | 2026-11-09 | Other CA | bob.example | serial 7a:03:e6:d1:58:bc:22:94
-2. root of the 8 entries of log A: True
-3. log A only grew: True
-4. root of the 8 entries of log B: True
-   log B only grew: False
+limit for a certificate issued on 1 April 2026: 200
+coventry.pem    2026-10-13   91 days, limit 200 : OK
+python-org.pem  2026-01-13  397 days, limit 398 : OK
+shop-2019.pem   2019-05-01  731 days, limit 825 : OK
+shop-2021.pem   2021-03-01  731 days, limit 398 : TOO LONG
+api-2026.pem    2026-04-01  398 days, limit 200 : TOO LONG
+blog-2026.pem   2026-11-01  200 days, limit 200 : OK
+mail-2027.pem   2027-04-01  101 days, limit 100 : TOO LONG
+vpn-2029.pem    2029-06-01   91 days, limit  47 : TOO LONG
 ```
 
-- Log B is a correct tree of its own 8 entries: today's root alone shows nothing wrong.
-- But it does not grow out of the root Bob's monitor saved, and no hash can repair that (it would need a second preimage of SHA-256).
-- A log signs every tree head, so the two signed roots together prove that it cheated.
+- `python-org.pem` lives exactly 397 days and was issued in January 2026, before the limit dropped to 200 days: OK. The same validity issued in April 2026 (`api-2026.pem`) is too long.
+- `mail-2027.pem`: 100 times 24 hours plus the last second is more than 100 days: too long.
+- Coventry counts as 91 days: it is almost one hour longer than 90 days. Task 5 showed 90 because it rounded the difference; the CA/Browser Forum counts both ends (one second is added) and every started day as a whole day, so the extra hour makes day 91. In 2029 even 90 days will be too long.
 
 </details>
 
 ## Run
 
+With cryptography 41 or newer:
+
 ```
-python3 check_log.py
+pip install cryptography
+python3 check_validity.py
 ```

@@ -108,6 +108,29 @@ Does the client accept the leaf alone? Why?
 
 If the client says `Missing Authority Key Identifier` or `Missing Subject Key Identifier`, an extension is missing in one of your certificates.
 
+### 9. Finished early? The leaf signs a certificate
+
+Bob's leaf has a private key, so it can sign anything, also a certificate for `bank.example`. Will the client accept it?
+
+1. `fake_key`: a new key, as in step 1.
+2. `fake`: a certificate like the leaf of step 6, with these values:
+
+   | | |
+   |---|---|
+   | name | `bank.example` (also in the Subject Alternative Name) |
+   | issuer | `leaf.subject` |
+   | Basic Constraints | `ca=False` |
+   | AKI | from `leaf_key.public_key()` |
+   | signed with | `leaf_key` |
+
+3. `answer_fake`: the server sends the fake, the leaf and the intermediate, the leaf first:
+
+   ```python
+   answer_fake = browser_check(fake_key, [fake, leaf, inter], root, "bank.example")
+   ```
+
+The signature on `fake` is correct. Which field of which certificate stops the client?
+
 <details>
 <summary>Check your answer</summary>
 
@@ -124,6 +147,16 @@ browser, leaf only:           unable to get local issuer certificate
 
 - With the intermediate the client accepts the chain.
 - Without it the client cannot find its way to the root: a server must always send its intermediate certificates.
+
+Step 9:
+
+```
+leaf signed bank.example: True
+browser, bank.example signed by the leaf: invalid CA certificate
+```
+
+- The signature is correct, but the leaf has `CA:FALSE` (Lecture 9): its key must not sign certificates, so the client rejects the chain.
+- The leaf cannot change `CA:FALSE` to `CA:TRUE`: that would break the signature of Trusty Issuing CA 1 on it.
 
 </details>
 

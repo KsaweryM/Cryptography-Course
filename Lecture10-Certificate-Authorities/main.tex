@@ -316,7 +316,7 @@
 
 \begin{frame}
   \titlepage
-  \say{Na wykładzie 9: czym jest certyfikat X.509. Dziś: kto go podpisuje, dlaczego mu ufamy i jak certyfikat się rodzi, żyje i wygasa.}
+  \say{Na wykładzie 9: czym jest certyfikat X.509. Dziś: dlaczego jedno CA nie wystarcza, skąd komputer ma klucze CA i jak certyfikat się rodzi, żyje i wygasa.}
 \end{frame}
 
 \begin{frame}{Agenda For Today}
@@ -324,8 +324,8 @@
   \begin{center}
     \begin{tikzpicture}
       \foreach \ic/\t [count=\k from 0] in {
-          {\faSitemap}/{Follow a chain of trust from a real website up to a root in your trust store.},
-          {\faTools}/{Build a small PKI of your own and see which rules stop a CA from signing too much.},
+          {\faSitemap}/{Follow a chain of trust from a real website up to a root on your own computer.},
+          {\faTools}/{Build a small PKI of your own: a root, an intermediate and a website.},
           {\faIcon{sync-alt}}/{Follow a certificate through its life: request, checks, public logs, renewal and expiry.}} {
         \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.9*\k}) {\ic};
         \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.9*\k}) {\t};
@@ -333,55 +333,27 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \say{Najpierw łańcuch zaufania na prawdziwej stronie, potem własne małe PKI i reguły, potem cykl życia certyfikatu. Nazwy sekcji są na pasku u góry.}
+  \say{Najpierw łańcuch zaufania na prawdziwej stronie i na własnym komputerze, potem własne małe PKI, potem cykl życia certyfikatu. Nazwy sekcji są na pasku u góry.}
 \end{frame}
 
 % ======================================================================
-\section{Certificate authorities}
+\section{Recall}
 % ======================================================================
-
-\begin{frame}{Recall: a digital signature}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      % sign
-      \keynode{pk}{0,0.7}{private key}
-      \node[hw, minimum width=2.1cm] (d1) at (0,-0.5) {\faFile*[regular]\ data};
-      \node[hwmain, minimum width=2.0cm, minimum height=1.6cm] (sg) at (3.0,0.1) {\Large\faCogs\\[2pt]\small\bfseries sign};
-      \draw[data] (pk.east) -- (sg.west |- pk.east);
-      \draw[data] (d1.east) -- (sg.west |- d1.east);
-      \node[hw, minimum width=2.0cm] (s1) at (5.6,0.1) {\faSignature\ signature};
-      \draw[data] (sg) -- (s1);
-      % verify
-      \node[hw, minimum width=2.1cm] (pub) at (8.2,1.0) {\faIcon{lock-open}\ public key};
-      \node[hw, minimum width=2.1cm] (d2) at (8.2,0.1) {\faFile*[regular]\ data};
-      \node[hw, minimum width=2.1cm] (s2) at (8.2,-0.8) {\faSignature\ signature};
-      \node[hwmain, minimum width=2.0cm, minimum height=2.2cm] (vf) at (10.9,0.1) {\Large\faCogs\\[2pt]\small\bfseries verify};
-      \foreach \n in {pub,d2,s2} \draw[data] (\n.east) -- (vf.west |- \n.east);
-      \node[font=\large\bfseries, text=nInk, right=0.2cm of vf, align=left] {\ok\ True\\ \nok\ False};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small \textbf{True} means: the data was not changed, and the holder of the private key signed it.\end{center}
-  \vfill
-  \keymsg{Only the holder of the private key can sign; anybody with the public key can check.}
-  \say{Z wykładów 6 do 8 (skróty i podpisy). Dziś podpis to czarna skrzynka: nie liczymy, tylko używamy. W środku jest skrót danych i RSA albo ECDSA.}
-\end{frame}
 
 \begin{frame}{Recall: Bob's certificate (Lecture 9)}
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      % CHECKED: the values of Bob's certificate in Lecture 9 (Lecture09-X509-Certificates/checks/bob.pem, Task 4 there)
+      % CHECKED: the values of Bob's certificate in Lecture 9 (Lecture09-X509-Certificates/Task4/solution/bob.pem, rerun 29 Nov 2026)
       \cert{c}{0,0}{sTeal}{7.4cm}{certificate: bob.example}{%
         \textbf{Subject:}\ \texttt{bob.example}\\[3pt]
-        \textbf{Public key:}\ \texttt{Ed25519 2f a8 b9 \ldots\ 3c 40}\\[3pt]
+        \textbf{Public key:}\ \fcolorbox{sViolet}{sViolet!12}{\texttt{Ed25519 2f a8 b9 \ldots\ 3c 40}}\\[3pt]
         \textbf{Valid:}\ \texttt{2026-11-01 .. 2027-01-30}\\[3pt]
         \textbf{Issuer:}\ \textcolor{sBrown}{\textbf{Trusty CA}}\\[2pt]
         \textcolor{nLine}{\rule{6.5cm}{0.6pt}}\\[2pt]
-        \textbf{Signature of the issuer:}\ \texttt{55 5f 51 \ldots}}
-      \foreach \y/\t in {-0.82/the name, -1.25/the key that belongs to the name, -1.68/dates, -2.11/who vouches for it,
-          -2.85/the issuer signed all of the above} {
+        \textbf{Signature of the issuer:}\ \fcolorbox{sBrown}{sBrown!15}{\texttt{55 5f 51 \ldots}}}
+      \foreach \y/\t in {-0.82/the name, -1.30/the key that belongs to the name, -1.78/dates, -2.21/who vouches for it,
+          -2.98/the issuer signed all of the above} {
         \draw[nLine, thick, -{Stealth}] (5.3,\y) -- (3.9,\y);
         \node[anchor=west, font=\small, text=nInk] at (5.4,\y) {\t};
       }
@@ -389,117 +361,48 @@
   \end{center}
   \vfill
   \keymsg{Alice accepts it if the CA's signature fits and the name is the address she typed.}
-  \say{Certyfikat Boba z wykładu 9 (zadanie 4 tam). Przypomnieć dwa sprawdzenia Alice: podpis CA kluczem, który ma w przeglądarce, i nazwa równa adresowi z paska. W tym wykładzie Bob dostanie nowy certyfikat (klucz P-256, od Trusty Issuing CA 1): zobaczymy cały proces, od wniosku do wygaśnięcia.}
+  \say{Certyfikat Boba z wykładu 9 (zadanie 4 tam). Kolory jak tam: klucz publiczny fioletowy, podpis CA brązowy. Przypomnieć dwa sprawdzenia Alice: podpis CA kluczem, który ma w przeglądarce, i nazwa równa adresowi z paska. W tym wykładzie Bob dostanie nowy certyfikat (klucz P-256, od Trusty Issuing CA 1): zobaczymy cały proces, od wniosku do wygaśnięcia.}
 \end{frame}
 
-\begin{frame}{The question Lecture 9 left open}
+\begin{frame}{Recall: a certificate authority}
+  \bigdef{\textbf{Certificate authority (CA)}: an organisation that checks who owns a name,\\ then signs the name together with its public key.}
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \personnode{al}{0,0}{sIndigo}{Alice}
-      \node[draw=sIndigo, thick, dashed, rounded corners=4pt, minimum width=4.6cm, minimum height=1.5cm] (br) at (3.7,0) {};
+      \canode{ca}{0,0}{sBrown}{Trusty CA}
+      \cert{c}{5.4,0.75}{sTeal}{3.8cm}{bob.example}{name + Bob's public key\\[2pt]\textcolor{sBrown}{\faStamp\ signed by Trusty CA}}
+      \node[draw=sIndigo, thick, dashed, rounded corners=4pt, minimum width=4.4cm, minimum height=1.5cm] (br) at (11.0,0) {};
       \node[font=\scriptsize\bfseries, text=sIndigo, anchor=south west] at (br.north west) {\faGlobe\ Alice's browser};
-      \node[draw=sViolet, thick, fill=sViolet!12, rounded corners=3pt, font=\small, text=nInk, inner sep=3pt] at (3.7,0) {\faKey\ Trusty CA's public key};
-      \node[font=\LARGE\bfseries, text=AccentOrange] at (6.75,0.25) {?};
-      \node[font=\scriptsize, text=AccentOrange, anchor=north] at (6.75,-0.05) {from where?};
-      % the chain of Lecture 9
-      \foreach \c/\t/\y [count=\k] in {sRoot/GTS Root R4/1.25, sBrown/WE1/0, sTeal/www.coventry.ac.uk/-1.25} {
-        \node[fill=\c, text=white, rounded corners=3pt, minimum width=3.6cm, minimum height=0.65cm, font=\small\bfseries] (n\k) at (10.6,\y) {\faCertificate\ \t};
-      }
-      \draw[nLine, thick] (n1) -- (n2); \draw[nLine, thick] (n2) -- (n3);
-      \node[font=\LARGE\bfseries, text=AccentOrange] at (12.75,1.25) {?};
-      \node[font=\scriptsize, text=gray, anchor=north] at (n3.south) {the chain from Lecture 9};
+      \node[draw=sViolet, thick, fill=sViolet!12, rounded corners=3pt, font=\small, text=nInk, inner sep=3pt] at (11.0,0) {\faKey\ Trusty CA's public key};
+      \draw[data] (ca.east) to node[above, font=\scriptsize, align=center] {1. checks the name\\2. signs} (c.west |- ca.east);
+      \draw[data] (br.west) to node[above, font=\scriptsize] {checks} (c.east |- br.west);
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\small \badge{1} Where does the CA's key in Alice's browser come from? Why trust that CA at all?\\[3pt]
-    \badge{2} Who stands above WE1, and where does the chain end?\quad \badge{3} How does Bob get a certificate?\par}
-  \vfill
-  \keymsg{Today: who the CAs are, why the browser trusts them, and how a certificate is born, lives and expires.}
-  \say{Wykład 9 skończył się pytaniem: skąd przeglądarka Alice ma klucz CA i dlaczego Alice ma ufać CA. Widzieliśmy też, że nad certyfikatem uczelni stoi certyfikat WE1, a nad nim GTS Root R4. Dziś odpowiedzi: kim są urzędy certyfikacji i kto je sprawdza, łańcuch aż do korzenia w magazynie zaufania, reguły, które ograniczają CA, i życie certyfikatu od wniosku do wygaśnięcia.}
-\end{frame}
-
-\begin{frame}{What a CA does}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \ic/\t/\s [count=\k from 0] in {\faSearch/Checks/{who is asking\\\textcolor{gray}{Getting a certificate}},
-          \faSignature/Signs/{the certificate\\\textcolor{gray}{Chains of trust}},
-          \faBullhorn/Publishes/{what it signed\\\textcolor{gray}{Certificate Transparency}},
-          \faLock/Protects/{its private keys\\\textcolor{gray}{Chains of trust}}} {
-        \node[hw, minimum width=3.3cm, minimum height=3.6cm] (b\k) at ({3.6*\k},0) {};
-        \node[text=nInk, font=\fontsize{30}{32}\selectfont] at ({3.6*\k},0.75) {\ic};
-        \node[font=\bfseries, text=nInk] at ({3.6*\k},-0.35) {\t};
-        \node[font=\footnotesize, text=nInk, align=center] at ({3.6*\k},-1.05) {\s};
-        \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.55cm] at ([xshift=0.3cm,yshift=-0.3cm]b\k.north west) {\the\numexpr\k+1\relax};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{A CA is only as good as its checks and its key protection.}
-  \say{Cztery obowiązki CA i dzisiejsze sekcje. Do publikowania należy też odwoływanie certyfikatów: to temat wykładu 11. Sprawdzanie często robi ktoś inny niż CA: urząd rejestracji (RA, registration authority), np. sprzedawca certyfikatów; wtedy błąd albo włamanie u RA wystarcza, żeby CA wystawiła certyfikat komuś obcemu (przykład z 2011 roku na wykładzie 12). Gdyby ktoś pytał o nazwy ról z RFC 5280 i RFC 3647: subscriber to Bob, relying party to Alice.}
-\end{frame}
-
-\begin{frame}{Who checks the CA?}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      % source: cabforum.org (founded 2005; Baseline Requirements in force since 1 July 2012)
-      \foreach \ic/\t/\s [count=\k from 0] in {\faUsers/{CA/Browser Forum}/{since 2005\\[3pt] \textbf{Baseline Requirements}:\\the rules for website\\certificates (since 2012)},
-          \faIcon{clipboard-check}/Auditors/{a yearly audit:\\WebTrust or ETSI\\[3pt]the report is public},
-          \faGlobe/Root programs/{browsers and systems\\decide which CAs\\they trust (next section)}} {
-        \node[hw, minimum width=4.0cm, minimum height=3.5cm] (b\k) at ({4.4*\k},0) {};
-        \node[text=nInk, font=\fontsize{24}{26}\selectfont] at ({4.4*\k},1.05) {\ic};
-        \node[font=\bfseries, text=nInk] at ({4.4*\k},0.3) {\t};
-        \node[font=\footnotesize, text=nInk, align=center, anchor=north] at ({4.4*\k},-0.05) {\s};
-      }
-      \canode{ca}{4.4,-2.75}{sBrown}{}
-      \node[font=\small\bfseries, text=nInk, right=0.15cm of ca] {a public CA};
-      \foreach \k in {0,1,2} \draw[data] (b\k.south) -- (ca);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{A public CA follows public rules and is audited every year.}
-  \say{CA/Browser Forum to wspólne forum urzędów i producentów przeglądarek. Baseline Requirements to wymagania dla certyfikatów stron (w protokole TLS, wykład 11): jak sprawdzać nazwy, jak długo certyfikat może żyć. Audyt co rok. Programy root to klucz: o nich w sekcji Chains of trust.}
-\end{frame}
-
-\begin{frame}{Real CAs}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \t [count=\k from 0] in {{Let's Encrypt\\\scriptsize free, automatic}, DigiCert, Sectigo, GlobalSign, {Google Trust\\Services}} {
-        \node[hw, minimum width=2.5cm, minimum height=1.7cm, font=\small\bfseries] at ({2.75*\k},0) {\faLandmark\\[3pt]\t};
-      }
-      % CHECKED: openssl s_client -connect www.coventry.ac.uk:443, 15 Nov 2026: issuer CN=WE1, O=Google Trust Services
-      \cert{cov}{5.5,-1.5}{sTeal}{6.4cm}{www.coventry.ac.uk}{%
-        \textbf{Issuer:}\ \hl{WE1, Google Trust Services}\\ \textcolor{gray}{seen on 15 November 2026}}
-      \draw[annot, -{Stealth}] (cov.north east) to[bend right=25] (11,-0.85);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{The issuer field of a website's certificate names its CA: anyone can look it up.}
-  \say{Let's Encrypt wystawia najwięcej certyfikatów, bo jest darmowy i automatyczny: wrócimy do niego w sekcji Automation and expiry. Coventry używa Google Trust Services, sprawdziłem 15 listopada.}
+  \begin{center}\small\textcolor{gray}{The CA's own certificate is self-signed: it comes with the system or the browser (Lecture 9).}\end{center}
+  \keymsg{So far one CA signed every certificate. In reality it is not that simple: today we see how it works.}
+  \say{Definicja z wykładu 9, słowo w słowo. Do tej pory upraszczaliśmy: jedno CA, jego klucz w przeglądarce, i to CA podpisuje każdy certyfikat. Na wykładzie 9 padło też, że certyfikat samego CA jest samopodpisany i instaluje go producent systemu albo przeglądarki. Dziś: dlaczego jedno CA z jednym kluczem to zły pomysł, skąd naprawdę są klucze CA na komputerze Alice, jak CA sprawdza nazwę, i jak certyfikat żyje i wygasa.}
 \end{frame}
 
 % ======================================================================
 \section{Chains of trust}
 % ======================================================================
 
-% the real chain of www.coventry.ac.uk, three cards: leaf (lf), WE1 (we), GTS Root R4 (rt)
+% the real chain of www.coventry.ac.uk, three cards from the left: GTS Root R4 (rt), WE1 (we), the leaf (lf)
 % CHECKED: openssl s_client -connect www.coventry.ac.uk:443 -showcerts, 15 Nov 2026 16:13 UTC, and
 %   openssl x509 -noout -subject -issuer -dates -text; the root from /etc/ssl/certs/GTS_Root_R4.pem (Ubuntu 24.04)
 \newcommand{\covchain}{%
-  \cert{lf}{-4.7,1.6}{sTeal}{3.9cm}{leaf}{%
-    \textbf{Subject:}\ www.coventry.ac.uk\\ \textbf{Issuer:}\ WE1\\
-    \textbf{Valid:}\ 2026-10-13 .. 2027-01-11\\ \textbf{Key:}\ EC P-256}
+  \cert{rt}{-4.7,1.6}{sRoot}{3.9cm}{root}{%
+    \textbf{Subject:}\ GTS Root R4\\ \textbf{Issuer:}\ itself\\
+    \textbf{Valid:}\ 2016-06-22 .. 2036-06-22\\ \textbf{Key:}\ EC P-384}
   \cert{we}{0,1.6}{sBrown}{3.9cm}{intermediate}{%
     \textbf{Subject:}\ WE1 (Google)\\ \textbf{Issuer:}\ GTS Root R4\\
     \textbf{Valid:}\ 2023-12-13 .. 2029-02-20\\ \textbf{Key:}\ EC P-256}
-  \cert{rt}{4.7,1.6}{sRoot}{3.9cm}{root}{%
-    \textbf{Subject:}\ GTS Root R4\\ \textbf{Issuer:}\ itself\\
-    \textbf{Valid:}\ 2016-06-22 .. 2036-06-22\\ \textbf{Key:}\ EC P-384}}
+  \cert{lf}{4.7,1.6}{sTeal}{3.9cm}{leaf}{%
+    \textbf{Subject:}\ www.coventry.ac.uk\\ \textbf{Issuer:}\ WE1\\
+    \textbf{Valid:}\ 2026-10-13 .. 2027-01-11\\ \textbf{Key:}\ EC P-256}}
 
-\begin{frame}{One key for every website?}
+\begin{frame}{One CA key for every website?}
   \vfill
   \begin{center}
     \begin{tikzpicture}
@@ -515,9 +418,9 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small One leak: every device in the world must replace its trust in this CA.\end{center}
+  \begin{center}\small Millions of certificates a day: the key must be online. One leak, and every device in the world must drop this CA.\end{center}
   \keymsg{The key that everybody trusts should be used as rarely as possible.}
-  \say{Gdyby jeden klucz podpisywał wszystko, musiałby być dostępny cały czas, czyli podłączony do sieci. Wyciek takiego klucza oznacza wymianę zaufania na miliardach urządzeń. Pytanie do sali: jak to rozdzielić?}
+  \say{Tak było na wykładzie 9: jedno CA podpisuje wszystko swoim kluczem. Ale CA wystawia miliony certyfikatów dziennie, więc ten klucz musiałby być cały czas dostępny, czyli podłączony do sieci. Wyciek takiego klucza oznacza wymianę zaufania na miliardach urządzeń, a części z nich nikt nigdy nie zaktualizuje. Pytanie do sali: jak to rozdzielić?}
 \end{frame}
 
 \begin{frame}{Root, intermediate, leaf}
@@ -530,13 +433,12 @@
       \draw[data] (r.east) to node[above, font=\scriptsize] {signs} (i.west);
       \draw[data] (i.east) to node[above, font=\scriptsize] {signs} (l.west);
       \node[font=\small, text=nInk, align=center, below=0.5cm of r] {\textcolor{sAmberText}{\faKey}\ key offline,\\a few times a year};
-      \node[font=\small, text=nInk, align=center, below=0.5cm of i] {\textcolor{sAmberText}{\faKey}\ key online, in an\\HSM, all day};
-      \node[font=\scriptsize, text=gray, align=left, anchor=west] at (6.9,-2.0) {HSM (hardware security module):\\a box the key never leaves};
+      \node[font=\small, text=nInk, align=center, below=0.5cm of i] {\textcolor{sAmberText}{\faKey}\ key online,\\all day};
     \end{tikzpicture}
   \end{center}
   \vfill
-  \keymsg{The root signs intermediates, intermediates sign websites.}
-  \say{Root podpisuje tylko pośrednie CA, a pośrednie CA podpisują strony. Liść, czyli certyfikat końcowy, nie podpisuje nikogo. HSM to sprzętowy moduł bezpieczeństwa: urządzenie, z którego klucz nie wychodzi. Lista rootów na komputerze Alice to magazyn zaufania (trust store), za chwilę.}
+  \keymsg{The root signs only intermediates; intermediates sign websites.}
+  \say{Rozwiązanie: dwa poziomy CA. Root podpisuje tylko pośrednie CA (intermediate), a pośrednie CA podpisują strony. Liść, czyli certyfikat końcowy strony, nie podpisuje nikogo (CA:FALSE z wykładu 9). Klucz roota pracuje kilka razy w roku i może leżeć offline; klucz pośredniego CA pracuje cały dzień. Jak oba są chronione: za chwilę. Lista rootów na komputerze Alice to magazyn zaufania (trust store), też za chwilę.}
 \end{frame}
 
 \begin{frame}{The chain of www.coventry.ac.uk}
@@ -544,74 +446,18 @@
   \begin{center}
     \begin{tikzpicture}
       \covchain
-      \draw[sig] (we.west) to node[above, font=\scriptsize] {signed} node[below, font=\scriptsize] {by} (lf.east);
-      \draw[sig] (rt.west) to node[above, font=\scriptsize] {signed} node[below, font=\scriptsize] {by} (we.east);
-      \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (-6.85,-0.35) -- (2.15,-0.35)
-        node[midway, below=8pt, font=\small, text=nInk] {sent by the server (and one more: later)};
-      \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (2.55,-0.35) -- (6.85,-0.35)
+      \draw[sig] (rt.east) to node[above, font=\scriptsize] {signs} (we.west);
+      \draw[sig] (we.east) to node[above, font=\scriptsize] {signs} (lf.west);
+      \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (-6.65,-0.35) -- (-2.75,-0.35)
         node[midway, below=8pt, font=\small, text=nInk] {already on Alice's computer};
+      \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (-1.95,-0.35) -- (6.65,-0.35)
+        node[midway, below=8pt, font=\small, text=nInk] {sent by the server};
     \end{tikzpicture}
   \end{center}
   \vfill
-  \keymsg{A chain of three: the server sends the leaf and WE1, the root is already on Alice's computer.}
-  \say{Prawdziwy łańcuch z 15 listopada. Liść ważny tylko 90 dni, pośredni pięć lat, root dwadzieścia. Klucze to krzywe eliptyczne z wykładu 5. Serwer wysyła liść i WE1, root jest u Alice. Uczciwie: serwer Coventry wysyła jeszcze trzeci certyfikat, ten sam klucz GTS Root R4 podpisany przez starszy root. Po co, zobaczymy na slajdzie o cross-signing; na razie go pomijamy.}
-\end{frame}
-
-\begin{frame}{Key identifiers: SKI and AKI}
-  % CHECKED: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier of Lecture09-X509-Certificates/checks/cov_leaf.pem
-  %   (SKI 80:EE:3D:B9..., AKI 90:77:92:35...) and cov_we1.pem (SKI 90:77:92:35:67:C4:FF:A8...)
-  \begin{center}
-    \scalebox{0.8}{\begin{tikzpicture}[>=Stealth]
-      \foreach \x/\nm/\iss/\ski/\aki [count=\n] in {0/www.coventry.ac.uk/WE1/{80:EE:3D:B9:3A:0D:3F:9F\ldots}/{90:77:92:35:67:C4:FF:A8\ldots},
-          7.4/WE1/{GTS Root R4}/{90:77:92:35:67:C4:FF:A8\ldots}/{\ldots}} {
-        \node[draw=nLine, thick, fill=white, rounded corners=4pt, minimum width=6.2cm, minimum height=2.8cm] at (\x,0) {};
-        \node[font=\small\bfseries, text=nInk, anchor=north] at (\x,1.25) {\faCertificate\ \nm};
-        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,0.5) {issuer: \textcolor{sBrown}{\textbf{\iss}}};
-        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,0) {SKI:};
-        \node[font=\scriptsize\ttfamily, text=nInk, anchor=west] (s\n) at (\x-1.9,0) {\ski};
-        \node[font=\scriptsize, text=nInk, anchor=west] at (\x-2.9,-0.55) {AKI:};
-        \node[font=\scriptsize\ttfamily, text=nInk, anchor=west] (a\n) at (\x-1.9,-0.55) {\aki};
-      }
-      \draw[annot] (a1.south west) rectangle (a1.north east);
-      \draw[annot] (s2.south west) rectangle (s2.north east);
-      \draw[-{Stealth}, very thick, AccentOrange] (a1.south) to[bend right=20] node[below, font=\scriptsize\bfseries] {the same} (s2.south);
-    \end{tikzpicture}}
-  \end{center}
-  \begin{columns}[t,onlytextwidth]
-    \column{0.49\textwidth}\stepbox{Subject Key Identifier (SKI)}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright A short ID of the key in this certificate (a hash of the key).}}
-    \column{0.49\textwidth}\stepbox{Authority Key Identifier (AKI)}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright The ID of the issuer's key: which key signed this certificate.}}
-  \end{columns}
-  \begin{center}\small Why not only the name: one CA can have several keys (old and new), like an office with several stamps.\end{center}
-  \keymsg{AKI of a certificate $=$ SKI of the certificate that signed it.}
-  \say{Dwa rozszerzenia X.509, które pomagają zbudować łańcuch. SKI to krótki identyfikator klucza z tego certyfikatu (zwykle skrót klucza publicznego), AKI to identyfikator klucza wystawcy. AKI certyfikatu uczelni jest równy SKI certyfikatu WE1: tak program szybko znajduje klucz, którym sprawdzi podpis. Po co, skoro jest nazwa wystawcy: jedno CA może mieć kilka kluczy pod tą samą nazwą, np. stary i nowy po wymianie klucza; to jak numer pieczęci, gdy urząd ma ich kilka. Identyfikatory tylko pomagają znaleźć kandydata; o zaufaniu decyduje podpis.}
-\end{frame}
-
-\samedot
-\begin{frame}{Names and key identifiers link the chain}
-  \vfill
-  \begin{center}
-    % CHECKED: openssl x509 -ext subjectKeyIdentifier,authorityKeyIdentifier on the three certificates
-    \begin{tikzpicture}
-      \cert{lf}{-4.7,1.6}{sTeal}{4.3cm}{leaf}{%
-        \textbf{Subject:}\ www.coventry.ac.uk\\ \textbf{Issuer:}\ \hl{WE1, Google Trust\ldots}\\[2pt]
-        \textbf{AKI:}\ \texttt{\hl{90:77:92:35:67:C4}\ldots}}
-      % the second matching pair (WE1 -> GTS Root R4) is violet: key identifiers name public keys
-      \cert{we}{0,1.6}{sBrown}{4.3cm}{intermediate}{%
-        \textbf{Subject:}\ \hl{WE1, Google Trust\ldots}\\ \textbf{Issuer:}\ \textcolor{sViolet}{\textbf{GTS Root R4}}\\[2pt]
-        \textbf{SKI:}\ \texttt{\hl{90:77:92:35:67:C4}\ldots}\\ \textbf{AKI:}\ \texttt{\textcolor{sViolet}{\textbf{80:4C:D6:EB:74:FF}}\ldots}}
-      \cert{rt}{4.7,1.6}{sRoot}{4.3cm}{root}{%
-        \textbf{Subject:}\ \textcolor{sViolet}{\textbf{GTS Root R4}}\\ \textbf{Issuer:}\ GTS Root R4\\[2pt]
-        \textbf{SKI:}\ \texttt{\textcolor{sViolet}{\textbf{80:4C:D6:EB:74:FF}}\ldots}}
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\centering\small issuer of each $=$ subject of the next
-    \column{0.48\textwidth}\centering\small Authority Key Identifier (AKI) $=$\\ Subject Key Identifier (SKI) of the next
-  \end{columns}
-  \vfill
-  \keymsg{Names and key identifiers tell the client which certificate comes next.}
-  \say{Cały łańcuch uczelni z identyfikatorami z poprzedniego slajdu. Nazwa wystawcy w każdym certyfikacie to nazwa podmiotu następnego. Identyfikatory kluczy to skróty kluczy publicznych: pomagają znaleźć właściwy klucz, gdy CA ma ich kilka.}
+  \begin{center}\small The issuer of each certificate is the subject of the one on its left: that is how a client finds the next link.\end{center}
+  \keymsg{A chain of three: the root is already on Alice's computer, the server sends WE1 and the leaf.}
+  \say{Prawdziwy łańcuch z 15 listopada, od lewej: root, pośredni, liść. Liść ważny tylko 90 dni, pośredni pięć lat, root dwadzieścia. Klucze to krzywe eliptyczne z wykładu 5. Serwer wysyła liść i WE1, root jest u Alice. Nazwa wystawcy w każdym certyfikacie to nazwa podmiotu certyfikatu po lewej: tak klient znajduje następne ogniwo. Uczciwie: serwer Coventry wysyła jeszcze trzeci certyfikat (ten sam klucz GTS Root R4, podpisany przez starszy root GlobalSign, dla starych urządzeń); na razie go pomijamy.}
 \end{frame}
 
 % the three steps of checking: \checksteps{step now}{result 1}{result 2}{result 3}
@@ -631,41 +477,19 @@
 \newcommand{\now}{\makebox[0.45cm][l]{\textcolor{AccentOrange}{\faCaretRight}}}
 \newcommand{\notnow}{\makebox[0.45cm][l]{}}
 
-\begin{frame}{Trust stores}
-  \bigdef{\textbf{Trust store:} the list of root certificates that a program trusts without any proof.}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \ic/\t/\s [count=\k from 0] in {\faDesktop/Operating system/{Windows, macOS,\\Linux: \texttt{/etc/ssl/certs}},
-          {\faFirefox\ \faChrome}/Browser/{Firefox: its own\\Chrome: its own},
-          \faJava/Java/{\texttt{cacerts}\\in the JDK},
-          \faPython/Python/{\texttt{ssl}: the system store\\\texttt{certifi}: a copy of\\Mozilla's list}} {
-        \node[hw, minimum width=3.3cm, minimum height=3.2cm] at ({3.55*\k},0) {};
-        \node[text=nInk, font=\fontsize{26}{28}\selectfont] at ({3.55*\k},0.85) {\ic};
-        \node[font=\bfseries\small, text=nInk] at ({3.55*\k},0.05) {\t};
-        \node[font=\scriptsize, text=nInk, align=center, anchor=north] at ({3.55*\k},-0.25) {\s};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small Like \texttt{test\_server.crt} in Lecture 9: a root is trusted because it is on the list, not because of its signature.\par}
-  \keymsg{The root at the top of a chain must be in the program's trust store.}
-  \say{Odpowiedź na pierwsze pytanie z początku: klucz CA, który ma Alice, to certyfikat roota w magazynie zaufania jej przeglądarki albo systemu; wpisał go tam producent. Ten sam mechanizm co instalacja test\_server.crt na laptopach firmy Boba (wykład 9). Magazyn zaufania to po prostu lista rootów. Każdy program może mieć własną, i to czasem zaskakuje: strona działa w przeglądarce, a nie działa w programie w Javie. certifi to pakiet Pythona, którego używa biblioteka requests.}
-\end{frame}
-
 \begin{frame}[t]{Checking the chain: step 1}
   \vspace{0.1cm}
   \begin{center}
     \begin{tikzpicture}
       \covchain
-      \draw[hlarrow] (we.west) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (lf.east);
-      \node[font=\large] at (-2.35,-0.25) {\ok};
+      \draw[hlarrow] (we.east) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (lf.west);
+      \node[font=\large] at (2.35,-0.25) {\ok};
       \trustbox{0}
     \end{tikzpicture}
   \end{center}
   \vspace{0.1cm}
   \begin{center}\checksteps{1}{\ok\ True}{?}{?}\end{center}
-  \say{Klucz publiczny WE1 weryfikuje podpis na liściu. Jeśli True, to WE1 naprawdę wystawił ten liść.}
+  \say{Alice zaczyna od liścia, który dostała od serwera. Klucz publiczny WE1 weryfikuje podpis na liściu. Jeśli True, to WE1 naprawdę wystawił ten liść.}
 \end{frame}
 
 \samedot
@@ -674,9 +498,9 @@
   \begin{center}
     \begin{tikzpicture}
       \covchain
-      \draw[sig] (we.west) -- (lf.east);
-      \draw[hlarrow] (rt.west) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (we.east);
-      \node[font=\large] at (2.35,-0.25) {\ok};
+      \draw[sig] (we.east) -- (lf.west);
+      \draw[hlarrow] (rt.east) to node[above, font=\scriptsize\bfseries, text=AccentOrange] {verify} (we.west);
+      \node[font=\large] at (-2.35,-0.25) {\ok};
       \trustbox{0}
     \end{tikzpicture}
   \end{center}
@@ -691,8 +515,8 @@
   \begin{center}
     \begin{tikzpicture}
       \covchain
-      \draw[sig] (we.west) -- (lf.east);
-      \draw[sig] (rt.west) -- (we.east);
+      \draw[sig] (we.east) -- (lf.west);
+      \draw[sig] (rt.east) -- (we.west);
       \trustbox{1}
     \end{tikzpicture}
   \end{center}
@@ -700,22 +524,58 @@
   \begin{center}\checksteps{3}{\ok\ True}{\ok\ True}{\ok\ True: stop, the chain is trusted}\end{center}
   \vfill
   \curious{pki/\#2.2}
-  \keymsg{Trust in the root comes from the trust store, not from its signature.}
-  \say{Zaufanie do roota nie pochodzi z podpisu, tylko z tego, że jest w magazynie Alice. Pełna walidacja ma więcej kroków (daty, nazwa, odwołanie): to wykład 11. W symulatorze z linku można sprawdzić ten sam łańcuch www.coventry.ac.uk krok po kroku.}
+  \keymsg{\textbf{Trust store}: the list of roots a program trusts without proof. The root counts because it is on the list.}
+  \say{Zaufanie do roota nie pochodzi z podpisu, tylko z tego, że jest w magazynie zaufania Alice: na liście rootów, którą dostała z systemem albo z przeglądarką. To ten sam mechanizm co instalacja test\_server.crt na laptopach firmy Boba (wykład 9). Pełna walidacja ma więcej kroków (daty, nazwa, odwołanie): to wykład 11. W symulatorze z linku można sprawdzić ten sam łańcuch krok po kroku.}
 \end{frame}
 
-\begin{frame}{Task 1: follow the chain}
+\begin{frame}{Task 1: from a website to a root on your computer}
   \vfill
-  \taskgoal{check, link by link, that the chain of www.coventry.ac.uk holds together.}
-  \taskready{the three PEM files of the chain; the library \texttt{cryptography}.}
+  \taskgoal{follow the chain of a website up to its root, then find that root on your own computer.}
+  \taskready{a browser; Windows, macOS or Linux.}
   \vfill
-  \opentask{Task1}{about 8 minutes}
+  \opentask{Task1}{about 12 minutes}
   \vfill
-  \say{Około 8 minut. W pliku pod każdym TODO jest linia print("not done yet: TODO n"), którą student zastępuje swoim kodem. child.verify\_directly\_issued\_by(parent) sprawdza nazwę wystawcy i podpis, czyli kroki 1 i 2 z poprzednich slajdów; gdy coś się nie zgadza, rzuca wyjątek. Pliki pobrałem 15 listopada; liść wygasa w styczniu, ale zadanie działa dalej, bo nie sprawdzamy dat.}
+  \say{Około 12 minut, bez kodu, potrzebny internet. README ma osobne kroki dla Windowsa, macOS i Linuxa, a w przeglądarce dla Chrome, Firefoksa i Safari. Przed zadaniem zapytać: czy na komputerze jest jedna lista rootów, czy więcej? W kroku 2 studenci zapisują łańcuch swojej strony jako PEM: przyda się w zadaniu 2. Uwaga na Windows: lista bywa krótka, bo Windows pobiera root od Microsoftu dopiero wtedy, gdy strona go potrzebuje.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 1: what we saw}
-  % CHECKED: Task1/solution/follow_chain.py, 15 Nov 2026
+  % CHECKED: Ubuntu 24.04, ca-certificates 20260816, 29 Nov 2026; the chain of www.coventry.ac.uk from Task2/*.pem;
+  %   Chrome 154 (chrome://certificate-manager, Chrome Root Store), Edge 112+ and Chrome 105+ ship their own lists
+  %   (learn.microsoft.com/deployedge/microsoft-edge-security-cert-verification, Chrome Root Store FAQ)
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}
+\begin{termout}
+$ grep -c "BEGIN CERTIFICATE" \
+      /etc/ssl/certs/ca-certificates.crt
+@120@
+$ ls /etc/ssl/certs | grep -i gts
+GTS_Root_R1.pem
+GTS_Root_R3.pem
+@GTS_Root_R4.pem@
+\end{termout}
+    {\centering\scriptsize\textcolor{gray}{this laptop: Ubuntu 24.04}\par}
+    \column{0.46\textwidth}
+      \stepbox{The root signs itself}{GTS Root R4 lives 20 years; nobody stands above it.}
+      \vspace{0.1cm}
+      \stepbox{Several lists on one computer}{the system, Chrome, Firefox: each has its own. Windows downloads a root the first time a site needs it.}
+  \end{columns}
+  \vfill
+  \keymsg{A root is trusted because it is on a list: the list of the system or of the browser.}
+  \say{Na tym laptopie system ma 120 rootów, wśród nich GTS Root R4: tu kończy się łańcuch Coventry. Chrome (od wersji 105) i Edge (od 112) mają własne listy dołączone do przeglądarki, Firefox też, więc liczby różnią się od systemowej. Safari korzysta z listy macOS. Kto decyduje, co jest na liście: za chwilę, programy root.}
+\end{frame}
+
+\begin{frame}{Task 2: check a chain in Python}
+  \vfill
+  \taskgoal{check, link by link, that a chain holds together: Coventry's, or the one you saved.}
+  \taskready{the three PEM files of www.coventry.ac.uk; the library \texttt{cryptography}.}
+  \vfill
+  \opentask{Task2}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut. W pliku pod każdym TODO jest linia print("not done yet: TODO n"), którą student zastępuje swoim kodem. child.verify\_directly\_issued\_by(parent) sprawdza nazwę wystawcy i podpis, czyli kroki 1 i 2 z poprzednich slajdów; gdy coś się nie zgadza, rzuca wyjątek. W kroku 6 można podstawić łańcuch zapisany w zadaniu 1. Pliki Coventry pobrałem 15 listopada; liść wygasa w styczniu, ale zadanie działa dalej, bo nie sprawdzamy dat.}
+\end{frame}
+
+\begin{frame}[fragile]{Task 2: what we saw}
+  % CHECKED: Task2/solution/follow_chain.py, rerun 29 Nov 2026 (the validity lines of 1 and 2 are left out here)
 \begin{termout}
 0 subject: CN=www.coventry.ac.uk
   issuer:  CN=WE1,O=Google Trust Services,C=US
@@ -729,8 +589,8 @@ issuer of 0 == subject of 1 : @True@       issuer of 1 == subject of 2 : @True@
 the leaf signed the intermediate: @False@
 \end{termout}
   \vfill
-  \keymsg{Each certificate is signed by the next one; the last one signs itself.}
-  \say{Oba ogniwa się zgadzają. Liść nie podpisał WE1: odwrotny kierunek nie działa. Root podpisuje sam siebie, co niczego nie dowodzi, ale też nie szkodzi.}
+  \keymsg{Each certificate is signed by the one above it; the root signs itself.}
+  \say{Oba ogniwa się zgadzają. Liść nie podpisał WE1: odwrotny kierunek nie działa. Root podpisuje sam siebie, co niczego nie dowodzi, ale też nie szkodzi. Kto podstawił własny łańcuch: ten sam wzór, inne nazwy.}
 \end{frame}
 
 \begin{frame}{The root key stays offline}
@@ -748,7 +608,7 @@ the leaf signed the intermediate: @False@
         \node[text=nInk, font=\small, anchor=west] at (2.9,1.3) {\faWifi};
       \end{tikzpicture}
     \column{0.53\textwidth}
-      \stepbox{Used a few times a year}{to sign a new intermediate, or to declare an old one invalid (Lecture 11)}
+      \stepbox{Used a few times a year}{to sign a new intermediate, such as WE1 of Google,\\ or to declare an old one invalid (Lecture 11)}
       \stepbox{Key ceremony}{several people, none alone; a written script, step by step;\\video recording and an auditor}
       \vspace{0.1cm}
       % CHECKED: openssl x509 on /etc/ssl/certs/ISRG_Root_X1.pem and GTS_Root_R4.pem (Ubuntu 24.04)
@@ -762,7 +622,37 @@ the leaf signed the intermediate: @False@
   \end{columns}
   \vfill
   \keymsg{The root key never touches the network.}
-  \say{Klucz roota żyje w HSM, który nie jest podłączony do sieci. Ceremonia: kilka osób, każda ma tylko część dostępu, wszystko nagrane i sprawdzone przez audytora. ISRG to organizacja non-profit, która prowadzi Let's Encrypt. Root żyje 20 lat, więc musi przetrwać dwie dekady bez wycieku.}
+  \say{Klucz roota żyje w HSM, który nie jest podłączony do sieci, w sejfie. Używa się go rzadko: żeby podpisać nowe pośrednie CA, takie jak WE1 Google, albo żeby unieważnić stare. Ceremonia: kilka osób, każda ma tylko część dostępu, wszystko nagrane i sprawdzone przez audytora. ISRG to organizacja non-profit, która prowadzi Let's Encrypt. Root żyje 20 lat, więc musi przetrwać dwie dekady bez wycieku. Czym jest HSM: następny slajd.}
+\end{frame}
+
+% CHECKED 2026-11-29 (read by a fetch agent): Baseline Requirements 2.3.1 (4 Oct 2026), section 6.2.7: the CA protects its
+%   private key in a device validated as FIPS 140-2 or 140-3 level 3, or Common Criteria EAL 4 or higher
+\begin{frame}{Inside the safe: an HSM}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{0.44\textwidth}
+      \centering
+      \scalebox{0.85}{\begin{tikzpicture}[>=Stealth]
+        \node[hwmain, minimum width=3.4cm, minimum height=2.6cm] (h) at (0,0) {};
+        \node[text=white, font=\small\bfseries, anchor=north] at (h.north) {\faServer\ HSM};
+        \keynode{k}{0,-0.15}{\scriptsize private key}
+        \node[text=white, font=\small, anchor=south] at (h.south) {\faLock\ sealed};
+        \node[hw, font=\scriptsize] (d) at (-0.9,2.3) {\faFile*[regular]\ data};
+        \node[hw, font=\scriptsize] (s) at (0.9,2.3) {\faSignature\ signature};
+        \draw[data] (d.south) -- ([xshift=-0.9cm]h.north);
+        \draw[data] ([xshift=0.9cm]h.north) -- (s.south);
+        \draw[data, aWrite] (h.south) -- ++(0,-0.9) node[below, font=\scriptsize, text=aWrite] {\nok\ the key never comes out};
+      \end{tikzpicture}}
+    \column{0.54\textwidth}
+      \stepbox{The key is made inside and never leaves}{the server sends data and gets a signature back}
+      \stepbox{Opened or drilled: it wipes its keys}{a thief who takes it home gets nothing}
+      \stepbox{Several people to switch it on}{e.g.\ 3 of 5 smart cards, as in the key ceremony}
+  \end{columns}
+  \vfill
+  \begin{center}\small \textbf{HSM} (hardware security module): from a USB stick to a box in a server rack.\\
+    Public CAs must use a certified one (FIPS 140 Level 3 or Common Criteria EAL 4, Baseline Requirements 6.2.7).\end{center}
+  \keymsg{An HSM signs for you but never hands out the key: stealing the server is not enough.}
+  \say{HSM (hardware security module) to osobne urządzenie do przechowywania kluczy i wykonywania operacji na nich. Klucz powstaje w środku i nigdy nie wychodzi w postaci jawnej: serwer CA wysyła dane do podpisu i dostaje z powrotem podpis. Urządzenie jest zaplombowane; próba otwarcia albo przewiercenia kasuje klucze. Do uruchomienia potrzeba kilku osób z kartami, np. 3 z 5, jak w ceremonii klucza. Wielkość: od klucza USB (np. YubiHSM) do skrzynki w szafie serwerowej. Reguły CA/Browser Forum (Baseline Requirements, punkt 6.2.7) wymagają od publicznych CA urządzenia certyfikowanego na FIPS 140 poziom 3 albo Common Criteria EAL 4. Klucze pośrednich CA też siedzą w HSM, ale ten jest podłączony do sieci, bo podpisuje cały dzień. Szczegóły ochrony kluczy na serwerach, HSM i TPM: wykład 12.}
 \end{frame}
 
 \begin{frame}{If an intermediate leaks}
@@ -792,6 +682,7 @@ the leaf signed the intermediate: @False@
   \say{Dlatego są pośrednie CA: wyciek zdarza się tam, gdzie klucz pracuje, a naprawa jest lokalna. Jak się odwołuje certyfikat, zobaczymy na wykładzie 11.}
 \end{frame}
 
+% source: cabforum.org (founded 2005; Baseline Requirements in force since 1 July 2012)
 \begin{frame}{Root programs}
   \vfill
   \begin{center}
@@ -806,110 +697,12 @@ the leaf signed the intermediate: @False@
     \end{tabular}
   \end{center}
   \vfill
-  \stepbox{To get in}{public rules (CP/CPS), yearly audits, report every incident. \qquad Removed from a program: Lecture 12.}
-  \keymsg{A handful of root programs decide whom billions of devices trust.}
-  \say{Program root to zespół, który decyduje, jakie rooty trafiają do magazynu. Mozilla prowadzi dyskusje publicznie, dlatego jej listy używa wiele systemów. CP i CPS to publiczne dokumenty CA: jakie reguły obiecuje i jak je wykonuje. Jak CA wypada z programów, zobaczymy na wykładzie 12 (DigiNotar, Symantec).}
-\end{frame}
-
-\begin{frame}{A new root borrows trust: cross-signing}
-  \vfill
-  \begin{center}
-    % CHECKED: the third certificate sent by www.coventry.ac.uk: subject GTS Root R4, issuer GlobalSign Root CA,
-    %   2023-11-15 .. 2028-01-28, SKI 80:4C:D6:EB... (the same key as the self-signed GTS Root R4)
-    \begin{tikzpicture}
-      \cert{gs}{0,1.5}{sRoot}{3.6cm}{GlobalSign Root CA}{old, in every store,\\also on old devices}
-      \cert{x}{5.2,1.5}{sRoot}{4.4cm}{GTS Root R4}{\textbf{Issuer:}\ GlobalSign Root CA\\\textbf{Valid:}\ 2023-11-15 .. 2028-01-28}
-      \cert{s}{5.2,-0.6}{sRoot}{4.4cm}{GTS Root R4}{\textbf{Issuer:}\ itself\\\textbf{Valid:}\ 2016-06-22 .. 2036-06-22}
-      \draw[data] (gs.east) to node[above, font=\scriptsize] {signs} (x.west);
-      \draw[annot] ([xshift=0.25cm]xh.north east) -- ([xshift=0.25cm]s.south east)
-        node[midway, right, font=\scriptsize\bfseries, text=AccentOrange, align=left] {same key,\\same name};
-      \cert{we}{11.0,1.5}{sBrown}{2.4cm}{WE1}{signed by\\GTS Root R4}
-      \draw[data] (x.east) -- (weh.west |- x.east);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small Old devices reach GlobalSign; new devices stop at GTS Root R4. This is the third certificate that the Coventry server sends.\end{center}
-  \keymsg{Cross-signing lets a new root work on old devices that trust only an older root.}
-  \say{Nowy root trafia do magazynów latami, a stare telefony nigdy się nie aktualizują. Dlatego stary root podpisuje certyfikat nowego: to cross-signing. Serwer Coventry wysyła właśnie taką wersję jako trzeci certyfikat, ten pominięty na slajdzie o łańcuchu. Klient wybiera tę drogę, którą umie zakończyć w swoim magazynie; jak klient buduje ścieżkę, to wykład 11.}
-\end{frame}
-
-% CHECKED: read 25 Nov 2026: letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/ and
-%   letsencrypt.org/2023/07/10/cross-sign-expiration/ (8 Feb 2024 default chain, 30 Sep 2024 cross-sign)
-\samedot
-\begin{frame}{Good to know: 30 September 2021}
-  \begin{center}\small Let's Encrypt's root \textbf{ISRG Root X1} (2015) was cross-signed by the older \textbf{DST Root CA X3}.
-    On 30 September 2021, DST Root CA X3 expired.\end{center}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}llc@{}}
-      \toprule
-      who & what happened & \\
-      \midrule
-      new devices & had ISRG Root X1 in their store & \ok\\
-      old devices, no updates & knew only DST Root CA X3 & \nok\\
-      old Android & a special cross-sign, valid until 30 September 2024 & \ok\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{Borrowed trust has an end date: before it comes, the new root must be in the stores.}
-  \say{Można pominąć. Prawdziwy przypadek: gdy wygasł stary root, urządzenia znające tylko jego przestały ufać stronom z Let's Encrypt. Wyjątek: stare Androidy, dla których DST Root CA X3 wydał specjalny podpis krzyżowy dłuższy niż życie samego roota; Let's Encrypt wysyłał ten łańcuch domyślnie do 8 lutego 2024, a podpis wygasł 30 września 2024. OpenSSL 1.0.x miał błąd w budowie ścieżki: na tym łańcuchu odrzucał poprawne certyfikaty; budowa ścieżki to wykład 11, który wraca do tej historii jako przypomnienie.}
-\end{frame}
-
-\begin{frame}{Task 2: look into a trust store}
-  \vfill
-  \taskgoal{count what is in a real trust store and find the root that issued WE1.}
-  \taskready{\texttt{trust\_store.pem} and \texttt{we1.pem}; the library \texttt{cryptography}.}
-  \vfill
-  \opentask{Task2}{about 8 minutes}
-  \vfill
-  \say{Około 8 minut. Plik trust\_store.pem to kopia magazynu Ubuntu, czyli listy Mozilli. Przed uruchomieniem zapytać salę: ile rootów, ile RSA? Liczby z tego laptopa pokazuję dopiero po zadaniu.}
-\end{frame}
-
-\begin{frame}[fragile]{Task 2: what we saw}
-  % CHECKED: Task2/solution/look_into_store.py on the copy of ca-certificates 20260816 (Ubuntu 24.04)
-  \begin{columns}[c,onlytextwidth]
-    \column{0.5\textwidth}
-\begin{termout}
-roots in the store: @120@
-self-signed: 120
-RSA keys: 80  EC keys: 40
-oldest: CN=Izenpe.com,... from 2007-12-13
-expires last: CN=SECOM TLS ECC
-  Root CA 2024,... on 2049-01-14
-WE1 was issued by:
-  CN=GTS Root R4,...  EC secp384r1
-signed WE1: @True@
-\end{termout}
-    \column{0.46\textwidth}
-      \stepbox{120 roots, all self-signed}{Nobody stands above a root. 80 use RSA, 40 use EC.}
-      \vspace{0.15cm}
-      \stepbox{WE1 was issued by GTS Root R4}{GTS Root R4 is in the store: here the chain of Task 1 ends.}
+  \begin{columns}[t,onlytextwidth]
+    \column{0.49\textwidth}\stepbox{The rules: Baseline Requirements}{written by the CA/Browser Forum (CAs and browser makers, since 2005), in force since 2012: how to check names, how long a certificate lives}
+    \column{0.49\textwidth}\stepbox{To get in, and to stay}{public rules (CP/CPS), a yearly audit (WebTrust or ETSI), every incident reported. Removed from a program: Lecture 12.}
   \end{columns}
-  \vfill
-  \keymsg{A trust store is a plain list of about a hundred self-signed roots.}
-  \say{Wszystkie rooty są self-signed. Dwie trzecie to RSA, ale nowe rooty to coraz częściej krzywe eliptyczne. Najstarszy root ma prawie 20 lat, najnowsze są ważne do 2049. WE1 wystawił GTS Root R4, który jest w magazynie: tu kończy się łańcuch z zadania 1.}
-\end{frame}
-
-\begin{frame}[fragile]{Good to know: trust stores on this laptop}
-  % CHECKED: Ubuntu 24.04, Python 3.12.3, ca-certificates 20260816ubuntu0.24.04.1, OpenJDK 21.0.12.1, 15 Nov 2026
-  \vfill
-\begin{termout}
-$ python3 -c "import ssl; print(ssl.get_default_verify_paths().cafile)"
-/usr/lib/ssl/cert.pem
-$ python3 -c "import ssl; print(len(ssl.create_default_context().get_ca_certs()))"
-@120@
-\end{termout}
-  \vspace{0.2cm}
-\begin{termout}
-$ keytool -list -cacerts -storepass changeit | head -3
-Keystore type: JKS
-Keystore provider: SUN
-Your keystore contains @146@ entries
-\end{termout}
-  \vfill
-  \keymsg{Two programs on one computer can trust different roots.}
-  \say{Można pominąć. Ten sam magazyn, który liczyliśmy w zadaniu 2. Pomiar z tego laptopa, Ubuntu 24.04: Python widzi 120 rootów z pakietu ca-certificates, Java ma własny plik z 146 wpisami. Dwa programy na tym samym komputerze ufają trochę innym listom. Hasło changeit to domyślne hasło tego pliku.}
+  \keymsg{A handful of root programs decide whom billions of devices trust.}
+  \say{Program root to zespół, który decyduje, jakie rooty trafiają na listę: to są listy z zadania 1. Mozilla prowadzi dyskusje publicznie, dlatego jej listy używa wiele systemów, także Python przez pakiet certifi. Reguły dla wszystkich ustala CA/Browser Forum, wspólne forum urzędów i producentów przeglądarek: Baseline Requirements to wymagania dla certyfikatów stron, np. jak sprawdzać nazwy i jak długo certyfikat może żyć. Wrócą w tym wykładzie kilka razy. CP i CPS to publiczne dokumenty CA: jakie reguły obiecuje i jak je wykonuje. Audyt co rok. Jak CA wypada z programów, zobaczymy na wykładzie 12 (DigiNotar, Symantec).}
 \end{frame}
 
 \begin{frame}{Task 3: build your own PKI}
@@ -919,11 +712,11 @@ Your keystore contains @146@ entries
   \vfill
   \opentask{Task3}{about 15 minutes}
   \vfill
-  \say{Około 15 minut. README prowadzi krok po kroku i przy każdym kroku podaje wywołania biblioteki cryptography; root w pliku to gotowy przykład z komentarzem przy każdej linii. Pośrednie CA robią w krokach 1 do 5, liść w kroku 6 według tabeli różnic. Ważne: certyfikat podpisuje klucz prywatny wystawcy, nie własny. Flagę ca tylko używamy (ca=True: klucz tego certyfikatu może podpisywać certyfikaty); ograniczenia CA wyjaśnia następna sekcja (Limits on a CA). browser\_check uruchamia w pamięci serwer i klienta TLS, który ufa tylko naszemu rootowi: co robi w środku, zobaczymy na wykładzie 11.}
+  \say{Około 15 minut. README prowadzi krok po kroku i przy każdym kroku podaje wywołania biblioteki cryptography; root w pliku to gotowy przykład z komentarzem przy każdej linii. Pośrednie CA robią w krokach 1 do 5, liść w kroku 6 według tabeli różnic. Ważne: certyfikat podpisuje klucz prywatny wystawcy, nie własny. Krok 9 dla tych, którzy skończą wcześniej: liść podpisuje certyfikat dla bank.example. browser\_check uruchamia w pamięci serwer i klienta TLS, który ufa tylko naszemu rootowi: co robi w środku, zobaczymy na wykładzie 11.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 3: what we saw}
-  % CHECKED: Task3/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, rerun 29 Nov 2026 after the task moved to the library cryptography (no path length, CA: True/False)
+  % CHECKED: Task3/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, rerun 29 Nov 2026 with step 9
   \vfill
 \begin{termout}
 root.pem : CN=Trusty Root CA <- CN=Trusty Root CA | CA: True
@@ -934,202 +727,16 @@ root signed inter: True
 root signed root:  True
 browser, leaf + intermediate: (*\ok*) @OK@
 browser, leaf only:           (*\nok*) @unable to get local issuer certificate@
-\end{termout}
-  \vfill
-  \keymsg{A root, an intermediate and a leaf: the server must send the intermediate too.}
-  \say{Nasz łańcuch działa, jeśli klient ufa naszemu rootowi. Zapytać salę o krok 8: czy klient przyjmie sam liść i dlaczego nie? Bez pośredniego CA klient nie znajdzie drogi do roota: serwer musi wysyłać pośrednie CA. To częsty błąd konfiguracji.}
-\end{frame}
-
-% ======================================================================
-\section{Limits on a CA}
-% ======================================================================
-
-\begin{frame}{Can a leaf sign?}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \cert{i}{0,0}{sBrown}{3.5cm}{Trusty Issuing CA 1}{an honest\\intermediate}
-      \cert{m}{4.6,0}{sPink}{3.6cm}{attacker.example}{an honest certificate\\
-        \textcolor{sAmberText}{\faKey}\ + its private key}
-      \node[draw=sPink, dashed, line width=1.2pt, fill=sPink!15, rounded corners=3pt, minimum width=3.6cm,
-        minimum height=1.6cm, align=center, font=\scriptsize, text=nInk, anchor=north] (b) at (9.6,0)
-        {\faCertificate\ \textbf{bank.example}\\signed with\\the attacker's key};
-      \draw[data] (i.east) to node[above, font=\scriptsize] {signs} (mh.west |- i.east);
-      \draw[data] (m.east) to node[above, font=\scriptsize] {signs} node[below, font=\Large\bfseries, text=AccentOrange] {?} (b.west |- m.east);
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small
-    \texttt{bank.verify\_directly\_issued\_by(attacker)}: no error. \quad The signature is correct.\\[4pt]
-    What stops Alice's browser from trusting it?
-  \end{center}
-  \vfill
-  \keymsg{A correct signature is not enough: the signer must be allowed to sign certificates.}
-  \say{Atakujący kupił zwykły certyfikat dla swojej strony. Ma klucz prywatny, więc umie podpisać dowolne dane, także certyfikat dla banku. Matematycznie podpis jest poprawny i łańcuch nazw też się zgadza. Pytanie do sali: co musi być w certyfikacie atakującego, żeby to odrzucić?}
-\end{frame}
-
-\begin{frame}{Recall: Basic Constraints}
-  \vfill
-  \begin{center}
-    % CHECKED: openssl x509 -ext basicConstraints on the chain of www.coventry.ac.uk, 15 Nov 2026
-    \begin{tikzpicture}
-      \cert{a}{0,0}{sTeal}{4.1cm}{www.coventry.ac.uk}{\textbf{Basic Constraints:} critical\\[2pt]\hspace*{0.3cm}\normalsize\texttt{\hl{CA:FALSE}}}
-      \cert{b}{4.6,0}{sBrown}{4.1cm}{WE1}{\textbf{Basic Constraints:} critical\\[2pt]\hspace*{0.3cm}\normalsize\texttt{CA:TRUE, pathlen:0}}
-      \cert{c}{9.2,0}{sRoot}{4.1cm}{GTS Root R4}{\textbf{Basic Constraints:} critical\\[2pt]\hspace*{0.3cm}\normalsize\texttt{CA:TRUE}}
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{CA:FALSE}{this key must not sign certificates.}
-    \column{0.48\textwidth}\stepbox{critical}{a client that does not understand it must reject the certificate.}
-  \end{columns}
-  \vfill
-  \keymsg{CA:FALSE on a leaf stops it from signing certificates.}
-  \say{Basic Constraints to rozszerzenie X.509 z wykładu 9. Flaga CA mówi, czy klucz z tego certyfikatu może podpisywać certyfikaty. Critical znaczy: jeśli klient tego nie rozumie, ma odrzucić certyfikat. Pathlen przy WE1: na następnym slajdzie. Link do symulatora z tą sytuacją jest dopiero po zadaniu 4, żeby nie zdradzić wyniku.}
-\end{frame}
-
-\begin{frame}{pathLen: how many CAs below}
-  \vfill
-  \begin{center}
-    % CHECKED: browser_check with a CA below a pathlen:0 CA gives "path length constraint exceeded" (OpenSSL 3.0.13)
-    \begin{tikzpicture}
-      \cert{r}{0,0}{sRoot}{2.8cm}{root}{\texttt{CA:TRUE}\\no limit}
-      \cert{a}{3.4,0}{sBrown}{2.8cm}{intermediate A}{\texttt{CA:TRUE}\\\texttt{pathlen:1}}
-      \cert{b}{6.8,0}{sBrown}{2.8cm}{intermediate B}{\texttt{CA:TRUE}\\\texttt{pathlen:0}}
-      \cert{l}{10.2,0}{sTeal}{2.8cm}{leaf}{\texttt{CA:FALSE}\\[1pt]\ }
-      \foreach \x/\y in {r/a, a/b, b/l} \draw[data] (\x.east) -- (\y.west);
-      \node[font=\scriptsize, text=nInk, align=center, below=0.15cm of a] {one more CA\\may stand below};
-      \node[font=\scriptsize, text=nInk, align=center, below=0.15cm of b] {only leaves\\below me};
-      \node[draw=nLine, dashed, fill=nFill, rounded corners=3pt, font=\scriptsize, align=center, text=nInk,
-        minimum width=2.8cm] (x) at (6.8,-3.1) {another CA\\below B};
-      \draw[data] (6.8,-2.05) -- (x.north);
-      \draw[aWrite, line width=1.6pt] (x.south west) -- (x.north east);
-      \node[anchor=west, font=\scriptsize\ttfamily, text=nInk] at (8.3,-3.1) {path length constraint exceeded};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small Why: a CA that was audited to sign websites must not quietly create new CAs below it.\end{center}
-  \keymsg{pathLen limits how deep the tree under a CA can grow.}
-  \say{pathLen liczy tylko certyfikaty CA poniżej, liście się nie liczą. WE1 ma pathlen 0: Google nie może pod nim zrobić kolejnego CA. Komunikat błędu sprawdziłem w OpenSSL.}
-\end{frame}
-
-\begin{frame}{Recall: Key Usage, who may sign certificates}
-  \vfill
-  \begin{center}
-    % CHECKED: openssl x509 -ext keyUsage on the chain of www.coventry.ac.uk
-    \begin{tikzpicture}
-      \cert{a}{0,0}{sTeal}{4.8cm}{www.coventry.ac.uk}{\textbf{Key Usage:} critical\\[2pt]\hspace*{0.3cm}Digital Signature}
-      \cert{b}{6.4,0}{sBrown}{5.4cm}{WE1 and GTS Root R4}{\textbf{Key Usage:} critical\\[2pt]\hspace*{0.3cm}Digital Signature,\\\hspace*{0.3cm}\hl{Certificate Sign}, CRL Sign}
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{Certificate Sign}{may sign certificates.}
-    \column{0.48\textwidth}\stepbox{CRL Sign}{may sign lists of revoked certificates (Lecture 11).}
-  \end{columns}
-  \vfill
-  \keymsg{A CA needs both CA:TRUE and Certificate Sign.}
-  \say{Z wykładu 9. Key Usage mówi, do czego wolno użyć klucza. Certificate Sign tylko u CA. Klient sprawdza obie rzeczy: Basic Constraints i Key Usage.}
-\end{frame}
-
-\begin{frame}{Good to know: when a browser forgot to check}
-  \vfill
-  \begin{columns}[c,onlytextwidth]
-    \column{0.36\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \node[draw=nLine, thick, fill=nFill, rounded corners=4pt, minimum width=4.4cm, minimum height=2.6cm] (w) {};
-        \fill[nLine] ([shift={(0,-0.45)}]w.north west) rectangle (w.north east);
-        \node[draw=nLine, fill=white, rounded corners=2pt, minimum width=3.6cm, font=\tiny, anchor=north] at ([yshift=-0.55cm]w.north) {\faLock\ https://bank.example};
-        \node[text=nInk, font=\fontsize{30}{32}\selectfont] at ([yshift=-0.35cm]w.center) {\faInternetExplorer};
-        \node[text=AccentOrange, font=\Large] at (w.north east) {\faExclamationTriangle};
-      \end{tikzpicture}
-    \column{0.6\textwidth}
-      \probbox{2002: Internet Explorer did not check Basic Constraints}{Any website certificate could sign a certificate for any other name,
-        and Internet Explorer accepted it.}
-      \stepbox{Found and shown by Moxie Marlinspike}{Microsoft fixed it the same year.}
-  \end{columns}
-  \vfill
-  \keymsg{A rule protects nobody if the client does not check it.}
-  \say{Można pominąć. To dokładnie atak ze slajdu Can a leaf sign: wystarczył dowolny kupiony certyfikat. Marlinspike pokazał to narzędziem sslsniff.}
-\end{frame}
-
-\begin{frame}{Name Constraints}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \cert{r}{0,0}{sRoot}{2.8cm}{Trusty Root CA}{signs Acme's CA\\with the limit}
-      \cert{a}{4.5,0}{sBrown}{4.6cm}{Acme Corp CA}{\textbf{Name Constraints:} critical\\\hspace*{0.3cm}Permitted:\ \texttt{\hl{DNS:acme.example}}}
-      \draw[data] (r.east) -- (a.west);
-      \foreach \n/\m/\y in {www.acme.example/\ok/0.1, mail.acme.example/\ok/-0.6, bank.example/\nok/-1.3} {
-        \node[hw, font=\small\ttfamily, minimum width=3.4cm, anchor=west] (n) at (8.8,\y) {\n};
-        \node[font=\large, right=0.1cm of n] {\m};
-        \draw[data] (a.east) -- (n.west);
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{Permitted}{the only names the CA may issue.}
-    \column{0.48\textwidth}\stepbox{Excluded}{names it must never issue, e.g.\ \texttt{DNS:secret.acme.example}.}
-  \end{columns}
-  \vfill
-  \keymsg{Name Constraints keep a CA inside its own names.}
-  \say{Name Constraints pozwala dać firmie własne CA, które nie może wystawić certyfikatu dla cudzej nazwy. Działa dla nazw DNS, adresów IP i adresów e-mail.}
-\end{frame}
-
-\begin{frame}{Task 4: who may sign?}
-  \vfill
-  \taskgoal{see Alice's browser reject three certificates with correct signatures.}
-  \taskready{\texttt{cert\_ready.py}; a root, an intermediate and \texttt{make\_leaf} are made for you.}
-  \vfill
-  \opentask{Task4}{about 12 minutes}
-  \vfill
-  \say{Około 12 minut. Przed uruchomieniem: czy verify\_directly\_issued\_by przejdzie bez błędu dla certyfikatu podpisanego przez atakującego? A co powie przeglądarka Alice? I w kroku 8: które pole którego certyfikatu zatrzyma klienta? Root w tym zadaniu nie ma limitu pathLen, więc winne jest tylko pathlen:0 w Acme Corp CA.}
-\end{frame}
-
-\begin{frame}[fragile]{Task 4: what we saw}
-  % CHECKED: Task4/solution/who_may_sign.py, OpenSSL 3.0.13 messages, 19 Nov 2026; again with browser_check on 29 Nov 2026 (same output)
-  \vfill
-\begin{termout}
-1. attacker.example:          (*\ok*) OK
-2. the leaf signed the fake:  True
-   bank.example via attacker: (*\nok*) @invalid CA certificate@
-3. www.acme.example via Acme: (*\ok*) OK
-4. bank.example via Acme:     (*\nok*) @permitted subtree violation@
-5. a CA below Acme Corp CA:   (*\nok*) @path length constraint exceeded@
+leaf signed bank.example: True
+browser, bank.example signed by the leaf: (*\nok*) @invalid CA certificate@
 \end{termout}
   \vfill
   \begin{columns}[t,onlytextwidth]
-    \column{0.32\textwidth}\stepbox{The attacker's leaf}{correct signature, but \texttt{CA:FALSE}.}
-    \column{0.32\textwidth}\stepbox{Acme Corp CA}{\texttt{bank.example} is outside \texttt{acme.example}.}
-    \column{0.32\textwidth}\stepbox{Acme Sub CA}{Acme Corp CA has \texttt{pathlen:0}.}
+    \column{0.48\textwidth}\stepbox{Leaf only}{the client cannot reach the root: the server must send the intermediate too.}
+    \column{0.48\textwidth}\stepbox{Step 9: the leaf signs}{the signature is correct, but the leaf has \texttt{CA:FALSE} (Lecture 9).}
   \end{columns}
-  \curious{pki/\#2.6}
-  \keymsg{The client trusts the rules in the chain, not just the signatures.}
-  \say{Podpis atakującego jest poprawny, ale jego certyfikat ma CA:FALSE, więc klient odrzuca łańcuch. CA Acme wystawia tylko pod acme.example. Z pathlen:1 w Acme Corp CA ten sam łańcuch przechodzi (sprawdziłem). Komunikaty to dokładne słowa OpenSSL. W symulatorze z linku atakujący podpisuje swoim liściem fałszywy certyfikat bob.example, a łańcuch zostaje odrzucony przez CA:FALSE.}
-\end{frame}
-
-\begin{frame}{Private PKI: a company's own root}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \node[container, minimum width=12.8cm, minimum height=4.0cm] (office) at (5.2,0) {};
-      \node[font=\small\bfseries, text=nInk, anchor=north west] at (office.north west) {\ \faBuilding\ Acme's offices};
-      \cert{r}{0,0.8}{sRoot}{2.8cm}{Acme Root CA}{Acme's own,\\in no public store}
-      \foreach \ic/\t [count=\k from 0] in {\faServer/{internal web\\servers}, \faIcon{network-wired}/VPN for staff,
-          \faWifi/{Wi-Fi with\\certificates}, \faPrint/{printers,\\devices}} {
-        \node[hw, minimum width=2.1cm, minimum height=1.5cm, font=\scriptsize, align=center] (d\k) at ({3.4+2.35*\k},0.6) {{\Large\ic}\\\t};
-      }
-      \draw[data] (r.east) -- (d0.west);
-      \foreach \x in {3.4,5.75,8.1} \node[text=nInk, font=\Large] at (\x,-1.2) {\faLaptop};
-      \node[font=\scriptsize, text=nInk, anchor=west, align=left] at (8.9,-1.2) {the root is installed\\on Acme's laptops only};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small Tools: Microsoft AD CS, step-ca, HashiCorp Vault, EJBCA, \texttt{openssl}. \quad Uses in detail: Lecture 12.\end{center}
-  \keymsg{A private root is trusted only where the company installs it.}
-  \say{Prywatne PKI to własny root, którego nie ma w żadnym publicznym magazynie. Firma instaluje go na swoich komputerach. Dobrze, gdy firmowy root ma Name Constraints: wtedy nie podpisze certyfikatu dla obcej strony.}
+  \keymsg{A chain works only from the root down, and only CAs may sign.}
+  \say{Nasz łańcuch działa, jeśli klient ufa naszemu rootowi. Zapytać salę o krok 8: czy klient przyjmie sam liść i dlaczego nie? Bez pośredniego CA klient nie znajdzie drogi do roota: serwer musi wysyłać pośrednie CA, to częsty błąd konfiguracji. Krok 9: podpis liścia na certyfikacie bank.example jest poprawny, ale liść ma CA:FALSE, więc klient odrzuca łańcuch. Liść nie zmieni CA:FALSE na CA:TRUE, bo zepsułby podpis Trusty Issuing CA 1. W 2002 roku Internet Explorer tego nie sprawdzał i każdy kupiony certyfikat strony mógł podpisać certyfikat dla dowolnej nazwy (pokazał to Moxie Marlinspike).}
 \end{frame}
 
 % ======================================================================
@@ -1174,21 +781,6 @@ browser, leaf only:           (*\nok*) @unable to get local issuer certificate@
   \vspace{-0.1cm}
   \keymsg{Whoever knows the private key is the website.}
   \say{Klucz prywatny generuje właściciel na swoim serwerze. Kto zna klucz prywatny, ten może podszyć się pod stronę, więc CA też nie powinna go znać.}
-\end{frame}
-
-\begin{frame}[fragile]{Good to know: the key pair in one command}
-  % CHECKED: OpenSSL 3.0.13, LANG=C, 19 Nov 2026: genpkey writes the key with mode 600
-  \vfill
-\begin{termout}
-$ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out bob.key
-$ ls -l bob.key
-@-rw-------@ 1 ksawery ksawery 241 Nov 19 22:26 bob.key
-\end{termout}
-  \vfill
-  \begin{center}\small \hl{\texttt{-rw-{}-{}-{}-{}-{}-{}-}}: only the owner may read the file. \quad Protecting keys on servers, HSM and TPM: Lecture 12.\end{center}
-  \vfill
-  \keymsg{The private key is a file only its owner may read.}
-  \say{Można pominąć. OpenSSL sam zapisuje klucz z prawami tylko dla właściciela. Ochrona klucza na serwerze, HSM i TPM: wykład 12.}
 \end{frame}
 
 \begin{frame}{Step 2: the certificate signing request}
@@ -1236,39 +828,18 @@ $ ls -l bob.key
   \say{Podpis CSR weryfikujemy kluczem z tego samego CSR. To dowód posiadania klucza: nikt nie dostanie certyfikatu na cudzy klucz publiczny, którego prywatnej połowy nie ma. Bez tego atakujący mógłby zgłosić publiczny klucz Boba pod swoją nazwą; podpisy Boba (na przykład pod umową albo w kliencie TLS) wyglądałyby wtedy na podpisy atakującego. Ale nazwę w CSR może wpisać każdy.}
 \end{frame}
 
-\begin{frame}[fragile]{Good to know: the CSR in one command}
-  % CHECKED: OpenSSL 3.0.13, 19 Nov 2026 (the key bytes and the signature are cut out)
-\begin{termout}
-$ openssl req -new -key bob.key -subj "/CN=bob.example" \
-      -addext "subjectAltName=DNS:bob.example" -out bob.csr
-$ openssl req -in bob.csr -noout -text -verify
-@Certificate request self-signature verify OK@
-Certificate Request:
-    Data:
-        Subject: CN = bob.example
-                Public-Key: (256 bit)
-            Requested Extensions:
-                X509v3 Subject Alternative Name:
-                    DNS:bob.example
-    Signature Algorithm: ecdsa-with-SHA256
-\end{termout}
-  \vfill
-  \keymsg{Two commands: a request ready for any CA.}
-  \say{Można pominąć. To samo, co na poprzednim slajdzie, w dwóch poleceniach. Plik bob.csr wysyła się do CA, na przykład wkleja w formularz na jej stronie.}
-\end{frame}
-
-\begin{frame}{Task 5: check four CSRs}
+\begin{frame}{Task 4: check four CSRs}
   \vfill
   \taskgoal{play the CA: check four CSRs and see what a valid signature proves.}
   \taskready{three CSR files; the fourth one you make with \texttt{cryptography}.}
   \vfill
-  \opentask{Task5}{about 10 minutes}
+  \opentask{Task4}{about 10 minutes}
   \vfill
   \say{Około 10 minut. Najpierw zapytać: który CSR CA powinna odrzucić? Czwarty CSR, Carol (nowa klientka, carol.example), student robi sam w kroku 1. csr.is\_signature\_valid to gotowa właściwość biblioteki.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 5: what we saw}
-  % CHECKED: Task5/solution/check_csrs.py, 19 Nov 2026; key IDs rerun 29 Nov 2026 (SubjectKeyIdentifier, SHA-1 of the key)
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED: Task4/solution/check_csrs.py, 19 Nov 2026; key IDs rerun 29 Nov 2026 (SubjectKeyIdentifier, SHA-1 of the key)
 \begin{termout}
 carol.csr signature valid: True
 bob.csr signature valid: True
@@ -1294,20 +865,20 @@ key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
   \vfill
   \begin{center}
     \small
-    % source: CA/Browser Forum certificate policy OIDs (2.23.140.1.2.1 DV, 2.23.140.1.2.2 OV, 2.23.140.1.1 EV)
-    \begin{tabular}{@{}llll@{}}
+    \begin{tabular}{@{}lll@{}}
       \toprule
-      \textbf{Level} & \textbf{The CA checks} & \textbf{Takes} & \textbf{Policy OID}\\ \midrule
-      \textbf{DV} Domain Validation & control of the domain & seconds & \texttt{2.23.140.1.2.1}\\[3pt]
-      \textbf{OV} Organisation Validation & + the organisation exists, its address & days & \texttt{2.23.140.1.2.2}\\[3pt]
-      \textbf{EV} Extended Validation & + legal checks, documents, a phone call & days, weeks & \texttt{2.23.140.1.1}\\ \bottomrule
+      \textbf{Level} & \textbf{The CA checks} & \textbf{Takes}\\ \midrule
+      \textbf{DV} Domain Validation & control of the domain & seconds\\[3pt]
+      \textbf{OV} Organisation Validation & + the company exists: the register, its address & days\\[3pt]
+      \textbf{EV} Extended Validation & + legal documents, a phone call to a known number & days, weeks\\ \bottomrule
     \end{tabular}
   \end{center}
   \vfill
-  % CHECKED: openssl x509 -ext certificatePolicies on the leaf of www.coventry.ac.uk: Policy: 2.23.140.1.2.1
-  \begin{center}\small \texttt{www.coventry.ac.uk}: Certificate Policies \texttt{\hl{2.23.140.1.2.1}} $\rightarrow$ DV\end{center}
+  \begin{center}\small OV and EV also put the company into the certificate, e.g.\ \texttt{O = Bob Ltd, L = Coventry, C = GB}.\\[4pt]
+    % CHECKED: openssl x509 -ext certificatePolicies on the leaf of www.coventry.ac.uk: Policy: 2.23.140.1.2.1 (the DV policy OID of the CA/Browser Forum)
+    \texttt{www.coventry.ac.uk}: \hl{DV}, like most of the web.\end{center}
   \keymsg{Most of the web uses DV: the CA checks control of the domain, nothing more.}
-  \say{Trzy poziomy weryfikacji. DV sprawdza tylko kontrolę nad domeną i jest w pełni automatyczna. Poziom zapisuje się w certyfikacie jako identyfikator polityki (OID). Coventry ma DV, jak większość stron.}
+  \say{Trzy poziomy weryfikacji. DV sprawdza tylko kontrolę nad domeną i jest w pełni automatyczna: o niej reszta sekcji. OV i EV sprawdza człowiek: rejestr firm, adres, przy EV dokumenty i telefon pod znany numer, więc trwa dni i kosztuje; wtedy w certyfikacie jest też nazwa firmy (przykładowe dane na slajdzie są wymyślone). Od 2019 roku przeglądarki nie pokazują już nazwy firmy z EV na pasku adresu, bo badania pokazały, że ludzie jej nie zauważali. Poziom zapisuje się w certyfikacie jako identyfikator polityki (OID z wykładu 9): Coventry ma 2.23.140.1.2.1, czyli DV, jak większość stron.}
 \end{frame}
 
 % source: RFC 1034 and RFC 1035 (DNS, the A record), https://www.rfc-editor.org/rfc/rfc1035 ; RFC 3596 (AAAA),
@@ -1357,45 +928,8 @@ key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
   \vfill
   % CHECKED: read 25 Nov 2026: Baseline Requirements (cabforum/servercert BR.md) 3.2.2.9: MPIC from 2025-03-15, a failure blocks issuance
   %   from 2025-09-15; ballot SC067 in the table of revisions; CAA: local/audyt/fakty.md
-  \begin{center}\small \faGlobe\ The CA asks from several places on the internet (required since 2025), so one hijacked route is not enough.\\[3pt]
-    \faTag\ Before it issues, the CA also reads the \textbf{CAA} record of the domain in DNS: which CAs may issue for it (Lecture 12).\end{center}
+  \begin{center}\small \faGlobe\ The CA asks from several places on the internet (required since 2025), so one hijacked route is not enough.\end{center}
   \say{Token to losowy napis, który CA wymyśla dla tego jednego sprawdzenia. Każda metoda sprawdza to samo: czy wnioskodawca kontroluje domenę. Słowo acme-challenge w ścieżce pochodzi od protokołu ACME, który zobaczymy w sekcji Automation and expiry. Sprawdzanie z kilku miejsc (Multi-Perspective Issuance Corroboration, ballot SC-067) utrudnia atak przez przejęcie trasy BGP albo DNS w jednym miejscu sieci. CAA (RFC 8659) to rekord DNS, w którym właściciel domeny wpisuje, które CA mogą dla niej wystawiać; CA musi go sprawdzić przed wystawieniem. Więcej o CAA na wykładzie 12.}
-\end{frame}
-
-\begin{frame}{OV and EV: checking the organisation}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}
-      \begin{center}{\fontsize{30}{32}\selectfont\textcolor{nInk}{\faBuilding}}\end{center}
-      \stepbox{OV}{the company register\\ the address\\ a person who works there}
-    \column{0.48\textwidth}
-      \begin{center}{\fontsize{30}{32}\selectfont\textcolor{nInk}{\faGavel}}\end{center}
-      \stepbox{EV}{everything of OV\\ legal documents\\ a phone call to a known number\\ rules in the EV Guidelines}
-  \end{columns}
-  \vfill
-  \begin{center}\small The certificate then also carries:\ \texttt{O = Bob Ltd, L = Coventry, C = GB}\end{center}
-  \keymsg{OV and EV put the organisation's name into the certificate.}
-  \say{OV i EV dodają do certyfikatu nazwę organizacji. Robi to człowiek, więc trwa dni i kosztuje. Przykładowe dane są wymyślone.}
-\end{frame}
-
-\begin{frame}{EV lost its green bar}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \node[font=\small\bfseries, text=nInk] at (0,1.3) {before 2019};
-      \node[draw=nLine, thick, fill=white, rounded corners=8pt, minimum width=8.6cm, minimum height=0.7cm, anchor=west, font=\small] at (-4.3,0.6)
-        {\textcolor{aExec}{\faLock\ \textbf{Bob Ltd [GB]}}\ \textcolor{nLine}{|}\ https://bob.example};
-      \node[font=\small\bfseries, text=nInk] at (0,-0.5) {since 2019};
-      \node[draw=nLine, thick, fill=white, rounded corners=8pt, minimum width=8.6cm, minimum height=0.7cm, anchor=west, font=\small] at (-4.3,-1.2)
-        {\textcolor{nInk}{\faLock}\ bob.example};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  % CHECKED 2026-11-25, read chromium.googlesource.com/chromium/src/+/HEAD/docs/security/ev-to-page-info.md ("External Research":
-  %   users "did not notice it"; positive indicators: "users do not notice their absence"; Chrome field experiment)
-  \stepbox{Chrome 77 and Firefox 70 (2019)}{the company name moved from the address bar to the page details.
-    Studies showed that users did not notice it, and did not notice when it was missing.}
-  \say{Można pominąć. EV miało pokazywać nazwę firmy w pasku, ale ludzie nie zwracali na to uwagi. Od 2019 roku przeglądarki traktują EV jak każdy inny certyfikat na pasku.}
 \end{frame}
 
 \begin{frame}{Step 4: the CA issues the certificate}
@@ -1420,25 +954,24 @@ key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
   \say{CA nie kopiuje CSR na ślepo. Bierze klucz i sprawdzone nazwy, a resztę ustala sama: numer seryjny, daty, rozszerzenia. Gdyby CA kopiowała z CSR flagę CA:TRUE, każdy dostałby własne CA. Numer seryjny ma co najmniej 64 losowe bity (Baseline Requirements 7.1): wtedy nikt nie przewidzi z góry, jakie bajty CA podpisze. To ważne przy słabych skrótach, zobaczymy na wykładzie 12 (MD5, 2008).}
 \end{frame}
 
-\begin{frame}[fragile]{Good to know: issuing in one command}
-  % CHECKED: OpenSSL 3.0.13, 19 Nov 2026, with a CA made by openssl req -x509 (Trusty Issuing CA 1);
-  %   the same CSR with basicConstraints=CA:TRUE and -copy_extensions copy gives a certificate with CA:TRUE
+\begin{frame}[fragile]{Good to know: the whole path in openssl}
+  % CHECKED: OpenSSL 3.0.13, LANG=C, 29 Nov 2026, with a CA made by openssl req -x509 (CN=Trusty Issuing CA 1);
+  %   genpkey writes the key with mode 600; the same CSR with basicConstraints=CA:TRUE and -copy_extensions copy gives CA:TRUE (19 Nov 2026)
 \begin{termout}
-$ cat bob.ext
+$ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out bob.key      (*\textcolor{gray}{step 1}*)
+$ openssl req -new -key bob.key -subj "/CN=bob.example" \
+      -addext "subjectAltName=DNS:bob.example" -out bob.csr                   (*\textcolor{gray}{step 2}*)
+$ cat bob.ext                                                                  (*\textcolor{gray}{step 4, the CA}*)
 basicConstraints = critical, CA:FALSE
 subjectAltName = DNS:bob.example
 $ openssl x509 -req -in bob.csr -CA ca.pem -CAkey ca.key -days 90 @-extfile bob.ext@ -out bob.pem
 Certificate request self-signature ok
 subject=CN = bob.example
-$ openssl x509 -in bob.pem -noout -issuer -dates
-issuer=CN = Trusty Issuing CA 1
-notBefore=Nov 19 21:26:20 2026 GMT
-notAfter=Feb 17 21:26:20 2027 GMT
 \end{termout}
   \vfill
-  \begin{center}\small The CA writes the extensions itself (\hl{\texttt{-extfile}}). \texttt{-copy\_extensions copy} would also copy \texttt{CA:TRUE}, if the CSR asked for it.\end{center}
-  \keymsg{One command turns a checked CSR into a certificate; the CA, not the CSR, sets the extensions.}
-  \say{Można pominąć. Tak wystawia się certyfikat we własnym, prywatnym PKI. OpenSSL najpierw sprawdza podpis CSR. Rozszerzenia CA wpisuje sama z pliku bob.ext: nazwę, którą sprawdziła, i CA:FALSE. Sprawdziłem: CSR, który prosi o CA:TRUE, wystawiony z opcją -copy\_extensions copy, daje certyfikat z CA:TRUE, czyli nowe CA. Dlatego ta opcja jest niebezpieczna.}
+  \begin{center}\small The CA writes the extensions itself (\hl{\texttt{-extfile}}), so \texttt{CA:FALSE} is the CA's choice, not Bob's.\end{center}
+  \keymsg{Three commands: a key, a request, and the CA turns a checked request into a certificate.}
+  \say{Można pominąć. Cała droga z kroków 1, 2 i 4 w trzech poleceniach; tak wystawia się certyfikat we własnym, prywatnym PKI. genpkey zapisuje klucz z prawami tylko dla właściciela. Przy wystawianiu OpenSSL najpierw sprawdza podpis CSR. Rozszerzenia CA wpisuje sama z pliku bob.ext: nazwę, którą sprawdziła, i CA:FALSE. Sprawdziłem: CSR, który prosi o CA:TRUE, wystawiony z opcją -copy\_extensions copy, daje certyfikat z CA:TRUE, czyli nowe CA. Dlatego ta opcja jest niebezpieczna.}
 \end{frame}
 
 % ======================================================================
@@ -1483,8 +1016,8 @@ notAfter=Feb 17 21:26:20 2027 GMT
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small RFC 6962 (2013), version 2: RFC 9162 (2021). Why nobody can remove an entry: after Task 6.\end{center}
-  \say{CT nie zabrania złych certyfikatów, ale sprawia, że każdy jest widoczny. Najpierw użyjemy CT jak czarnej skrzynki (SCT w certyfikatach, zadanie 6), potem zajrzymy do środka: dlaczego log nie może po cichu usunąć wpisu (drzewo Merkle z wykładu 6).}
+  \begin{center}\small RFC 6962 (2013), version 2: RFC 9162 (2021). Why nobody can remove an entry: after Task 5.\end{center}
+  \say{CT nie zabrania złych certyfikatów, ale sprawia, że każdy jest widoczny. Najpierw użyjemy CT jak czarnej skrzynki (SCT w certyfikatach, zadanie 5), potem zajrzymy do środka: dlaczego log nie może po cichu usunąć wpisu (drzewo Merkle z wykładu 6).}
 \end{frame}
 
 % CHECKED 2026-11-25, read googlechrome.github.io/CertificateTransparency/log_policy.html: "static-ct-api logs must not specify a MMD
@@ -1517,24 +1050,6 @@ notAfter=Feb 17 21:26:20 2027 GMT
   \say{CA wysyła precertyfikat do każdego z kilku logów i od każdego dostaje osobne SCT. Precertyfikat to certyfikat z krytycznym rozszerzeniem ,,poison'', którego żaden klient nie zrozumie, więc nie da się go użyć zamiast prawdziwego; dzięki temu SCT może trafić do środka prawdziwego certyfikatu. Termin dopisania nazywa się MMD (maximum merge delay); polityka Chrome pozwala dziś najwyżej na 4 godziny dla logów RFC 6962 i 1 minutę dla logów static-ct (dawniej typowo 24 godziny). SCT, Signed Certificate Timestamp, to podpisana przez log obietnica dopisania. Przeglądarka nie odpytuje logów przy każdym połączeniu, tylko sprawdza SCT.}
 \end{frame}
 
-\begin{frame}[fragile]{The SCTs in www.wikipedia.org}
-  % CHECKED: openssl s_client -connect www.wikipedia.org:443, 19 Nov 2026; openssl x509 -noout -text: subject CN=*.wikipedia.org,
-  %   issuer Let's Encrypt YE2, Oct 4 18:34:51 2026 to Jan 2 18:34:50 2027; log names from Task6/ct_logs.py (log_list.json 97.2)
-\begin{termout}
-$ openssl x509 -in wikipedia.pem -noout -text
-    CT Precertificate SCTs:
-        Signed Certificate Timestamp:
-            Log ID    : 1C:9F:68:2C:E9:FA:F0:45: ...     @-> Sectigo Tiger2027h1@
-            Timestamp : Oct  4 19:33:21.276 2026 GMT
-        Signed Certificate Timestamp:
-            Log ID    : 1A:8B:9D:6B:8D:D7:91:D1: ...     @-> IPng Networks Gouda2027h1@
-            Timestamp : Oct  4 19:33:22.579 2026 GMT
-\end{termout}
-  \vfill
-  \keymsg{Two logs, from two companies, promised to publish this certificate.}
-  \say{Certyfikat www.wikipedia.org zapisany 19 listopada (Let's Encrypt, 90 dni). Dwa SCT od dwóch różnych operatorów. Log ID to skrót klucza publicznego logu; nazwę znajdujemy na liście logów, którą publikuje Google. 2027h1 znaczy: ten log przyjmuje certyfikaty, które wygasają w pierwszej połowie 2027 roku. Inne certyfikaty, w tym Coventry, czytamy w zadaniu 6.}
-\end{frame}
-
 \begin{frame}{Browsers require SCTs}
   \vfill
   \begin{center}
@@ -1553,21 +1068,21 @@ $ openssl x509 -in wikipedia.pem -noout -text
   \end{columns}
   \vfill
   \keymsg{No SCTs, no padlock: public CAs must log every certificate.}
-  \say{Bez SCT przeglądarka odrzuca publiczny certyfikat, nawet z poprawnym łańcuchem. Trzeci SCT to zapas: Chrome wymaga, żeby w chwili sprawdzania choć jeden z logów działał, a w dłuższym życiu certyfikatu łatwiej o zamknięty log (powód to nasze wyjaśnienie, polityka podaje tylko liczby). Dlatego CA nie ma wyboru: musi logować wszystko. Przykłady sprawdzimy w zadaniu 6.}
+  \say{Bez SCT przeglądarka odrzuca publiczny certyfikat, nawet z poprawnym łańcuchem. Trzeci SCT to zapas: Chrome wymaga, żeby w chwili sprawdzania choć jeden z logów działał, a w dłuższym życiu certyfikatu łatwiej o zamknięty log (powód to nasze wyjaśnienie, polityka podaje tylko liczby). Dlatego CA nie ma wyboru: musi logować wszystko. Przykłady sprawdzimy w zadaniu 5.}
 \end{frame}
 
-\begin{frame}{Task 6: find the SCTs}
+\begin{frame}{Task 5: find the SCTs}
   \vfill
   \taskgoal{read the SCTs of two real certificates and of one that was never logged.}
   \taskready{\texttt{ct\_logs.py} (log names, SCT times) and three PEM files.}
   \vfill
-  \opentask{Task6}{about 7 minutes}
+  \opentask{Task5}{about 7 minutes}
   \vfill
-  \say{Około 7 minut. ct\_logs.py to wycinek listy logów Google z 15 listopada. Regułę 2 i 3 SCT studenci znają ze slajdu; teraz sprawdzą ją na prawdziwych certyfikatach. Przed uruchomieniem: ile SCT ma certyfikat z zadania 3, zrobiony przez nas?}
+  \say{Około 7 minut. ct\_logs.py to wycinek listy logów Google z 15 listopada. Regułę 2 i 3 SCT studenci znają ze slajdu; teraz sprawdzą ją na prawdziwych certyfikatach. Przed uruchomieniem: ile SCT ma nasz własny certyfikat my-shop.pem?}
 \end{frame}
 
-\begin{frame}[fragile]{Task 6: what we saw}
-  % CHECKED: Task6/solution/find_scts.py, 15 Nov 2026
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED: Task5/solution/find_scts.py, 15 Nov 2026
 \begin{termout}
 coventry.pem    valid for  90 days   SCTs: @2@
     DigiCert Sphinx2027h1, Let's Encrypt Willow2027h1
@@ -1611,91 +1126,30 @@ my-shop.pem     valid for  90 days   SCTs: @0@
   {\centering\small\textcolor{gray}{A real CT log puts one byte in front: \texttt{0x00} for a leaf, \texttt{0x01} for a node (Lecture 6, Good to know).}\par}
   \keymsg{One hash, the root, stands for all the entries: change any entry and the root changes.}
   % CHECKED: read 25 Nov 2026: RFC 6962, section 2.1 (the 0x00 and 0x01 prefixes)
-  \say{Przypomnienie z wykładu 6: drzewo Merkle to drzewo skrótów. Liść to skrót wpisu, węzeł to skrót dwóch dzieci, na górze korzeń. Na slajdzie wzory jak w wykładzie 6 (zadanie 9), bez prefiksów; prawdziwy log i pomocnik merkle\_ready.py w zadaniu 7 dodają z przodu bajt 0x00 albo 0x01 (RFC 6962, w wykładzie 6 slajd Good to know), bo odróżnia on liść od węzła: nikt nie poda węzła jako wpisu. Zmiana jednego wpisu zmienia wszystkie węzły nad nim, aż do korzenia, bo SHA-256 jest odporny na kolizje. Teraz: jak log CT z tego korzysta.}
+  \say{Przypomnienie z wykładu 6: drzewo Merkle to drzewo skrótów. Liść to skrót wpisu, węzeł to skrót dwóch dzieci, na górze korzeń. Na slajdzie wzory jak w wykładzie 6 (zadanie 9), bez prefiksów; prawdziwy log dodaje z przodu bajt 0x00 albo 0x01 (RFC 6962, w wykładzie 6 slajd Good to know), bo odróżnia on liść od węzła: nikt nie poda węzła jako wpisu. Zmiana jednego wpisu zmienia wszystkie węzły nad nim, aż do korzenia, bo SHA-256 jest odporny na kolizje. Teraz: jak log CT z tego korzysta.}
 \end{frame}
 
-% CHECKED: read 25 Nov 2026: RFC 6962, sections 2.1.1 (audit path) and 3.5 (Signed Tree Head)
-\begin{frame}{The log signs its root}
+% CHECKED: read 25 Nov 2026: RFC 6962, sections 2.1.1 (audit path), 2.1.2 (consistency proofs), 3.5 (Signed Tree Head), 5 (monitors and auditors)
+\begin{frame}{Why a log cannot cheat}
   \vfill
   \begin{columns}[c,onlytextwidth]
-    \column{0.6\textwidth}
+    \column{0.55\textwidth}
       \centering
-      \begin{tikzpicture}
-        \mtree{L2,A1,B0,R}{L3,A0,B1}{0,1,2,3,4,5,6,7}
-        \node[font=\scriptsize\bfseries, text=nInk, right=0.15cm] at (R.east) {root in the STH};
-        \node[font=\scriptsize\bfseries, text=AccentOrange, align=center] at (2.2,-0.85) {the entry to check};
-      \end{tikzpicture}
-    \column{0.38\textwidth}
-      \stepbox{Signed Tree Head (STH)}{tree size, root, time, signed by the log}
-      \stepbox{Recall: an inclusion proof (Lecture 6)}{the \textcolor{sTealText}{\textbf{teal}} hashes; you compute the \textcolor{AccentOrange}{\textbf{orange}} path up to the root}
-  \end{columns}
-  \vfill
-  \curious{pki/\#7.2}
-  \keymsg{Once the root is signed, the log cannot say later that the tree was different.}
-  \say{Log co jakiś czas podpisuje korzeń całego drzewa razem z liczbą wpisów: to Signed Tree Head. Kto chce sprawdzić, że wpis 2 jest w logu, nie pobiera całego logu. Log podaje trzy skróty sąsiadów ścieżki (turkusowe, jak w wykładzie 6); z wpisu i tych skrótów liczymy ścieżkę w górę (pomarańczowa) i porównujemy z podpisanym korzeniem. Dowód znamy z wykładu 6 (zadanie 9); nowe jest to, że korzeń podpisuje log. Podpisany korzeń wiąże log: nie może potem twierdzić, że w drzewie było coś innego. W symulatorze z linku można wybrać wpis i zobaczyć jego dowód (16 wymyślonych wpisów, inne niż w zadaniu 7).}
-\end{frame}
-
-% CHECKED: read 25 Nov 2026: RFC 6962, section 2.1.2 (consistency proofs) and section 5 (monitors and auditors), 7.3 (conflicting tree heads)
-\begin{frame}{The log can only grow: proof that nothing was removed}
-  \vfill
-  \begin{columns}[c,onlytextwidth]
-    \column{0.6\textwidth}
-      \centering
-      \begin{tikzpicture}
+      \scalebox{0.85}{\begin{tikzpicture}
         \mtree{B0}{B1}{0,1,2,3,new,new,new,new}
         \node[container, draw=AccentOrange, line width=1.2pt, fit=(B0)(L0)(L3), inner sep=0.12cm] (old) {};
-        \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=south west] at (old.north west) {yesterday: 4 entries, old root};
+        \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=south west] at (old.north west) {yesterday: 4 entries, its root};
         \node[font=\scriptsize\bfseries, text=nInk, right=0.15cm] at (R.east) {today's root};
-      \end{tikzpicture}
-    \column{0.38\textwidth}
-      \stepbox{Consistency proof}{the old root must be a part of the new tree: from it and the \textcolor{sTealText}{\textbf{teal}} hash anyone gets the new root}
-      \probbox{An entry removed or changed}{the old root does not fit any more: everybody who kept it sees the lie}
+      \end{tikzpicture}}
+    \column{0.43\textwidth}
+      \stepbox{Signed Tree Head (STH)}{every few hours the log signs its root and the number of entries}
+      \stepbox{Monitors keep the signed roots}{yesterday's root must still be a part of today's tree}
+      \probbox{An entry removed or changed}{yesterday's root no longer fits: everybody who kept it sees the lie}
   \end{columns}
-  \vfill
-  \keymsg{An honest log can only append: removing an old entry changes a root that everybody kept.}
-  \say{Dowód spójności: log pokazuje, że wczorajsze drzewo (4 wpisy) jest początkiem dzisiejszego (8 wpisów). Tu wystarczy jeden skrót, prawa połowa; ogólnie też około logarytmu liczby wpisów. Gdyby log usunął albo zmienił stary wpis, wczorajszego korzenia nie dałoby się odtworzyć z nowego drzewa, a wczorajszy korzeń jest podpisany i wiele osób go zapisało. Kto to sprawdza: następny slajd.}
-\end{frame}
-
-\samedot
-\begin{frame}{Who checks the logs}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}
-      \stepbox{Monitors}{read every new entry and look for certificates with a name they care about, like Bob's monitor.}
-    \column{0.48\textwidth}
-      \stepbox{Auditors}{browsers and monitors: check the proofs and compare the signed roots they were shown with each other.}
-  \end{columns}
-  \vfill
-  \probbox{The last trick of a dishonest log}{show different trees to different people. Comparing the roots catches it.}
-  \vfill
-  \keymsg{Monitors read the entries; auditors check that everybody sees the same log.}
-  \say{Monitor czyta wszystkie nowe wpisy i szuka swoich nazw (jak monitor Boba). Audytor sprawdza dowody i porównuje podpisane korzenie z innymi. Zostaje jedna sztuczka: pokazywać różnym ludziom różne drzewa (split view). Dlatego audytorzy porównują między sobą korzenie, które dostali. Tak CT spełnia obietnicę ze slajdu The idea: public logs.}
-\end{frame}
-
-\begin{frame}{Task 7: did the log only grow?}
-  \vfill
-  \taskgoal{find the certificate Bob did not ask for and the log that removed it.}
-  \taskready{\texttt{merkle\_ready.py}, the tree head Bob's monitor saved, logs A and B.}
-  \vfill
-  \opentask{Task7}{about 8 minutes}
-  \vfill
-  \say{Około 8 minut. Monitor Boba zapisał 10 listopada korzeń drzewa z 4 wpisów; wpis 2 to certyfikat dla bob.example, który atakujący dostał od obcego CA. Log A dopisał 4 wpisy, log B usunął wpis 2. Dowód spójności to tu jeden skrót: korzeń prawej połowy. Przed uruchomieniem: które sprawdzenie przejdzie log B?}
-\end{frame}
-
-\begin{frame}[fragile]{Task 7: what we saw}
-  % CHECKED: python3 solution/check_log.py in Task7, Python 3.12.3, 25 Nov 2026
-\begin{termout}
-saved root: 0e166364  log A: acbf332a  log B: a16e803c
-1. not mine: 2 | 2026-11-09 | Other CA | bob.example | serial 7a:03:e6:...
-2. root of the 8 entries of log A: True
-3. log A only grew: @True@
-4. root of the 8 entries of log B: True
-   log B only grew: @False@
-\end{termout}
   \vfill
   \curious{pki/\#7.3}
-  \keymsg{Log B looks fine on its own; the old root, saved by Bob's monitor, gives it away.}
-  \say{Log B jest poprawnym drzewem swoich wpisów, więc sam dzisiejszy korzeń niczego nie zdradza. Zdradza go dopiero stary, podpisany korzeń: nie da się z niego dojść do nowego. Dwa podpisane korzenie razem są dowodem oszustwa. Dlatego ktoś musi korzenie zapisywać i porównywać. W symulatorze z linku dowód spójności na rysowanym drzewie; przycisk, w którym log usuwa wpis 2, pokazuje to samo, co log B.}
+  \keymsg{The log signs its root, and others keep it: a log can only add entries, never take one away unnoticed.}
+  \say{Intuicja bez dowodów krok po kroku. Drzewo Merkle z wykładu 6: korzeń zależy od każdego wpisu. Log co kilka godzin podpisuje korzeń razem z liczbą wpisów (Signed Tree Head), a monitory i przeglądarki te podpisane korzenie zapisują. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać. Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali. W symulatorze z linku dowód spójności na rysowanym drzewie i przycisk, w którym log usuwa wpis; tam też dowód, że wpis jest w logu (krok 7.2).}
 \end{frame}
 
 \begin{frame}{Bob watches the logs}
@@ -1763,7 +1217,8 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   \end{columns}
   \vfill
   \bigdef{\textbf{ACME} (Automatic Certificate Management Environment): the protocol a server uses to get a certificate with no person involved.}
-  \say{Let's Encrypt zmienił sieć: HTTPS stał się darmowy i automatyczny, więc dziś prawie każda strona go ma. Protokół, którym rozmawia z serwerami, to ACME.}
+  \begin{center}\small One command on Bob's server: \texttt{sudo certbot --nginx -d bob.example}\quad (also Caddy, acme.sh, cert-manager)\end{center}
+  \say{Let's Encrypt zmienił sieć: HTTPS stał się darmowy i automatyczny, więc dziś prawie każda strona go ma. Protokół, którym rozmawia z serwerami, to ACME. Jedno polecenie: certbot (klient EFF) zdobywa certyfikat, wpisuje go do konfiguracji nginx i ustawia automatyczne odnawianie; serwer Caddy robi to sam przy starcie.}
 \end{frame}
 
 \begin{frame}{ACME in five steps}
@@ -1788,7 +1243,7 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
 \end{frame}
 
 \begin{frame}{The http-01 challenge}
-  % CHECKED: one run of Task8/solution/get_certificate.py, 19 Nov 2026 (the token is new in every run)
+  % CHECKED: one run of Task6/solution/get_certificate.py, 19 Nov 2026 (the token is new in every run)
   \vfill
   \small
   \begin{tabular}{@{}ll@{}}
@@ -1803,7 +1258,7 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   \vfill
   \begin{center}\small Why the thumbprint: it ties the answer to the account that asked.\\ An attacker who sees Bob's token cannot use it for their own account.\end{center}
   \keymsg{Only someone who controls the website can put the file there.}
-  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 8 można to sprawdzić (,,Finished early?'').}
+  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 6 można to sprawdzić (,,Finished early?'').}
 \end{frame}
 
 % source: https://learn.microsoft.com/en-us/azure/security/fundamentals/subdomain-takeover (read 29 Nov 2026: a DNS record
@@ -1890,38 +1345,18 @@ saved root: 0e166364  log A: acbf332a  log B: a16e803c
   \say{Można pominąć. Od 15 stycznia 2026 Let's Encrypt wystawia każdemu certyfikaty na publiczne adresy IP, IPv4 i IPv6. Tylko w profilu shortlived: 160 godzin, czyli trochę ponad 6 dni, bo adresy IP częściej zmieniają właściciela niż nazwy domen; to ten sam problem, co na slajdzie o zapomnianym rekordzie DNS. Sprawdzenie tylko przez http-01 albo tls-alpn-01; dns-01 odpada, bo adres IP nie ma własnych rekordów DNS, do których dałoby się wpisać TXT. W SAN stoi wtedy IP Address zamiast DNS. Adresy prywatne, jak 192.168.1.1 w domowym routerze, i localhost nigdy nie dostaną certyfikatu od publicznego CA: to tabela certyfikatów samopodpisanych z wykładu 9. Certbot 5.4 albo nowszy umie poprosić o taki certyfikat (EFF, marzec 2026). W praktyce zwykle prościej kupić domenę i skierować ją rekordem A na ten adres.}
 \end{frame}
 
-\begin{frame}[fragile]{ACME clients}
-  \vfill
-\begin{termout}
-$ sudo certbot --nginx -d bob.example
-\end{termout}
-  \vfill
-  \begin{center}
-    \small
-    \begin{tabular}{@{}ll@{}}
-      \toprule
-      certbot & the client of the EFF; edits the nginx or Apache settings\\[3pt]
-      Caddy & a web server with HTTPS built in: no command at all\\[3pt]
-      acme.sh & a shell script\\[3pt]
-      cert-manager & for Kubernetes\\ \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \say{Jedno polecenie: certbot zdobywa certyfikat, wpisuje go do konfiguracji nginx i ustawia automatyczne odnawianie. Caddy robi to sam przy starcie.}
-\end{frame}
-
-\begin{frame}{Task 8: get a certificate by ACME}
+\begin{frame}{Task 6: get a certificate by ACME}
   \vfill
   \taskgoal{pass the http-01 challenge of a toy ACME CA and get a 90-day certificate.}
   \taskready{\texttt{acme\_toy.py}: the toy CA and Bob's web server.}
   \vfill
-  \opentask{Task8}{about 12 minutes}
+  \opentask{Task6}{about 12 minutes}
   \vfill
   \say{Około 12 minut. Zabawkowe CA działa na tym samym komputerze, a serwer WWW na 127.0.0.1, więc nie trzeba internetu. Uproszczenie: bez podpisanych żądań i bez HTTPS, ale samo wyzwanie http-01 jest prawdziwe.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 8: what we saw}
-  % CHECKED: Task8/solution/get_certificate.py, 19 Nov 2026
+\begin{frame}[fragile]{Task 6: what we saw}
+  % CHECKED: Task6/solution/get_certificate.py, 19 Nov 2026
 \begin{termout}
 1. token: S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI
 2. key authorization: S6JM86BWAy...4T6U4SKorQI.ZBiPuY0ddMd4NCRxqcgOX7N4UIwK6twfMMNL2tHLPjg
@@ -1955,12 +1390,9 @@ $ sudo certbot --nginx -d bob.example
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}
-    \column{0.48\textwidth}\stepbox{ARI (RFC 9773, 2025)}{ACME Renewal Information: the CA can tell the client when to renew.}
-  \end{columns}
+  \begin{center}\begin{minipage}{0.6\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}\end{minipage}\end{center}
   \keymsg{Renew early and automatically, with time left to fix a failure.}
-  \say{Odnowienie to po prostu nowy certyfikat. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. ARI to rozszerzenie ACME (RFC 9773, czerwiec 2025): CA może poprosić o wcześniejsze odnowienie, na przykład gdy musi odwołać certyfikaty.}
+  \say{Odnowienie to po prostu nowy certyfikat. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin.}
 \end{frame}
 
 \begin{frame}{Expiry}
@@ -2024,18 +1456,18 @@ $ sudo certbot --nginx -d bob.example
   \say{Najważniejszy powód: odwołanie certyfikatu działa słabo, o tym na wykładzie 11. Krótki certyfikat wygasa sam, zanim ktokolwiek musi go odwoływać. Let's Encrypt idzie dalej: od stycznia 2026 każdy może wziąć certyfikat 6-dniowy, a domyślne 90 dni skraca się do 64 dni w lutym 2027 i do 45 dni w lutym 2028.}
 \end{frame}
 
-\begin{frame}{Task 9: is this validity allowed?}
+\begin{frame}{Task 7: is this validity allowed?}
   \vfill
   \taskgoal{check eight certificates against the limit on the day each was issued.}
   \taskready{\texttt{cert\_ready.py} (\texttt{validity\_days}) and \texttt{certs/}: 8 certificates, 2 of them real.}
   \vfill
-  \opentask{Task9}{about 8 minutes}
+  \opentask{Task7}{about 8 minutes}
   \vfill
   \say{Około 8 minut. Limity są na slajdzie Validity is getting shorter i w README. Student pisze max\_days i porównanie; liczenie dni robi gotowe validity\_days, które liczy jak Baseline Requirements (definicja Validity Period i 6.3.2): od notBefore do notAfter włącznie, czyli różnica plus jedna sekunda, a każda rozpoczęta doba liczy się jako cała.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 9: what we saw}
-  % CHECKED: Task9/solution/check_validity.py, 19 Nov 2026
+\begin{frame}[fragile]{Task 7: what we saw}
+  % CHECKED: Task7/solution/check_validity.py, 19 Nov 2026
 \begin{termout}
 coventry.pem    2026-10-13   91 days, limit 200 : (*\ok*) OK
 python-org.pem  2026-01-13  397 days, limit 398 : (*\ok*) OK
@@ -2060,7 +1492,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
     \begin{tabular}{@{}lll@{}}
       \toprule
       & \textbf{Public PKI} & \textbf{Private PKI}\\ \midrule
-      Trusted by & every browser and system & company devices only\\[3pt]
+      The root & in every trust store & installed on company devices only\\[3pt]
       Rules & Baseline Requirements, audits & the company's own\\[3pt]
       Names & public domains & also internal names (\texttt{srv01.corp})\\[3pt]
       Validity & at most 200 days (2026), 47 (2029) & the company decides\\[3pt]
@@ -2068,9 +1500,12 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
     \end{tabular}
   \end{center}
   \vfill
+  \begin{center}\small A company CA can be limited to its own names (\textbf{Name Constraints}): Acme's CA signs only names under \texttt{acme.example}.\\[3pt]
+    \textcolor{gray}{Tools: Microsoft AD CS, step-ca, HashiCorp Vault, EJBCA, \texttt{openssl}. Uses in detail: Lecture 12.}\end{center}
+  \vfill
   {\centering\small Still open: how Alice's browser checks all of this when it connects, and how a certificate is revoked: \textbf{Lecture 11}.\par}
   \keymsg{Private PKI gives freedom, and with it all the work of a CA.}
-  \say{Porównanie na koniec, gdy znamy już wszystkie wiersze: logi CT i limity ważności dotyczą tylko publicznego PKI. Prywatne PKI nie musi logować, ale wtedy nikt z zewnątrz nie zobaczy błędnie wystawionego certyfikatu. Na wykładzie 11: jak klient sprawdza łańcuch krok po kroku, jak odwołuje się certyfikaty i jak to wszystko działa w TLS.}
+  \say{Porównanie na koniec, gdy znamy już wszystkie wiersze. Prywatne PKI to własny root firmy, którego nie ma w żadnym publicznym magazynie: firma instaluje go na swoich komputerach, jak test\_server.crt z wykładu 9, tylko teraz jest to CA, które podpisuje wiele serwerów (VPN, Wi-Fi, wewnętrzne strony). Logi CT i limity ważności dotyczą tylko publicznego PKI. Prywatne PKI nie musi logować, ale wtedy nikt z zewnątrz nie zobaczy błędnie wystawionego certyfikatu. Dobrze, gdy firmowe CA ma rozszerzenie Name Constraints: wtedy nie podpisze certyfikatu dla cudzej strony, nawet gdy ktoś ukradnie jego klucz. Na wykładzie 11: jak klient sprawdza łańcuch krok po kroku, jak odwołuje się certyfikaty i jak to wszystko działa w TLS.}
 \end{frame}
 
 \end{document}

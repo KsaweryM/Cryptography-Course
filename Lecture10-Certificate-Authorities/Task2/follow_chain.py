@@ -1,4 +1,4 @@
-# Task 1: follow a real chain of trust.
+# Task 2: follow a real chain of trust.
 # The three certificates of www.coventry.ac.uk, saved on 15 November 2026:
 #   leaf.pem          the website (sent by the server)
 #   intermediate.pem  WE1 of Google Trust Services (sent by the server)

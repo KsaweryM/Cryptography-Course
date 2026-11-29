@@ -1,15 +1,22 @@
-% Task 6: SCTs in two real certificates and one of our own. CHECKED: Task6/solution/find_scts.py.
+% Task 6: ACME http-01 with a toy CA and a web server on 127.0.0.1. CHECKED: Task6/solution/get_certificate.py.
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
 
-  \foreach \t/\s [count=\k from 0] in {coventry.pem/{www.coventry.ac.uk\\90 days}, python-org.pem/{www.python.org\\397 days}, my-shop.pem/{our own, never logged\\90 days}} {
-    \cert{c\k}{{5.2*\k},0}{sTeal}{4.4cm}{\t}{\s\\[3pt]\textbf{SCTs:}\ \textcolor{AccentOrange}{\textbf{?}}}
-  }
-  \foreach \k in {0,1,2} \node[hw, minimum width=2.6cm, font=\small] (l\k) at ({3.5*\k+1.7},2.6) {\faBook\ CT log};
-  \foreach \k in {0,1} \foreach \j in {0,1,2} \draw[nLine, thick, dashed] (l\j.south) -- (c\k h.north);
-  \node[note, anchor=north] at (5.2,-2.4) {\badge{1}\ how many SCTs \quad \badge{2}\ which log, when \quad \badge{3}\ minutes after notBefore \quad \badge{4}\ days valid};
+  \node[actor=sTeal, minimum width=4.6cm, minimum height=1.0cm] (c) at (0,0) {\faServer\ get\_certificate.py (Bob)};
+  \node[actor=sBrown, minimum width=4.6cm, minimum height=1.0cm] (s) at (13,0) {\faLandmark\ ToyCA (Toy ACME CA R1)};
+  \draw[nLine, thick, dashed] (c.south) -- (0,-6.4);
+  \draw[nLine, thick, dashed] (s.south) -- (13,-6.4);
+  \draw[data] (0,-0.9) -- node[above, font=\small] {\badge{1}\ new\_order("bob.example", account key)} (13,-0.9);
+  \draw[data] (13,-1.7) -- node[above, font=\small] {token} (0,-1.7);
+  \node[note, anchor=west] at (0.2,-2.4) {\badge{2}\ key authorization = token + "." + thumbprint(account key)};
+  \node[hw, anchor=west, font=\small\ttfamily] (wr) at (0.6,-3.4) {webroot/.well-known/acme-challenge/<token>};
+  \node[anchor=east] at (wr.west) {\badge{3}};
+  \draw[data] (0,-4.3) -- node[above, font=\small] {\badge{4}\ validate(order)} (13,-4.3);
+  \draw[data, dashed] (13,-4.6) -- (wr.east);
+  \node[font=\small, text=nInk, anchor=north west] at (0.6,-4.75) {the CA: GET http://bob.example/.well-known/acme-challenge/<token>};
+  \draw[data] (0,-6.0) -- node[above, font=\small] {\badge{5}\ finalize(order, CSR) $\rightarrow$ a certificate for 90 days} (13,-6.0);
 \end{tikzpicture}
 \end{document}
