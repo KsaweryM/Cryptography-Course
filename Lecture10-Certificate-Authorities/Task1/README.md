@@ -1,36 +1,43 @@
 # Task 1: from a website to a root on your computer
 
-![On the left, the chain of a website in the browser: a root certificate at the top, an intermediate CA below it, the website's certificate at the bottom. On the right, two lists of root certificates: the list of your system and the list of your browser. An arrow from the root of the chain to each list with the question: is it here?](figure.svg)
+![On the left, the chain of a website: a root certificate at the top, an intermediate CA below it, the website's certificate at the bottom. On the right, two lists of root certificates: the list of your system and the list of your browser. An arrow from the root of the chain to each list with the question: is it here?](figure.svg)
 
 Follow the chain of a website up to its root, then find that root in the lists of root certificates on your own computer: the list of the system and the list of the browser. No code; you need the internet.
 
 ## Steps
 
-### 1. The chain of a website
+### 1. Who signed the website, and who signed that CA
 
-Open `https://www.coventry.ac.uk` and its certificate:
+Open `https://www.coventry.ac.uk` in Chrome and its certificate:
 
-- **Chrome** (and **Edge**):
-  1. Click the icon left of the address (the tooltip says "View site information").
-  2. Click **Connection is secure**, then **Certificate is valid**. A window "Certificate Viewer" opens.
-  3. Open the **Details** tab. At the top, under **Certificate Hierarchy**, is the chain: the root at the top, the website at the bottom.
-  4. Click a certificate in the hierarchy; its fields appear below, under **Certificate Fields** (Issuer, Validity, Subject, ...).
-- **Firefox**:
-  1. Click the padlock left of the address, then **Connection secure**, then **More information**.
-  2. Click **View Certificate**. A page opens with one tab per certificate: the website first, then the CAs above it.
-- **Safari**: click the padlock, then **Show Certificate**. The chain is at the top, the root first; click a certificate to see its details.
+**a.** Click the icon left of the address.
 
-For every certificate of the chain write down three things:
+![The address bar of Chrome with coventry.ac.uk; the icon left of the address is marked.](chrome1.svg)
 
-| | name (CN of the Subject) | issuer (CN of the Issuer) | last day it is valid (Not After) |
-|---|---|---|---|
-| the root (top) | | | |
-| the intermediate | | | |
-| the website (bottom) | | | |
+**b.** Click **Connection is secure**.
 
-Which one is issued by itself (the same name in both columns)?
+![The menu of the site: coventry.ac.uk, then "Connection is secure" (marked), "Cookies and site data", "Site settings".](chrome2.svg)
 
-Now open a website you use every day (a bank, a shop, a news site) and fill in the same table. How many certificates are in its chain, and what is its root called?
+**c.** Click **Certificate details**. A window "Certificate Viewer" opens.
+
+![The panel "Security" of coventry.ac.uk: "Connection is secure", then "Certificate details" (marked).](chrome3.svg)
+
+**d.** Open the tab **Details**. Under **Certificate Hierarchy** you see two lines: **WE1** at the top (the CA) and `www.coventry.ac.uk` below it (the website, selected).
+
+![The window "Certificate Viewer: www.coventry.ac.uk" on the tab "Details" (marked). Certificate Hierarchy: WE1 (the CA) at the top, www.coventry.ac.uk (the website) below it, selected. Below: Certificate Fields with Certificate and Extensions, and Field Value.](chrome4.svg)
+
+**e.** With `www.coventry.ac.uk` selected, click **Issuer** in Certificate Fields: its value appears at the bottom, in Field Value. Then click **WE1** in the hierarchy and click its **Issuer** too.
+
+Fill in the table:
+
+| | name | who signed it (Issuer) |
+|---|---|---|
+| the website | `www.coventry.ac.uk` | |
+| its CA | | |
+
+The last answer is the **root**. Chrome does not show the root as a line of the hierarchy, because the server does not send it; you find its name only in the Issuer field of the CA. (The whole chain, the root included, is ready in the file `coventry-chain.pem` of Task 2.)
+
+Now open a website you use every day (a bank, a shop, a news site) and fill in the same table. What is its root called?
 
 ### 2. The roots of your system
 
@@ -62,15 +69,10 @@ Find the list of root certificates of your operating system. How many roots are 
 
 ### 3. The roots of your browser
 
-Some browsers keep their own list. Find it and compare it with the list of step 2.
+Chrome keeps its own list of roots, the Chrome Root Store. Find it and compare it with the list of step 2.
 
-- **Chrome** (on Windows, macOS and Linux):
-  1. Type `chrome://certificate-manager` in the address bar and press Enter (or: Settings, Privacy and security, Security, Manage certificates).
-  2. Open **Chrome Root Store**. How many certificates? Is GTS Root R4 there?
-- **Firefox**:
-  1. Open Settings, then **Privacy & Security**; scroll down to **Certificates** and click **View Certificates...**.
-  2. Open the **Authorities** tab. The roots that come with Firefox have the security device "Builtin Object Token".
-- **Safari** uses the list of macOS (step 3). **Edge** ships its own list from Microsoft; if you use Edge, look at Chrome or Firefox here.
+1. Type `chrome://certificate-manager` in the address bar and press Enter (or: Settings, Privacy and security, Security, Manage certificates).
+2. Open **Chrome Root Store**. How many certificates? Is GTS Root R4 there?
 
 Is the number the same as in step 2?
 
@@ -87,17 +89,16 @@ Look for the lines `0 s:` and `1 s:` (s: the subject, i: the issuer) and the PEM
 <details>
 <summary>Check your answer</summary>
 
-Step 1, `www.coventry.ac.uk` on 15 November 2026 (you may see newer dates):
+Step 1, `www.coventry.ac.uk` on 15 November 2026 (you may see newer certificates):
 
-| | name | issuer | valid until |
-|---|---|---|---|
-| the root | GTS Root R4 | GTS Root R4 (itself) | 22 June 2036 |
-| the intermediate | WE1 | GTS Root R4 | 20 February 2029 |
-| the website | www.coventry.ac.uk | WE1 | 11 January 2027 |
+| | name | who signed it (Issuer) |
+|---|---|---|
+| the website | `www.coventry.ac.uk` | WE1 (Google Trust Services) |
+| its CA | WE1 | **GTS Root R4** |
 
-- Only the root is issued by itself. It lives 20 years, the intermediate 5, the website's certificate 90 days.
-- In WE1's Basic Constraints you see `CA:TRUE` and a path length of 0 (Chrome: "Maximum number of intermediate CAs: 0"). Only websites may stand below WE1, no other CA.
-- Most websites have a chain of three. Common roots: ISRG Root X1 (Let's Encrypt), GTS Root R1 or R4 (Google), DigiCert Global Root G2, USERTrust RSA (Sectigo), GlobalSign Root CA - R3.
+- The root GTS Root R4 is not sent by the server: the browser already has it on its list. Steps 2 and 3 show those lists.
+- In WE1's Basic Constraints (Certificate Fields, Extensions) you see that it is a CA with "Maximum number of intermediate CAs: 0": only websites may stand below WE1, no other CA.
+- Common roots of other websites: ISRG Root X1 (Let's Encrypt), GTS Root R1 or R4 (Google), DigiCert Global Root G2, USERTrust RSA (Sectigo), GlobalSign Root CA - R3.
 
 Step 2, on the laptop of the lecture (Ubuntu 24.04, 29 November 2026):
 
@@ -115,7 +116,7 @@ GTS_Root_R4.pem
 
 Step 3:
 
-- Chrome and Firefox bring their own lists, so the numbers differ from step 3. Each list is decided by someone else: by Google, Mozilla, Microsoft or Apple (the slide "Who puts a root on the list?").
+- Chrome brings its own list, so the number differs from step 2. Each list is decided by someone else: by Google, Mozilla, Microsoft or Apple (the slide "Who puts a root on the list?").
 - GTS Root R4 is on all of them; that is why `www.coventry.ac.uk` works everywhere.
 - A program trusts a root because it is on its list, not because of its signature: a root signs itself.
 
