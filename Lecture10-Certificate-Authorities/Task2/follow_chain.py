@@ -1,69 +1,48 @@
-# Task 2: follow a real chain of trust.
-# The three certificates of www.coventry.ac.uk, saved on 15 November 2026:
-#   leaf.pem          the website (sent by the server)
-#   intermediate.pem  WE1 of Google Trust Services (sent by the server)
-#   root.pem          GTS Root R4 (from the trust store of Ubuntu 24.04)
-# The library calls are described in README.md.
+# Task 2: check a chain of trust in Python.
+# coventry-chain.pem holds the three certificates of www.coventry.ac.uk, saved on 15 November 2026:
+#   the website, WE1 of Google Trust Services, and the root GTS Root R4.
+# Steps are in README.md. You fill in the four None's; everything else is ready.
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
 
-files = ["leaf.pem", "intermediate.pem", "root.pem"]
-chain = []
-for k in range(len(files)):
-    # Ready: read the bytes of the PEM file
-    f = open(files[k], "rb")
-    data = f.read()
-    f.close()
+filename = "coventry-chain.pem"   # step 5: "github-chain.pem", then "fake-chain.pem"
 
-    # TODO 1: the certificate in these bytes
-    cert = None
+# Ready (step 1): read the file and turn it into a list of certificates
+with open(filename, "rb") as f:                    # "rb": read the file as bytes
+    chain = x509.load_pem_x509_certificates(f.read())   # every PEM block -> one certificate object
 
-    if cert is not None:
-        chain.append(cert)
+# Ready: print every certificate
+print(len(chain), "certificates in", filename)
+for i in range(len(chain)):
+    print(i, "subject:", chain[i].subject.rfc4514_string())
+    print("  issuer: ", chain[i].issuer.rfc4514_string())
+    print("  valid:  ", chain[i].not_valid_before.date(), "to", chain[i].not_valid_after.date())
+print()
 
-if len(chain) < len(files):
-    print("not done yet: TODO 1 (the other TODOs need the chain)")
-else:
-    for i in range(len(chain)):
-        # TODO 2: the subject and the issuer (as text) and the two dates of certificate i
-        subject = None
-        issuer = None
-        start = None
-        end = None
+for i in range(len(chain) - 1):
+    # TODO step 2: is the issuer of certificate i the subject of certificate i + 1?
+    names_fit = None
 
-        # Ready: print them
-        if subject is None or issuer is None or start is None or end is None:
-            print(i, "not done yet: TODO 2")
-        else:
-            print(i, "subject:", subject)
-            print("  issuer: ", issuer)
-            print("  valid:  ", start.date(), "to", end.date())
-    print()
-
-    for i in range(len(chain) - 1):
-        # TODO 3: is the issuer of certificate i the subject of certificate i + 1?
-        names_fit = None
-
-        if names_fit is None:
-            print("not done yet: TODO 3")
-        else:
-            print("issuer of", i, "== subject of", i + 1, ":", names_fit)
-
-    for i in range(len(chain) - 1):
-        # TODO 4: did certificate i + 1 sign certificate i? True or False, with try/except
-        signed = None
-
-        if signed is None:
-            print("not done yet: TODO 4")
-        else:
-            print(i + 1, "signed", i, ":", signed)
-
-    # TODO 5: did the root sign itself? Did the leaf sign the intermediate?
-    root_signed_root = None
-    leaf_signed_inter = None
-
-    if root_signed_root is None or leaf_signed_inter is None:
-        print("not done yet: TODO 5")
+    if names_fit is None:
+        print("not done yet: step 2")
     else:
-        print("the root signed itself:", root_signed_root)
-        print("the leaf signed the intermediate:", leaf_signed_inter)
+        print("issuer of", i, "== subject of", i + 1, ":", names_fit)
+
+for i in range(len(chain) - 1):
+    # TODO step 3: did certificate i + 1 sign certificate i? True or False, with try/except
+    signed = None
+
+    if signed is None:
+        print("not done yet: step 3")
+    else:
+        print(i + 1, "signed", i, ":", signed)
+
+# TODO step 4: did the root (chain[-1]) sign itself? Did the website's certificate (chain[0]) sign chain[1]?
+root_signed_root = None
+leaf_signed_inter = None
+
+if root_signed_root is None or leaf_signed_inter is None:
+    print("not done yet: step 4")
+else:
+    print("the root signed itself:", root_signed_root)
+    print("the leaf signed the intermediate:", leaf_signed_inter)

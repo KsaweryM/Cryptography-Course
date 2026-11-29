@@ -4,46 +4,50 @@
 
 You play the CA. Check the signatures of four certificate signing requests (CSRs) and see what a valid one proves:
 
-- `carol.csr`: a new customer, Carol; you make it in step 1;
+- `carol.csr`: a new customer, Carol; you make it in step 2;
 - `bob.csr`: Bob's request for `bob.example`;
 - `bob-changed.csr`: the same request, changed by the attacker on the way (`bob.example` became `bad.example`);
 - `attacker.csr`: the attacker's own request for `bob.example`, with the attacker's key.
 
-## The library calls you need
-
-For Bob's request, for example:
-
-```python
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
-
-key = ec.generate_private_key(ec.SECP256R1())     # a new private key (elliptic curve P-256)
-builder = x509.CertificateSigningRequestBuilder() # an empty CSR; every call returns a new builder
-builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))
-                                                  # the name CN=bob.example
-builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("bob.example")]), critical=False)
-                                                  # the DNS names the request asks for
-csr = builder.sign(key, hashes.SHA256())          # the CSR, signed with key (its public half goes inside)
-csr.subject.rfc4514_string()                      # "CN=bob.example"
-san = csr.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-san.get_values_for_type(x509.DNSName)             # ['bob.example']: the DNS names, a list
-csr.is_signature_valid                            # True if the signature verifies with the key inside the same CSR
-x509.SubjectKeyIdentifier.from_public_key(csr.public_key()).digest.hex()
-                                                  # "86e4df0f...": a short ID of the key in the CSR
-                                                  # (the SHA-1 of the key), in hex
-```
-
 ## Steps
 
-In `check_csrs.py`, replace the `None`s. Saving Carol's CSR as `carol.csr`, loading the four CSRs into `csrs` (Carol's first), the loops and the printing are ready.
+Open `check_csrs.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
 
-1. `carol_key`, `carol_csr`: Carol's new key and her CSR for `carol.example`.
-2. `subject`, `dns_names`: the subject (as text) and the DNS names of `csrs[k]`.
-3. `valid`: is the signature on `csrs[k]` valid?
-4. `bob_id`, `attacker_id`: the key ID of the key in `bob.csr` (`csrs[1]`) and in `attacker.csr` (`csrs[3]`).
-5. The attacker's CSR is valid and asks for Bob's name. What does a valid CSR prove, and what must the CA still check?
+**Step 1. Read what is ready.** The starter loads the CSR files and prints what each one asks for:
+
+```python
+csrs.append(x509.load_pem_x509_csr(f.read()))    # the bytes of a PEM file -> a CSR object
+```
+
+Run the file: you see the name of each CSR, e.g. `bob.csr : CN=bob.example ['bob.example']`, then `not done yet` for the steps below.
+
+**Step 2. Carol's CSR: `carol_key` and `carol_csr`.** Carol makes her key pair (as in Task 3) and a CSR for `carol.example`. A CSR is built like a certificate, but it has only the name and the key, and Carol signs it herself:
+
+```python
+carol_key = ec.generate_private_key(ec.SECP256R1())
+builder = x509.CertificateSigningRequestBuilder()                     # an empty CSR
+builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "carol.example")]))
+builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("carol.example")]), critical=False)
+carol_csr = builder.sign(carol_key, hashes.SHA256())                  # Carol signs; her public key goes inside
+```
+
+Run the file: `carol.csr : CN=carol.example ['carol.example']`. The file `carol.csr` is saved next to the others.
+
+**Step 3. Is the signature valid: `valid`.** A CSR checks its own signature with the public key inside it, in one property (no brackets: it is a value, not a call):
+
+```python
+valid = csrs[k].is_signature_valid
+```
+
+Run the file. Which CSR fails?
+
+**Step 4. The same key: `same_key`.** The file prints the first bytes of the public key in `bob.csr` and in `attacker.csr`. Are the two keys the same? Compare the two key objects with `==`:
+
+```python
+same_key = csrs[1].public_key() == csrs[3].public_key()
+```
+
+**Step 5. Think.** The attacker's CSR has a valid signature and asks for Bob's name. What does a valid CSR prove, and what must the CA still check before it issues a certificate?
 
 <details>
 <summary>Check your answer</summary>
@@ -59,21 +63,22 @@ bob.csr signature valid: True
 bob-changed.csr signature valid: False
 attacker.csr signature valid: True
 
-key in bob.csr:      86e4df0ff8dca9b1cfd49b0a74a9c6b817c2b44d
-key in attacker.csr: f6948d252971fc297e2c5e744a271f6255594d9c
+key in bob.csr:      048f75c67b428d7a ...
+key in attacker.csr: 04d68b5e2671558e ...
+the same key: False
 ```
 
-- The changed request fails: any change breaks the signature.
-- The attacker's request for Bob's name is valid, only with another key.
-- A CSR proves that the sender holds the private key, not that the name is theirs: the CA must check the name (DV, OV or EV) before it issues anything.
+- The changed request fails: any change on the way breaks the signature.
+- The attacker's request for Bob's name is valid, only with another key: the attacker signed it with their own private key.
+- A CSR proves that the sender holds the private key of the key inside, not that the name is theirs. The CA must check the name (step 3 of the life of a certificate: DV, OV or EV) before it issues anything.
 
-`openssl req -in carol.csr -noout -text -verify` shows Carol's CSR.
+*Optional*, in a terminal: `openssl req -in carol.csr -noout -text -verify` shows Carol's CSR and checks its signature.
 
 </details>
 
 ## Run
 
-With cryptography 41 or newer:
+With cryptography 41 or newer, in a terminal opened in this folder:
 
 ```
 pip install cryptography

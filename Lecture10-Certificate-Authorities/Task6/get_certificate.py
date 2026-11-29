@@ -1,5 +1,5 @@
 # Task 6: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
-# Follow the steps in README.md; each TODO below names its step.
+# Steps are in README.md. You fill in the None's; everything else is ready.
 import os                                                       # paths and folders
 from cryptography import x509                                  # names, extensions, CSRs
 from cryptography.hazmat.primitives import hashes               # SHA-256
@@ -36,9 +36,8 @@ if path is None or key_auth is None:
     print("not done yet: step 3")
 else:
     os.makedirs(os.path.dirname(path), exist_ok=True)           # make the folders on the way, if missing
-    f = open(path, "w")
-    f.write(key_auth)
-    f.close()
+    with open(path, "w") as f:
+        f.write(key_auth)
     print("3. file written")
 
 # TODO step 4: ask the CA to validate the order
@@ -49,20 +48,37 @@ if answer is None:
 else:
     print("4. the CA says:", answer)
 
-# TODO step 5: a new key for the website, a CSR for "bob.example" (the name CN=bob.example and the DNS name
-#   bob.example), and the certificate from finalize
-site_key = None
-csr = None
+# Ready: the website's own key and its CSR for bob.example, as in Task 4
+site_key = ec.generate_private_key(ec.SECP256R1())
+builder = x509.CertificateSigningRequestBuilder()
+builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))
+builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("bob.example")]), critical=False)
+csr = builder.sign(site_key, hashes.SHA256())
+
+# TODO step 5: the certificate: send the order and the CSR to the CA
 cert = None
 
-if csr is None:
-    print("not done yet: step 5")
+if cert is None and answer != "valid":
+    print("not done yet: step 5 (it needs a valid order)")
 elif cert is None:
-    print("5. no certificate: the order is not valid")
+    print("not done yet: step 5")
 else:
     print("5. subject:", cert.subject.rfc4514_string(), " issuer:", cert.issuer.rfc4514_string())
-                                                                # the names of the certificate as text
     print("   valid:", cert.not_valid_before.date(), "to", cert.not_valid_after.date())
-                                                                # notBefore and notAfter, only the dates
 
-# Step 6: no new code; change step 2 as README.md says and run again
+# ---------------------------------------------------------------------------------------------------
+# The attacker (step 6): they saw the token, but they have their own account key
+# ---------------------------------------------------------------------------------------------------
+order2 = ca.new_order("bob.example", account_key) if account_key is not None else None   # ready: a new order
+attacker_key = ec.generate_private_key(ec.SECP256R1())                                   # ready: their account key
+
+# TODO step 6: the attacker's key authorization: the token of order2, a dot, the thumbprint of attacker_key
+attacker_auth = None
+
+if order2 is None or attacker_auth is None:
+    print("not done yet: step 6")
+else:
+    path2 = os.path.join("webroot", ".well-known", "acme-challenge", order2.token)
+    with open(path2, "w") as f:
+        f.write(attacker_auth)
+    print("6. another account's thumbprint: the CA says:", ca.validate(order2).split(":")[0])
