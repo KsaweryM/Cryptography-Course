@@ -20,6 +20,8 @@ issuer = x509.Name([
 
 Write `subject` the same way: `C = GB`, `O = Bob Ltd`, `CN = bob.example`, in this order.
 
+![The certificate card of bob.example after step 1: the issuer (ready) and the subject C=GB, O=Bob Ltd, CN=bob.example; the other rows are still faded.](step1.svg)
+
 **Step 2. The other fields.** An `x509.CertificateBuilder` is an empty certificate. You set one field per call, and every call returns a new builder, so you always write `builder = builder....`. The issuer is already set. Add these five lines under TODO step 2, one for each field of the lecture:
 
 ```python
@@ -32,6 +34,8 @@ builder = builder.public_key(bob_public)                                        
 
 `datetime.datetime(2026, 11, 1, tzinfo=UTC)` is 1 November 2026, 00:00, in UTC. The version (v3) and the signature algorithm are filled in by the library.
 
+![After step 2: also the serial number, notBefore, notAfter and Bob's public key; the signature is still faded.](step2.svg)
+
 **Step 3. The signature: `cert`.** `sign` takes the private key of the one who signs, here Trusty CA, and returns the finished certificate:
 
 ```python
@@ -39,6 +43,8 @@ cert = builder.sign(ca_private, None)    # None: an Ed25519 key has its own hash
 ```
 
 Run the program: it saves `bob.pem` and prints the fields and the fingerprint (step 4 is ready). Compare the fingerprint with "Check your answer".
+
+![After step 3: the signature builder.sign(ca_private, None), and the ready step 4: bob.pem and its fingerprint.](step3.svg)
 
 **Step 5. Alice checks the signature: `ok_ca`, `ok_attacker`.** A certificate holds the signed bytes `cert.tbs_certificate_bytes` (the tbsCertificate) and the signature `cert.signature`. A public key checks a signature as in Task 2: the signature first, then the signed bytes; nothing happens when it fits, `InvalidSignature` when it does not:
 
@@ -51,6 +57,8 @@ except InvalidSignature:
 ```
 
 Write `ok_attacker` the same way with `attacker_public`.
+
+![Step 5: Alice checks the signature with Trusty CA's public key and with the attacker's public key.](step5.svg)
 
 <details>
 <summary>Check your answer</summary>

@@ -16,6 +16,8 @@ builder = builder.issuer_name(name)                     # who signs it: the same
 builder = builder.public_key(bob_private.public_key())  # the public half of Bob's key
 ```
 
+![Step 1: Bob's key pair goes into the builder: subject = issuer = the name.](step1.svg)
+
 **Step 2. Sign it: `cert`.** In Task 4 the CA signed with its private key. Here the server signs with its own:
 
 ```python
@@ -23,6 +25,8 @@ cert = builder.sign(bob_private, None)    # None: an Ed25519 key has its own has
 ```
 
 Run the program: it prints the subject, the issuer and `issuer == subject: True`.
+
+![Step 2: builder.sign(bob_private) gives the certificate: issuer = subject = CN=test.bob.example, Bob's public key, signed with Bob's private key.](step2.svg)
 
 **Step 3. Check it: `check(cert)`.** The public key inside a certificate is `cert.public_key()`. Check the signature with it as in Tasks 2 and 4 (the signature first, then the signed bytes) and return `True` or `False`:
 
@@ -34,6 +38,8 @@ except InvalidSignature:
     return False
 ```
 
+![Step 3: the public key inside the certificate checks its signature.](step3.svg)
+
 **Step 4. As a file: `pem`.** `public_bytes` writes the certificate in a file format. `serialization.Encoding.PEM` is the text with `-----BEGIN CERTIFICATE-----` (the section Encoding):
 
 ```python
@@ -42,11 +48,15 @@ pem = cert.public_bytes(serialization.Encoding.PEM)    # bytes: b"-----BEGIN CER
 
 The starter writes `pem` to `test_server.crt`: the file the staff's laptops will install.
 
+![Step 4: the certificate as the PEM file test_server.crt.](step4.svg)
+
 **Step 5. Its fingerprint: `fingerprint`.** `fingerprint` hashes the certificate's bytes with the hash you give it; the starter prints the 32 bytes with `:` between them:
 
 ```python
 fingerprint = cert.fingerprint(hashes.SHA256())
 ```
+
+![Step 5: the fingerprint of the certificate, 2C:C2:1F:E2:...](step5.svg)
 
 **Step 6. Think.** Could the attacker make a certificate with the same name that also passes your `check`? Write down why.
 

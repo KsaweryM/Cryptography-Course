@@ -71,6 +71,8 @@ Go over all extensions with `for k in range(len(cert.extensions))` and add the n
 
 **Step 7. Answer the questions** at the top. A `*` matches exactly one label (the part between two dots), the left-most one.
 
+![The wildcard *.dave.example: shop.dave.example fits (one label in place of *), dave.example does not (nothing in place of *), a.b.dave.example does not (two labels).](wildcard.svg)
+
 <details>
 <summary>Check your answer</summary>
 

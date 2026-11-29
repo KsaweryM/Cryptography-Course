@@ -1,0 +1,17 @@
+% Task 6, step 7: the wildcard rule (RFC 9525, 6.3): * stands for exactly one label, the left-most one.
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[font=\large\ttfamily\bfseries, text=nInk] (w) at (0,1.2) {*.dave.example};
+  \node[font=\small, text=gray] at (0,0.6) {in the SAN of cert\_D.pem: \texttt{*} = one label, on the left};
+  \foreach \y/\n/\m/\why in {-0.4/shop.dave.example/\ok/{\texttt{*} = \texttt{shop}: one label},
+      -1.2/dave.example/\nok/{nothing in place of \texttt{*}},
+      -2.0/a.b.dave.example/\nok/{two labels in place of \texttt{*}}} {
+    \node[draw=nLine, thick, fill=white, rounded corners=3pt, font=\ttfamily, text=nInk, minimum width=4.6cm, anchor=east] at (-0.2,\y) {\n};
+    \node[font=\large] at (0.3,\y) {\m};
+    \node[font=\small, text=nInk, anchor=west] at (0.8,\y) {\why};
+  }
+\end{tikzpicture}
+\end{document}

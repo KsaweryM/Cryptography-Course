@@ -1,8 +1,6 @@
 # Task 1: open a real certificate
 
-![A browser window with the address www.coventry.ac.uk and the icon left of it marked. Below, a certificate viewer with question marks: Issued To (Common Name), Issued By (Common Name and Organisation), Validity Period (Issued On, Expires On), SHA-256 Fingerprint.](figure.svg)
-
-Open the certificate of two websites in your browser and write down who it is for, who signed it and how long it is valid.
+Open the certificate of two websites in Chrome and write down who it is for, who signed it and how long it is valid.
 
 ## Steps
 
