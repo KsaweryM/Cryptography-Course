@@ -2,25 +2,25 @@
 
 ![On the left, what the server of a website sends: 0.pem, the website www.nhs.uk, and above it 1.pem, the intermediate CA DigiCert Global G2 TLS RSA SHA256 2020 CA1, which signed it. Above 1.pem an empty, dashed place with a question mark: who signed 1.pem? It was not sent. On the right, your computer: the Chrome Root Store, a list of roots, among them DigiCert Global Root G2, signed by itself. An arrow from the list to the empty place: find it. At the bottom: 1 download, 2 read, 3 find the root, 4 verify: OK or error?](figure.svg)
 
-Download the chain of certificates of a website, find out which certificate the server did not send, find
-that certificate on your own computer, then check the chain and break it link by link.
+Who signed the certificate of a website you use every day, and who signed that one? Download the chain of a
+website, find the certificate that is missing in it, and check the chain with and without its links.
+
+## Steps
+
+### 1. Download the chain
 
 You use `simpleSSL.py`, a small copy of the program `openssl` made for this course (folder `simpleSSL` of this
 lecture). Its commands look like the commands of `openssl`, with fewer options. You need the internet, Python 3
 and the library `cryptography`. Run the commands in this folder: in a terminal on Linux and macOS, in cmd or
 PowerShell on Windows.
 
-**Choose a website.** These were checked on 30 November 2026; their servers send two certificates:
+Choose a website. These were checked on 30 November 2026; their servers send two certificates:
 
 `www.nhs.uk`, `www.python.org`, `www.apple.com`, `www.paypal.com`, `www.netflix.com`, `www.reddit.com`,
 `www.nytimes.com`, `www.adobe.com`, `www.barclays.co.uk`
 
 The examples below use `www.nhs.uk`; write your website instead. You may also take a website of your own
 choice: its server may send three or four certificates; the end of "Check your answer" explains why.
-
-## Steps
-
-### 1. Download the chain
 
 ```
 python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
