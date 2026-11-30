@@ -1,4 +1,4 @@
-# Task 4: are Bob's and Carol's certificates revoked? Three CRLs say they come from Trusty Issuing CA 1:
+# Task 6: are Bob's and Carol's certificates revoked? Three CRLs say they come from Trusty Issuing CA 1:
 # trust only a list that the CA signed and that is still fresh. The library calls are described in README.md.
 import datetime
 from cryptography import x509

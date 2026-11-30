@@ -1,0 +1,36 @@
+% Task 8: ACME http-01 with a toy CA and a web server on 127.0.0.1. CHECKED: Task8/solution/get_certificate.py (29 Nov 2026).
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+% \upto: the last step shown in full (the README shows the figure once per step; 99 = all steps)
+\providecommand{\upto}{99}
+\newcommand{\so}[1]{\ifnum#1>\upto\space 0.12\else 1\fi}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+
+  \node[actor=sTeal, minimum width=4.6cm, minimum height=1.0cm] (c) at (0,0) {\faServer\ get\_certificate.py (Bob)};
+  \node[actor=sBrown, minimum width=4.6cm, minimum height=1.0cm] (s) at (13,0) {\faLandmark\ ToyCA (Toy ACME CA R1)};
+  \draw[nLine, thick, dashed] (c.south) -- (0,-8.3);
+  \draw[nLine, thick, dashed] (s.south) -- (13,-8.3);
+  \begin{scope}[opacity=\so{1}, transparency group]
+    \draw[data] (0,-0.9) -- node[above, font=\small] {\badge{1}\ new\_order("bob.example", account key)} (13,-0.9);
+    \draw[data] (13,-1.7) -- node[above, font=\small] {token} (0,-1.7);
+  \end{scope}
+  \node[note, anchor=west, opacity=\so{2}] at (0.2,-2.4) {\badge{2}\ key authorization = token + "." + thumbprint(account key)};
+  \begin{scope}[opacity=\so{3}, transparency group]
+    \node[hw, anchor=west, font=\small\ttfamily] (wr) at (0.6,-3.4) {webroot/.well-known/acme-challenge/<token>};
+    \node[anchor=east] at (wr.west) {\badge{3}};
+  \end{scope}
+  \begin{scope}[opacity=\so{4}, transparency group]
+    \draw[data] (0,-4.3) -- node[above, font=\small] {\badge{4}\ validate(order)} (13,-4.3);
+    \draw[data, dashed] (13,-4.6) -- (wr.east);
+    \node[font=\small, text=nInk, anchor=north west] at (0.6,-4.75) {the CA: GET http://bob.example/.well-known/acme-challenge/<token>};
+  \end{scope}
+  \draw[data, opacity=\so{5}] (0,-6.0) -- node[above, font=\small, opacity=\so{5}] {\badge{5}\ finalize(order, CSR) $\rightarrow$ a certificate for 90 days} (13,-6.0);
+  \begin{scope}[opacity=\so{6}, transparency group]
+    \node[actor=sPink, font=\small\bfseries, anchor=west] at (0.2,-7.0) {\faUserSecret\ the attacker};
+    \node[note, anchor=west] at (3.2,-7.0) {\badge{6}\ order2.token + "." + thumbprint(\textbf{attacker\_key})};
+    \draw[data, aWrite] (13,-7.75) -- node[above, font=\small\bfseries, text=aWrite] {\nok\ the CA says: invalid} (0,-7.75);
+  \end{scope}
+\end{tikzpicture}
+\end{document}

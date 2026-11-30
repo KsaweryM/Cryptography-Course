@@ -9,26 +9,26 @@ from ct_logs import LOGS, sct_time
 files = ["coventry.pem", "python-org.pem", "my-shop.pem"]
 
 for i in range(len(files)):
-    # Ready (step 1): load the certificate, print its names and how many days it is valid
+    # Ready (step 2): load the certificate, print its names and how many days it is valid
     with open(files[i], "rb") as f:
         cert = x509.load_pem_x509_certificate(f.read())
     days = (cert.not_valid_after - cert.not_valid_before).total_seconds() / 86400
     print(files[i], ":", cert.subject.rfc4514_string(), "issued by", cert.issuer.rfc4514_string())
     print("  valid for", round(days), "days")
 
-    # TODO step 2: the SCTs of this certificate; an empty list [] if it has none
+    # TODO step 3: the SCTs of this certificate; an empty list [] if it has none
     scts = None
 
     if scts is None:
-        print("  not done yet: step 2")
+        print("  not done yet: step 3")
     else:
         print("  SCTs:", len(scts))
         for k in range(len(scts)):
-            # TODO step 3: the name of the log that signed SCT k
+            # TODO step 4: the name of the log that signed SCT k
             log_name = None
 
             if log_name is None:
-                print("    not done yet: step 3")
+                print("    not done yet: step 4")
             else:
                 print("   ", log_name, "at", sct_time(scts[k]), "UTC")
     print()

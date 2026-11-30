@@ -92,3 +92,13 @@
   \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
 \tikzset{privkey/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
   sig/.style={-{Stealth}, very thick, nInk}}
+
+% styles of the revocation figures (Tasks 6 and 7, from Lecture 11)
+\tikzset{
+  person/.style={circle, fill=#1, draw=#1, text=white, minimum size=1.1cm, font=\Large, inner sep=0pt},
+  privval/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt, font=\small},
+  revdoc/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=left, inner sep=5pt, font=\small},
+  smallcard/.style={draw=#1, thick, fill=#1!12, text=nInk, rounded corners=2pt, align=center, inner sep=4pt, font=\small},
+  todo/.style={draw=AccentOrange, thick, dashed, fill=AccentOrange!8, text=nInk, rounded corners=3pt, align=center,
+    inner sep=4pt, font=\small},
+}

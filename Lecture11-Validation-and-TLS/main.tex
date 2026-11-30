@@ -347,6 +347,26 @@
   \say{Trzeci i ostatni wykład bloku PKI. Certyfikat już znamy (wykład 9), wiemy, kto go wystawia i jak żyje (wykład 10). Dziś: jak klient sprawdza certyfikat, co zrobić, gdy certyfikat trzeba unieważnić przed końcem, i gdzie certyfikaty pojawiają się w TLS. Na końcu jeden slajd, który podsumowuje wszystkie trzy wykłady.}
 \end{frame}
 
+\newcommand{\hazardstripe}[1]{%
+  \begin{tikzpicture}
+    \clip (0,0) rectangle (#1,0.55);
+    \fill[black] (0,0) rectangle (#1,0.55);
+    \foreach \x in {-1,-0.5,...,16} \fill[sAmber] (\x,0) -- (\x+0.25,0) -- (\x+0.8,0.55) -- (\x+0.55,0.55) -- cycle;
+  \end{tikzpicture}}
+\begin{frame}{Under construction}
+  \begin{center}\hazardstripe{14.5}\end{center}
+  \vfill
+  \begin{center}
+    {\fontsize{40}{44}\selectfont\textcolor{AccentOrange}{\faExclamationTriangle}}\\[10pt]
+    {\LARGE\bfseries Note: this lecture\\[4pt] is under construction.}\\[10pt]
+    {\small\textcolor{gray}{Its slides will change.}}
+  \end{center}
+  \vfill
+  \begin{center}\hazardstripe{14.5}\end{center}
+  \say{Tymczasowy slajd: cały wykład 11 jest przerabiany (część o odwołaniach przeniesiona do wykładu 10).}
+\end{frame}
+
+
 \begin{frame}{Agenda For Today}
   \vfill
   \begin{center}
@@ -721,7 +741,7 @@ depth=2: C = US, O = Google Trust Services LLC, CN = GTS Root R4
       }
       \node[circle, fill=nLight, text=white, font=\bfseries\small, minimum size=0.55cm] at (0,-4.6) {7};
       \node[text=nLine, font=\large] at (0.9,-4.6) {\faBan};
-      \node[anchor=west, font=\small, text=gray] at (1.4,-4.6) {\textbf{Not revoked}: in the section \emph{Revocation and CRLs}.};
+      \node[anchor=west, font=\small, text=gray] at (1.4,-4.6) {\textbf{Not revoked}: in Lecture 10, section \emph{Revocation}.};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -891,411 +911,6 @@ case6.pem  ok           ok           ok           ok           @FAIL@         re
 \end{frame}
 
 % ======================================================================
-\section[Revocation and CRLs]{Revocation and CRLs}
-% ======================================================================
-
-% CHECKED: 1 Nov 2026 + 200 days = 20 May 2027 (python3: date(2026,11,1)+timedelta(200)); 10 Nov = day 9;
-%   200 days: the CA/B Forum limit for certificates issued from 15 March 2026 (Lecture 10, ballot SC-081)
-\begin{frame}{Carol's key leaks}
-  \begin{center}\small 10 Nov 2026: Carol's laptop with the private key of \texttt{carol.example} is stolen.\end{center}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[x=0.06cm]
-      \fill[sTeal!30] (0,-0.2) rectangle (200,0.2);
-      \draw[sTeal, thick] (0,-0.2) rectangle (200,0.2);
-      \fill[sPink!40] (9,-0.2) rectangle (200,0.2);
-      \node[font=\small, anchor=east] at (-2,0) {\cert\ carol.example};
-      \node[font=\scriptsize, anchor=north] at (0,-0.25) {1 Nov 2026};
-      \node[font=\scriptsize, anchor=north east] at (200,-0.25) {20 May 2027 (\texttt{notAfter}, 200 days)};
-      \node[text=AccentOrange, font=\large] at (9,0.6) {\faExclamationTriangle};
-      \node[font=\scriptsize, text=AccentOrange, anchor=west] at (14,0.6) {the key leaks};
-      \node[font=\small\bfseries, text=sPinkText] at (125,0.6) {the attacker can pretend to be Carol until here $\to$};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small Carol makes a new key and a new certificate. But the old one still passes all six checks,\\
-    for more than six months. (Bob's key is fine.)\end{center}
-  \vfill
-  {\centering\large\textbf{How do we tell every client ``do not trust it any more''?}\par}
-  \vfill
-  \say{Certyfikat jest podpisanym dokumentem, którego nie da się odebrać. Ważność 200 dni to obecny limit dla publicznych certyfikatów wydanych od marca 2026 (wykład 10). Atakujący ma klucz Carol i przez ponad pół roku może udawać carol.example. Wszystkie sześć sprawdzeń dalej przechodzi. Potrzebne jest siódme sprawdzenie: czy CA nie wycofał certyfikatu. Ta sama historia wraca w zadaniach 4 i 5: certyfikat Carol jest odwołany, certyfikat Boba jest w porządku.}
-\end{frame}
-
-% source: RFC 5280, section 5.3.1 (reason codes); Heartbleed CVE-2014-0160, made public 7 April 2014
-\begin{frame}{Why certificates are revoked}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}cll@{}}
-      \Large\faKey & the private key leaked & \texttt{keyCompromise}\\[4pt]
-      \Large\faExclamationCircle & the CA made a mistake (wrong name, wrong checks) & often no reason given\\[4pt]
-      \Large\faExchange* & the certificate was replaced & \texttt{superseded}\\[4pt]
-      \Large\faPowerOff & the domain or service is no longer used & \texttt{cessationOfOperation}\\[4pt]
-      \Large\faBuilding & the CA itself was broken into & \texttt{cACompromise}
-    \end{tabular}
-  \end{center}
-  \vfill
-  \stepbox{April 2014: Heartbleed}{A bug in OpenSSL let anyone read server memory, private keys included.
-    Many sites had to make new keys and revoke their old certificates.}
-  \say{Kody przyczyn (reason codes) są w RFC 5280. Heartbleed z kwietnia 2014 to najbardziej znany przypadek masowego odwołania: błąd w OpenSSL pozwalał czytać pamięć serwera, więc trzeba było zakładać, że klucze wyciekły.}
-\end{frame}
-
-\samedot
-\begin{frame}{Revocation}
-  \vfill
-  \bigdef{\textbf{Revocation}: the CA declares that a certificate must not be trusted any more, before its \texttt{notAfter}.}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \node[revdoc, minimum width=5.4cm, minimum height=1.6cm, align=center, font=\small] at (0,0)
-        {\Large\faList\\[2pt] \textbf{a list}: the CA publishes\\ all revoked serial numbers\\ $\to$ \textbf{CRL} (this section)};
-      \node[revdoc, minimum width=5.4cm, minimum height=1.6cm, align=center, font=\small] at (6.6,0)
-        {\Large\faQuestionCircle\\[2pt] \textbf{a question}: the client asks\\ about one serial number\\ $\to$ \textbf{OCSP} (next section)};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \say{CA nie może zmienić certyfikatu, który już jest u klientów. Może tylko ogłosić: tego nie ufajcie. Pytanie, jak ta wiadomość dotrze do klienta. Są dwa podstawowe sposoby.}
-\end{frame}
-
-% CHECKED: checks/real/we1_shard.crl (curl http://c.pki.goog/we1/7IsZmIhZCHs.crl, 15 Nov 2026): 347 bytes,
-%   v2, ecdsa-with-SHA256, Last Update Nov 15 13:20:18 2026, Next Update Nov 25 12:20:17 2026, CRL Number 520,
-%   1 entry: ACC40C19689A00140E48249D35E48D46 revoked Nov 3 02:28:23 2026, no reason code
-\begin{frame}{A CRL: a signed list}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \node[revdoc, text width=9.6cm, font=\footnotesize] (c) at (0,0) {%
-        {\large\faList}\ \textbf{Certificate Revocation List} (version 2)\\[4pt]
-        \begin{tabular}{@{}ll@{}}
-          Issuer & \texttt{CN = WE1} (Google Trust Services)\\
-          Last Update & 15 Nov 2026 13:20:18\\
-          Next Update & 25 Nov 2026 12:20:17\\
-          \midrule
-          \texttt{ACC40C19689A00140E48249D35E48D46} & revoked 3 Nov 2026 02:28
-        \end{tabular}};
-      \node[smallcard=sBrown, anchor=north, text width=9.4cm] at ([yshift=-0.12cm]c.south)
-        {\casig{Signature of \textbf{WE1}}\quad \texttt{ecdsa-with-SHA256}};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small The real list of WE1, downloaded on 15 Nov 2026 from the leaf's \textbf{CRL Distribution Points}:\\
-    \texttt{http://c.pki.goog/we1/7IsZmIhZCHs.crl}, \textbf{347 bytes}.\par}
-  \vfill
-  \say{Lista ma tego samego wystawcę co certyfikaty i jest przez niego podpisana, więc nikt nie może jej podrobić. Last Update i Next Update to okno ważności listy: następna wyjdzie najpóźniej 25 listopada. Kod przyczyny nie jest obowiązkowy; ten wpis go nie ma. CRL Distribution Points to pole certyfikatu z adresem listy.}
-\end{frame}
-
-\begin{frame}{Using a CRL: four steps}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \ic/\t [count=\k] in {\faDownload/{Download the list from the address in the certificate (CRL Distribution Points).},
-          \faPen/{Check the list's \textbf{signature} with the issuer's public key.},
-          \faCalendar/{Check that the list is \textbf{fresh}: now $<$ Next Update.},
-          \faSearch/{Look for the certificate's \textbf{serial number}. Found: revoked.}} {
-        \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.55cm] at (0,{-0.8*\k}) {\k};
-        \node[text=nInk, font=\large] at (0.9,{-0.8*\k}) {\ic};
-        \node[anchor=west, font=\small] at (1.4,{-0.8*\k}) {\t};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \keymsg{A list is trusted only if it is signed by the issuer and still fresh.}
-  \say{Kroki 2 i 3 są tak samo ważne jak 4. Bez podpisu atakujący podsunie pustą listę; bez świeżości podsunie starą, sprzed odwołania. Obie sztuczki są w zadaniu 4.}
-\end{frame}
-
-\samedot
-\begin{frame}{The trouble with lists}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}cll@{}}
-      \Large\faWeightHanging & \textbf{size} & one list for all certificates of a CA, downloaded to check \textbf{one} serial number\\[5pt]
-      \Large\faHourglassHalf & \textbf{delay} & a revocation reaches the client only with the next list (WE1: up to 10 days)\\[5pt]
-      \Large\faCut & \textbf{today} & CAs split the list into many small \textbf{shards}; WE1's shard: 1 entry, 347 bytes
-    \end{tabular}
-  \end{center}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[smallcard=sTeal] (c) at (0,0) {\cert\ leaf};
-      \foreach \x in {3,3.9,4.8,5.7,6.6} \node[revdoc, minimum width=0.7cm, minimum height=0.5cm, font=\tiny] at (\x,0) {};
-      \node[revdoc, aexec, minimum width=0.7cm, minimum height=0.5cm, font=\tiny] (s) at (4.8,0) {};
-      \draw[data] (c) to[bend left=30] node[above, font=\scriptsize] {CRL Distribution Points} (s.north);
-      \node[font=\scriptsize, text=gray, anchor=west] at (7.1,0) {one of many small lists};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \say{Dawniej listy dużych CA miały megabajty. Dziś CA tną listę na kawałki i w każdym certyfikacie wpisują adres jego kawałka; stąd dziwna nazwa pliku. Opóźnienie zostaje: odwołanie dociera z następną listą.}
-\end{frame}
-
-\begin{frame}{Task 4: check a CRL}
-  \vfill
-  \taskgoal{check two certificates against a CRL; refuse a list that is old or fake.}
-  \taskready{three CRLs (a good one, an old one, a fake one); the library \texttt{cryptography}.}
-  \vfill
-  \opentask{Task4}{about 10 minutes}
-  \vfill
-  \say{Około 10 minut. Cztery kroki: podpis listy (crl.is\_signature\_valid z kluczem publicznym CA), świeżość (now przed next\_update), szukanie numeru seryjnego (get\_revoked\_certificate\_by\_serial\_number) i data z powodem odwołania. Wszystkie wywołania są w README. Przed zadaniem zapytać: co powie stara lista o Carol, a co fałszywa?}
-\end{frame}
-
-\samedot
-\begin{frame}[fragile]{Task 4: what we saw}
-  % CHECKED 2026-11-29: Task4/solution/check_crl.py rerun (cryptography 41.0.7)
-  \vfill
-\begin{termout}
-crl.pem       list OK (next update 2027-12-31)
-    bob.example    serial 0x1001  not revoked
-    carol.example  serial 0x1002  @REVOKED on 2026-11-10 09:30:00, reason: key_compromise@
-old_crl.pem   @REJECT the list: too old (next update was 2026-10-08)@
-fake_crl.pem  @REJECT the list: bad signature@
-\end{termout}
-  \vfill
-  {\centering\small The old list does not list Carol yet; the fake one is the attacker's, without Carol.\par}
-  \vfill
-  \keymsg{Without the signature and the freshness checks, the old and the fake list would both say ``Carol is fine''.}
-  \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i pliki trzeba wygenerować na nowo (checks/make\_files.py), a potem uruchomić rozwiązania i poprawić wyniki.}
-\end{frame}
-
-% ======================================================================
-\section[OCSP and after]{OCSP and what came after}
-% ======================================================================
-
-% CHECKED: checks/real/github_leaf.ocsp (openssl ocsp -url http://ocsp.sectigo.com, 15 Nov 2026): successful,
-%   serial 3E1D6026B4B0AEA279DCA2EFBBCED82B, good, This Update Nov 15 13:37:32 2026, Next Update Nov 22 13:37:31 2026,
-%   ecdsa-with-SHA256, 278 bytes
-\begin{frame}{OCSP: ask about one certificate}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \personnode{al}{0,0}{sIndigo}{Alice}
-      \node[person=sBrown] (r) at (11,0) {\faServer};
-      \node[font=\small\bfseries, text=sBrown, below=0.08cm of r, align=center] {OCSP responder\\ \footnotesize ocsp.sectigo.com};
-      \draw[data] (0.8,0.3) to node[above, font=\scriptsize] {serial \texttt{3E1D6026B4B0AEA279DCA2EFBBCED82B} of Sectigo DV E36?} (10.2,0.3);
-      \draw[data] (10.2,-0.2) to node[below, font=\scriptsize] {signed answer, 278 bytes} (0.8,-0.2);
-      \node[revdoc, font=\small, anchor=north] at (5.5,-0.9) {%
-        \begin{tabular}{@{}ll@{}}
-          Cert Status & \textbf{good}\\
-          This Update & 15 Nov 2026 13:37:32\\
-          Next Update & 22 Nov 2026 13:37:31 \ (7 days)\\
-          \casig{Signature} & \textcolor{sBrown}{\texttt{ecdsa-with-SHA256}}
-        \end{tabular}};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small \textbf{OCSP} (Online Certificate Status Protocol, RFC 6960). The real answer for \texttt{github.com}.
-    Statuses: good, revoked, unknown.\par}
-  \say{Zamiast całej listy pytamy o jeden certyfikat. Odpowiedź też jest podpisana i ma okno ważności, jak lista. Te wartości to prawdziwe zapytanie z 15 listopada; adres respondera jest w polu AIA certyfikatu github.com. Responder to serwer CA, który odpowiada na takie pytania.}
-\end{frame}
-
-% source: RFC 6960, section 3.2 (the client checks: the certificate in the answer, the signer, thisUpdate and nextUpdate)
-%   and 4.2.2.2 (a delegated responder: a certificate from the CA with EKU id-kp-OCSPSigning); RFC 8954 (nonce, 2020);
-%   RFC 5019 (the profile for high volume: answers are made in advance, no nonce)
-\samedot
-\begin{frame}{Using an OCSP answer: four steps}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \ic/\t [count=\k] in {\faPen/{Check the \textbf{signature}: by the CA, or by a responder the CA named (EKU \texttt{OCSPSigning}).},
-          \faCalendar/{Check that the answer is \textbf{fresh}: This Update $\le$ now $<$ Next Update.},
-          \faSearch/{Check that it is about \textbf{this} certificate: the same serial number and issuer.},
-          \faCheck/{Read the status: good, revoked or unknown.}} {
-        \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.55cm] at (0,{-0.7*\k}) {\k};
-        \node[text=nInk, font=\large] at (0.9,{-0.7*\k}) {\ic};
-        \node[anchor=west, font=\small] at (1.4,{-0.7*\k}) {\t};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \probbox{The attacker replays an old ``good''}{A real, signed answer is recorded before the revocation and sent later.
-    The signature is fine; only step 2 stops the attack. A \textbf{nonce} (RFC 8954) would tie the answer to one question,
-    but big responders make their answers in advance and send them without one.}
-  \keymsg{An OCSP answer is a small signed list: check it like a CRL.}
-  \say{To samo co cztery kroki przy CRL. Odpowiedź może podpisać sam CA albo osobny responder, któremu CA wystawił certyfikat z EKU OCSPSigning (RFC 6960, 4.2.2.2); każdy inny podpis odrzucamy. Najważniejszy jest krok 2: stara odpowiedź good jest prawdziwie podpisana, więc bez sprawdzania świeżości jest tak samo groźna jak stara lista z zadania 4. Nonce to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 5.}
-\end{frame}
-
-\samedot
-\begin{frame}{OCSP's problems}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}cll@{}}
-      \Large\faEye & \textbf{privacy} & the CA learns that Alice is visiting \texttt{github.com}, and when\\[6pt]
-      \Large\faClock & \textbf{speed} & one more connection before the page opens\\[6pt]
-      \Large\faServer & \textbf{load} & millions of questions; and when the responder is down, what then?
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{Asking the CA every time is slow, leaks where you go, and can fail.}
-  \say{Prywatność jest problemem zasadniczym: zapytanie zawiera numer seryjny, więc CA wie, którą stronę Alice odwiedza. A co, jeśli responder nie odpowiada?}
-\end{frame}
-
-% source: Adam Langley, ImperialViolet, "Revocation checking and Chrome's CRL", 5 Feb 2012 (https://www.imperialviolet.org/2012/02/05/crlsets.html): "soft-fail revocation checks are like a seat-belt that snaps when you crash"
-\begin{frame}{No answer? Soft-fail}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \personnode{al}{0,0}{sIndigo}{Alice}
-      \attackernode{m}{5,0}
-      \node[privval, font=\scriptsize, anchor=south] at (5,0.65) {\faKey\ Carol's stolen key};
-      \node[person=sBrown] (r) at (10,0) {\faServer};
-      \node[font=\small\bfseries, text=sBrown, below=0.08cm of r] {OCSP responder};
-      \draw[data] (0.8,0) to node[above, font=\scriptsize] {is carol.example revoked?} (4.2,0);
-      \draw[data, dashed, nLine] (5.8,0) -- (9.2,0);
-      \node[text=AccentOrange, font=\LARGE\bfseries] at (6.3,0) {$\times$};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}lll@{}}
-      \textbf{soft-fail}: & no answer $\to$ accept & what most browsers did: the attacker wins \nok\\
-      \textbf{hard-fail}: & no answer $\to$ reject & safe, but a broken responder breaks the web
-    \end{tabular}
-  \end{center}
-  \vfill
-  \plainbox{``Soft-fail revocation checks are like a seat-belt that snaps when you crash.'' \quad (Adam Langley, Google, 2012)}
-  \say{To jest sedno. Atakujący, który ma skradziony klucz Carol, i tak stoi między Alice a internetem, więc może też zablokować pytanie OCSP. Przeglądarka, która przy braku odpowiedzi akceptuje, nie dostaje żadnej ochrony dokładnie wtedy, gdy jest potrzebna. Przeglądarki wybrały soft-fail, bo respondery bywają wolne albo niedostępne, a portale Wi-Fi w hotelach blokują wszystko przed zalogowaniem, także pytanie OCSP.}
-\end{frame}
-
-\begin{frame}{Task 5: OCSP and soft-fail}
-  \vfill
-  \taskgoal{ask OCSP about two certificates, then decide by soft-fail and by hard-fail.}
-  \taskready{\texttt{responder.py}: the CA's OCSP responder; the library \texttt{cryptography}.}
-  \vfill
-  \opentask{Task5}{about 14 minutes}
-  \vfill
-  \say{Około 14 minut. Responder działa w tym samym programie, bez sieci, ale przyjmuje i zwraca prawdziwe bajty OCSP. Student buduje żądanie, sprawdza podpis odpowiedzi kluczem CA (jak na wykładzie 8), świeżość, czyta status i pisze decyzję dla obu polityk. Cztery przypadki: Bob, Carol, Carol z zablokowanym pytaniem i Carol ze starą odpowiedzią good, którą atakujący nagrał 5 listopada. Przed uruchomieniem zapytać: co da czwarty przypadek bez sprawdzenia świeżości?}
-\end{frame}
-
-\samedot
-\begin{frame}[fragile]{Task 5: what we saw}
-  % CHECKED 2026-11-29: Task5/solution/ocsp_check.py rerun (cryptography 41.0.7); request 69 bytes, response 262 to 263 bytes
-  %   (GOOD) and 287 to 288 (REVOKED) in three runs; without the freshness check the last line is GOOD, accept, accept
-  \vfill
-\begin{termout}
-bob.example                                    answer: GOOD      soft-fail: accept  hard-fail: accept
-carol.example                                  answer: REVOKED   soft-fail: reject  hard-fail: reject
-carol.example  attacker blocks OCSP            answer: no answer soft-fail: @accept@  hard-fail: reject
-carol.example  attacker replays an old answer  answer: no answer soft-fail: @accept@  hard-fail: reject
-\end{termout}
-  \vfill
-  {\centering\small Without the freshness check, the old answer says \texttt{GOOD}, and even hard-fail accepts.\par}
-  \vfill
-  \keymsg{With soft-fail, one blocked question or one old answer turns a revoked certificate into a good one.}
-  \say{Wynik sprawdzony. Żądanie ma 69 bajtów, odpowiedź około 263 (good) albo 288 (revoked); podpis ECDSA ma 70 do 72 bajtów, więc rozmiar zmienia się o bajt między uruchomieniami. Dwa ostatnie wiersze pokazują problem soft-fail: stara odpowiedź to żadna odpowiedź. Jak to naprawić, nie psując internetu?}
-\end{frame}
-
-% source: RFC 6066, section 8 (status_request); RFC 9846, section 4.5.1.1 (RFC 8446: 4.4.2.1) (OCSP status in the CertificateEntry);
-%   RFC 7633 (TLS Feature extension, Must-Staple); Let's Encrypt "Ending OCSP Support in 2025": Must-Staple orders fail from 30 Jan 2025
-%   (new accounts), all from 7 May 2025
-\begin{frame}{OCSP stapling}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \node[person=sBrown] (r) at (0,1.4) {\faServer};
-      \node[font=\scriptsize\bfseries, text=sBrown, left=0.1cm of r] {OCSP responder};
-      \node[person=sTeal] (b) at (9,1.4) {\faServer};
-      \node[font=\scriptsize\bfseries, text=sTealText, right=0.1cm of b] {Bob's server};
-      \personnode{al}{0,-1.2}{sIndigo}{Alice}
-      \draw[data] (r) -- node[above, font=\scriptsize] {a fresh signed answer, every few hours} (b);
-      \draw[data] (b.south) |- (al.east);
-      \node[smallcard=sTeal, font=\small] at (4.5,-1.0) {\cert\ certificate \;+\; \faPaperclip\ the answer, \casig{signed by the CA}};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small privacy \ok\ the CA does not see Alice \qquad speed \ok\ no extra connection\end{center}
-  {\centering\footnotesize TLS extension \texttt{status\_request} (RFC 6066); in TLS 1.3 the answer travels inside the Certificate message.\\[3pt]
-    \textbf{Must-Staple} (RFC 7633): the certificate says ``I always come with a staple''; rarely used.\par}
-  \vfill
-  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale atakujący z kluczem Carol po prostu nie dołączy odpowiedzi. Na to jest Must-Staple: rozszerzenie certyfikatu, które mówi, że bez odpowiedzi OCSP certyfikat jest nieważny; zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. Prawie nikt go nie używał, bo jeden brak świeżej odpowiedzi wyłączał stronę; Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
-\end{frame}
-
-% CHECKED: Python 3.12 docs, ssl.VERIFY_DEFAULT: "certificate revocation lists (CRLs) are not checked";
-%   python3: create_default_context().verify_flags = VERIFY_X509_TRUSTED_FIRST only
-% source: Mozilla Hacks, 19 Aug 2025: CRLite on for all desktop users since Firefox 137 (April 2025); Chrome CRLSets since 2012 (ImperialViolet, 5 Feb 2012);
-%   Larisch, Choffnes, Levin, Maggs, Mislove, Wilson, "CRLite", IEEE S&P 2017 (a cascade of Bloom filters built from the CT logs)
-\begin{frame}{What browsers do today}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}clp{10.6cm}@{}}
-      \LARGE\faChrome & Chrome & no OCSP questions; a small list of important revocations is pushed to it (\textbf{CRLSets}, since 2012)\\[8pt]
-      \LARGE\faFirefox & Firefox & \textbf{CRLite}: all revocations, packed into a small filter built from the CT logs, pushed to the browser (on by default since 2025)\\[8pt]
-      \LARGE\faSafari & Safari & Apple pushes its own revocation data to its devices\\[8pt]
-      \LARGE\faTerminal & Python, \texttt{curl} & \textbf{no revocation check by default} (OpenSSL): the code of Task 1 would accept a revoked certificate
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{The trend: the browser gets the revocations in advance and asks nobody during the connection.}
-  \say{Przeglądarki przestały pytać w czasie połączenia. CRLSets w Chrome zawierają tylko wybrane, ważne odwołania. Firefox z CRLite ma wszystkie: kaskadę filtrów Blooma (zwarta tablica bitów, która odpowiada na pewno nie albo może tak), zbudowaną na zbiorze wszystkich certyfikatów z logów Certificate Transparency z wykładu 10; dlatego każdą pomyłkę filtra da się znaleźć i poprawić następną warstwą (Larisch i inni, IEEE S\&P 2017). Odpowiedź liczy przeglądarka u siebie: bez sieci, bez soft-fail. Szczegóły zmieniają się co roku, więc mówię tylko o kierunku. Ostatni wiersz to praktyczny wniosek: create\_default\_context z zadania 1 nie sprawdza odwołania; trzeba samemu włączyć VERIFY\_CRL\_CHECK\_LEAF i wczytać listę (load\_verify\_locations), jak w zadaniu 4. curl z OpenSSL też nie sprawdza bez --crlfile; curl na Windows (Schannel) pyta system, który sprawdza.}
-\end{frame}
-
-% source: Let's Encrypt, "6-Day and IP Address Certificates Are Generally Available", 15 Jan 2026 (first 6-day certificate 20 Feb 2025, allowlisted)
-\begin{frame}{Short-lived certificates}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[x=1.1cm]
-      \fill[nFill] (0,0.4) rectangle (7,0.8); \draw[nLine, thick] (0,0.4) rectangle (7,0.8);
-      \node[font=\small, anchor=east] at (-0.1,0.6) {an OCSP answer or a CRL};
-      \node[font=\small, anchor=west] at (7.1,0.6) {7 to 10 days};
-      \fill[sTeal!30] (0,-0.4) rectangle (6,0); \draw[sTeal, thick] (0,-0.4) rectangle (6,0);
-      \node[font=\small, anchor=east] at (-0.1,-0.2) {a short-lived certificate};
-      \node[font=\small, anchor=west] at (6.1,-0.2) {6 days};
-      \foreach \d in {0,...,7} \node[font=\tiny, text=gray] at (\d,-0.65) {\d};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  {\centering\small If the certificate dies before the news of its revocation would arrive, revocation hardly matters.\par}
-  \vfill
-  {\centering\small Let's Encrypt offers 6-day certificates to everyone (since 2026).\\ All public certificates get shorter (Lecture 10): at most 200 days now, 47 days from March 2029.\par}
-  \say{Zamiast odwoływać, pozwalamy wygasnąć. Jeśli certyfikat żyje 6 dni, a odpowiedź OCSP 7 dni (GitHub), a lista CRL 10 dni (WE1), odwołanie i tak nie zadziała szybciej niż wygaśnięcie. Harmonogram skracania ważności był w wykładzie 10.}
-\end{frame}
-
-% CHECKED: coventry_leaf.pem: AIA has only CA Issuers (no OCSP); CRL Distribution Points http://c.pki.goog/we1/7IsZmIhZCHs.crl
-% source: CA/B Forum ballot SC-063 v4 (adopted July 2023): CRLs required from 15 March 2024, OCSP optional;
-% Let's Encrypt "OCSP Service Has Reached End of Life", 6 Aug 2025 (OCSP URLs removed from certificates 7 May 2025)
-\samedot
-\begin{frame}[fragile]{OCSP is going away}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}ll@{}}
-      \textbf{2024} & CA/Browser Forum ballot SC-063 (voted July 2023, in force 15 March 2024):\\
-      & CAs must publish CRLs; OCSP becomes optional\\
-      \textbf{2025} & Let's Encrypt turns its OCSP service off
-    \end{tabular}
-  \end{center}
-  \vfill
-  {\small The leaf of \texttt{www.coventry.ac.uk}, 15 Nov 2026:\par}
-\begin{lstlisting}[style=term]
-$ openssl x509 -in leaf.pem -noout -ext authorityInfoAccess,crlDistributionPoints
-Authority Information Access:
-    CA Issuers - URI:http://i.pki.goog/we1.crt          <- no OCSP address
-X509v3 CRL Distribution Points:
-    Full Name:
-      URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl
-\end{lstlisting}
-  \vfill
-  \say{CA/Browser Forum to grupa urzędów certyfikacji i producentów przeglądarek, która ustala reguły dla publicznych certyfikatów. OCSP zostaje w wielu firmowych systemach, ale w publicznym internecie znika. Leaf Coventry ma już tylko adres CRL.}
-\end{frame}
-
-\begin{frame}{Revocation side by side}
-  \vfill
-  \begin{center}\small
-    \begin{tabular}{@{}lcccl@{}}
-      \toprule
-      & private? & fresh? & attacker cannot block it? & cost\\
-      \midrule
-      CRL & \ok & days & \nok\ (soft-fail) & big downloads\\
-      OCSP & \nok & days & \nok\ (soft-fail) & one question per site\\
-      OCSP stapling & \ok & days & \nok\ (no staple) & work for the server\\
-      Must-Staple & \ok & days & \ok & sites go down\\
-      CRLite & \ok & hours & \ok & browser updates\\
-      short-lived & \ok & no need & \ok & frequent renewal\\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \curious{pki/\#4}
-  \keymsg{No method is perfect; the direction is lists pushed to browsers, and short certificates.}
-  \say{Zestawienie dwóch sekcji o odwołaniu. Żadna metoda nie jest idealna. W symulatorze z linku jest taka sama tabela dla CRL, OCSP, soft-fail i staplingu, na przykładzie wykradzionego klucza Carol.}
-\end{frame}
-
-% ======================================================================
 \section[TLS 1.3]{Certificates in TLS 1.3}
 % ======================================================================
 
@@ -1371,7 +986,7 @@ X509v3 CRL Distribution Points:
   \say{MAC to znacznik z wykładu 8: sprawdza, że nikt nie zmienił żadnego komunikatu po drodze. CertificateVerify dowodzi, że ktoś z kluczem prywatnym Boba podpisał ten transkrypt; Finished dowodzi, że ta sama strona zna wspólny klucz z wymiany DH. Razem wiążą tożsamość z certyfikatu z kluczem, którym będą szyfrowane dane. Dopiero po Finished lecą dane aplikacji.}
 \end{frame}
 
-% source: RFC 9846 (July 2026, obsoletes RFC 8446), section 4.5.2 (RFC 8446: 4.4.3); CHECKED: Task6/solution: 64 + 33 + 1 + 32 = 130 bytes
+% source: RFC 9846 (July 2026, obsoletes RFC 8446), section 4.5.2 (RFC 8446: 4.4.3); CHECKED: Task4/solution: 64 + 33 + 1 + 32 = 130 bytes
 \begin{frame}{What exactly is signed}
   \vfill
   \begin{center}
@@ -1389,22 +1004,22 @@ X509v3 CRL Distribution Points:
   {\centering\large = \textbf{130 bytes}, signed with the leaf's private key \quad\normalsize (RFC 9846, section 4.5.2)\par}
   \vfill
   {\centering\small The client signs the same with \texttt{"TLS 1.3, client CertificateVerify"}: a signature cannot change sides.\par}
-  \say{Spacje na początku chronią przed starymi atakami, w których ten sam podpis dało się użyć w innym protokole. Tekst z napisem server albo client sprawia, że podpisu serwera nie można podać jako podpisu klienta. Bajt 00 na szerokość nie jest w skali. W zadaniu 6 zbudujecie te 130 bajtów. Link do symulatora jest przy wyniku zadania 6, bo jego przyciski pokazują werdykty zadania.}
+  \say{Spacje na początku chronią przed starymi atakami, w których ten sam podpis dało się użyć w innym protokole. Tekst z napisem server albo client sprawia, że podpisu serwera nie można podać jako podpisu klienta. Bajt 00 na szerokość nie jest w skali. W zadaniu 4 zbudujecie te 130 bajtów. Link do symulatora jest przy wyniku zadania 4, bo jego przyciski pokazują werdykty zadania.}
 \end{frame}
 
-\begin{frame}{Task 6: CertificateVerify by hand}
+\begin{frame}{Task 4: CertificateVerify by hand}
   \vfill
   \taskgoal{build the 130 bytes a TLS 1.3 server signs and check three signatures.}
   \taskready{Bob's certificate, a transcript hash and three signatures; the library \texttt{cryptography}.}
   \vfill
-  \opentask{Task6}{about 10 minutes}
+  \opentask{Task4}{about 10 minutes}
   \vfill
   \say{Około 10 minut. Trzy podpisy: od Boba, od atakującego z kopią certyfikatu Boba, i stary podpis Boba z wczorajszego połączenia. Student składa 130 bajtów z tabeli w README i weryfikuje jak w wykładzie 8: public\_key().verify. Przed zadaniem zapytać: który z trzech podpisów przejdzie?}
 \end{frame}
 
 \samedot
-\begin{frame}[fragile]{Task 6: what we saw}
-  % CHECKED 2026-11-29: Task6/solution/certificate_verify.py rerun (cryptography 41.0.7)
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED 2026-11-29: Task4/solution/certificate_verify.py rerun (cryptography 41.0.7)
   \vfill
 \begin{termout}
 signed content: 130 bytes
@@ -1490,19 +1105,19 @@ attacker replays Bob's old signature  signature @BAD@
   \say{Najczęstszy błąd: serwer akceptuje każdy certyfikat podpisany przez dowolny publiczny root. Wtedy każdy, kto kupi certyfikat, może się zalogować. Prywatne CA było w wykładzie 10.}
 \end{frame}
 
-\begin{frame}{Task 7: log in with a certificate}
+\begin{frame}{Task 5: log in with a certificate}
   \vfill
   \taskgoal{log in to Bob's server as Alice, then without a certificate, then as the attacker.}
   \taskready{\texttt{server.py}, which starts Bob's server; certificates for Alice and the attacker.}
   \vfill
-  \opentask{Task7}{about 10 minutes}
+  \opentask{Task5}{about 10 minutes}
   \vfill
   \say{Około 10 minut. Jedna nowa funkcja: context.load\_cert\_chain(certyfikat, klucz) po stronie klienta; serwer jest gotowy w server.py. Atakujący ma certyfikat z nazwą Alice, ale zrobił go sam. Przed zadaniem zapytać: czy serwer wpuści atakującego, skoro jego certyfikat mówi Alice?}
 \end{frame}
 
 \samedot
-\begin{frame}[fragile]{Task 7: what we saw}
-  % CHECKED 2026-11-29: Task7/solution/client.py rerun three times, the same output (Python 3.12.3, OpenSSL 3.0.13)
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED 2026-11-29: Task5/solution/client.py rerun three times, the same output (Python 3.12.3, OpenSSL 3.0.13)
   \vfill
 \begin{termout}
 Alice           hello, Alice: you are logged in
@@ -1574,10 +1189,10 @@ attacker        rejected: @TLSV1_ALERT_UNKNOWN_CA@
   \end{center}
   \vfill
   {\centering\small A renewal gives a new certificate: new dates, new serial, new signature. The key may stay the same, or not.\\[4pt]
-    \large\textbf{Which pin survives a renewal? You will find out in Task 8.}\par}
+    \large\textbf{Which pin survives a renewal? You will find out in Task 6.}\par}
   \vfill
   \keymsg{A certificate pin covers every byte of the certificate; a key pin covers only the key.}
-  \say{SPKI to pole certyfikatu z kluczem publicznym razem z nazwą algorytmu, w postaci DER. Certyfikat zmienia się przy każdym odnowieniu, co 90 dni i coraz częściej; klucz może zostać ten sam. Odpowiedź na pytanie ze slajdu dają zadanie 8 i slajd z jego wynikiem; nie zdradzać jej tutaj.}
+  \say{SPKI to pole certyfikatu z kluczem publicznym razem z nazwą algorytmu, w postaci DER. Certyfikat zmienia się przy każdym odnowieniu, co 90 dni i coraz częściej; klucz może zostać ten sam. Odpowiedź na pytanie ze slajdu dają zadanie 6 i slajd z jego wynikiem; nie zdradzać jej tutaj.}
 \end{frame}
 
 % CHECKED: openssl ... | base64 on checks/real: leaf EYgQ3iXa..., WE1 kIdp6NNE..., GTS Root R4 mEflZT5e...;
@@ -1605,7 +1220,7 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
   \say{Pin to 32 bajty SHA-256 zapisane w base64, czyli 44 znaki. Można przypiąć liść, pośredni albo root: im wyżej, tym mniej kłopotów przy wymianie klucza, ale tym więcej certyfikatów przechodzi.}
 \end{frame}
 
-% CHECKED: the two pins are those of Task8 (api_2026 key and the backup key)
+% CHECKED: the two pins are those of Task6 (api_2026 key and the backup key)
 \begin{frame}[fragile]{Pinning in a mobile app}
   \vspace*{0pt}{\small Android, \texttt{res/xml/network\_security\_config.xml} (\textbf{Network Security Config}, Android 7.0 and newer):\par}
 \begin{lstlisting}[style=xml]
@@ -1623,22 +1238,22 @@ EYgQ3iXaufQ2xeZk7/zwUHY6mFXSeviJ49pCLdv5ass=
   {\small iOS: \texttt{NSPinnedDomains} in \texttt{Info.plist} (iOS 14 and newer). Libraries: for example OkHttp's \texttt{CertificatePinner}.\par}
   \vfill
   \keymsg{Two pins and an expiration date: configuration, not code.}
-  \say{expiration znaczy: po tej dacie aplikacja przestaje sprawdzać piny, żeby stara, nieaktualizowana aplikacja nie zablokowała się na zawsze. Drugi pin to klucz zapasowy. Piny są z zadania 8.}
+  \say{expiration znaczy: po tej dacie aplikacja przestaje sprawdzać piny, żeby stara, nieaktualizowana aplikacja nie zablokowała się na zawsze. Drugi pin to klucz zapasowy. Piny są z zadania 6.}
 \end{frame}
 
-\begin{frame}{Task 8: pins and renewals}
+\begin{frame}{Task 6: pins and renewals}
   \vfill
   \taskgoal{compute two kinds of pins and see which renewals Bob's app accepts.}
   \taskready{four certificates of \texttt{api.bob.example}; \texttt{hashlib}, \texttt{base64}, \texttt{cryptography}.}
   \vfill
-  \opentask{Task8}{about 10 minutes}
+  \opentask{Task6}{about 10 minutes}
   \vfill
   \say{Około 10 minut. Najpierw przewidywanie: który z trzech nowych certyfikatów przejdzie przez pin certyfikatu, a który przez pin klucza? Zapisać na tablicy.}
 \end{frame}
 
 \samedot
-\begin{frame}[fragile]{Task 8: what we saw}
-  % CHECKED 2026-11-29: Task8/solution/pins.py rerun; the key pin of api_2026.pem equals the openssl command of How a pin is computed
+\begin{frame}[fragile]{Task 6: what we saw}
+  % CHECKED 2026-11-29: Task6/solution/pins.py rerun; the key pin of api_2026.pem equals the openssl command of How a pin is computed
   \vfill
 \begin{termout}[basewidth=0.5em]
 app cert pin: YG8DPNekiK+QyyAVTSAYvpVlTXSPIcO51TvSbnO5GVE=

@@ -1,36 +1,28 @@
-% Task 5: ACME http-01 with a toy CA and a web server on 127.0.0.1. CHECKED: Task5/solution/get_certificate.py (29 Nov 2026).
+% Task 5: a Merkle tree of 8 entries; the proof for entry 5 (bob.example): leaf 4, the right pair of level 1, the left half.
+%   CHECKED: Task5/solution/merkle.py (root 6391e96a..., proof b5b9a5ba / bdd1bb54 / 3ad658bc), 30 Nov 2026
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
-% \upto: the last step shown in full (the README shows the figure once per step; 99 = all steps)
-\providecommand{\upto}{99}
-\newcommand{\so}[1]{\ifnum#1>\upto\space 0.12\else 1\fi}
 \begin{document}
 \pagecolor{white}
-\begin{tikzpicture}[>=Stealth]
-
-  \node[actor=sTeal, minimum width=4.6cm, minimum height=1.0cm] (c) at (0,0) {\faServer\ get\_certificate.py (Bob)};
-  \node[actor=sBrown, minimum width=4.6cm, minimum height=1.0cm] (s) at (13,0) {\faLandmark\ ToyCA (Toy ACME CA R1)};
-  \draw[nLine, thick, dashed] (c.south) -- (0,-8.3);
-  \draw[nLine, thick, dashed] (s.south) -- (13,-8.3);
-  \begin{scope}[opacity=\so{1}, transparency group]
-    \draw[data] (0,-0.9) -- node[above, font=\small] {\badge{1}\ new\_order("bob.example", account key)} (13,-0.9);
-    \draw[data] (13,-1.7) -- node[above, font=\small] {token} (0,-1.7);
-  \end{scope}
-  \node[note, anchor=west, opacity=\so{2}] at (0.2,-2.4) {\badge{2}\ key authorization = token + "." + thumbprint(account key)};
-  \begin{scope}[opacity=\so{3}, transparency group]
-    \node[hw, anchor=west, font=\small\ttfamily] (wr) at (0.6,-3.4) {webroot/.well-known/acme-challenge/<token>};
-    \node[anchor=east] at (wr.west) {\badge{3}};
-  \end{scope}
-  \begin{scope}[opacity=\so{4}, transparency group]
-    \draw[data] (0,-4.3) -- node[above, font=\small] {\badge{4}\ validate(order)} (13,-4.3);
-    \draw[data, dashed] (13,-4.6) -- (wr.east);
-    \node[font=\small, text=nInk, anchor=north west] at (0.6,-4.75) {the CA: GET http://bob.example/.well-known/acme-challenge/<token>};
-  \end{scope}
-  \draw[data, opacity=\so{5}] (0,-6.0) -- node[above, font=\small, opacity=\so{5}] {\badge{5}\ finalize(order, CSR) $\rightarrow$ a certificate for 90 days} (13,-6.0);
-  \begin{scope}[opacity=\so{6}, transparency group]
-    \node[actor=sPink, font=\small\bfseries, anchor=west] at (0.2,-7.0) {\faUserSecret\ the attacker};
-    \node[note, anchor=west] at (3.2,-7.0) {\badge{6}\ order2.token + "." + thumbprint(\textbf{attacker\_key})};
-    \draw[data, aWrite] (13,-7.75) -- node[above, font=\small\bfseries, text=aWrite] {\nok\ the CA says: invalid} (0,-7.75);
-  \end{scope}
+\begin{tikzpicture}[>=Stealth, x=1.75cm, y=1.15cm]
+  \tikzset{mn/.style={draw=nLine, thick, fill=nFill, rounded corners=2pt, minimum width=1.2cm, minimum height=0.55cm, font=\scriptsize\ttfamily, text=nInk},
+           mp/.style={mn, draw=AccentOrange, line width=1.4pt, fill=AccentOrange!12},
+           mq/.style={mn, draw=sTeal, line width=1.4pt, fill=sTeal!15}}
+  \foreach \n [count=\i from 0] in {www.nhs.uk, www.python.org, alice.example, carol.example, dave.example, bob.example, www.apple.com, www.coventry.ac.uk}
+    \node[font=\scriptsize, text=nInk, rotate=30, anchor=north east] (e\i) at (\i,-0.45) {\n};
+  \foreach \i in {0,...,7} \node[mn] (l\i) at (\i,0) {H(\i)};
+  \foreach \j in {0,...,3} \node[mn] (a\j) at (2*\j+0.5,1) {};
+  \node[mn] (b0) at (1.5,2) {}; \node[mn] (b1) at (5.5,2) {};
+  \node[mn, minimum width=1.8cm] (r) at (3.5,3) {root};
+  \node[mq] at (l4) {H(4)}; \node[mq] at (a3) {}; \node[mq] at (b0) {};
+  \node[mp] at (l5) {H(5)}; \node[mp] at (a2) {}; \node[mp] at (b1) {}; \node[mp, minimum width=1.8cm] at (r) {root};
+  \foreach \j in {0,...,3} {\pgfmathtruncatemacro{\p}{2*\j}\pgfmathtruncatemacro{\q}{2*\j+1}
+    \draw[nLine, thick] (l\p.north) -- (a\j.south); \draw[nLine, thick] (l\q.north) -- (a\j.south);}
+  \draw[nLine, thick] (a0.north) -- (b0.south); \draw[nLine, thick] (a1.north) -- (b0.south);
+  \draw[nLine, thick] (a2.north) -- (b1.south); \draw[nLine, thick] (a3.north) -- (b1.south);
+  \draw[nLine, thick] (b0.north) -- (r.south); \draw[nLine, thick] (b1.north) -- (r.south);
+  \node[font=\small, text=nInk, anchor=west] at (r.east) {\ \badge{3}\ = the signed root?};
+  \node[font=\small, text=sTealText, anchor=west, align=left] at (8.0,1.6) {\badge{4} the proof\\ for bob.example:\\ 3 hashes};
+  \node[font=\small, text=nInk, anchor=west] at (-0.6,3.0) {\badge{2}\ leaves: H(entry)};
 \end{tikzpicture}
 \end{document}

@@ -1,8 +1,8 @@
-# Task 5: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
+# Task 8: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
 # Steps are in README.md. You fill in the None's; everything else is ready.
 import os                                                       # paths and folders
 from cryptography import x509                                  # names, extensions, CSRs
-from cryptography.hazmat.primitives import hashes               # SHA-256
+from cryptography.hazmat.primitives import hashes, serialization  # SHA-256; saving to PEM
 from cryptography.hazmat.primitives.asymmetric import ec        # elliptic curve keys
 from cryptography.x509.oid import NameOID                       # attribute types such as COMMON_NAME
 from acme_toy import thumbprint, start_web_server, ToyCA        # ready: the toy CA and Bob's web server
@@ -65,6 +65,13 @@ elif cert is None:
 else:
     print("5. subject:", cert.subject.rfc4514_string(), " issuer:", cert.issuer.rfc4514_string())
     print("   valid:", cert.not_valid_before.date(), "to", cert.not_valid_after.date())
+    # Ready: save the certificate and the chain of the toy CA, for simpleSSL (step 5 in README.md)
+    names = ["bob.pem", "toy-ca.pem", "toy-root.pem"]
+    certs = [cert, ca.cert, ca.root]
+    for k in range(len(names)):
+        with open(names[k], "wb") as f:
+            f.write(certs[k].public_bytes(serialization.Encoding.PEM))
+    print("   saved: bob.pem, toy-ca.pem (the CA), toy-root.pem (its root)")
 
 # ---------------------------------------------------------------------------------------------------
 # The attacker (step 6): they saw the token, but they have their own account key

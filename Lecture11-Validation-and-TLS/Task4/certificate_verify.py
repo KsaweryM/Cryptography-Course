@@ -1,4 +1,4 @@
-# Task 6: check three CertificateVerify signatures, as a TLS 1.3 client does.
+# Task 4: check three CertificateVerify signatures, as a TLS 1.3 client does.
 # The library calls are described in README.md.
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature

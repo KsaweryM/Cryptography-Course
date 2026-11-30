@@ -1,102 +1,106 @@
-# Task 5: get a certificate by ACME
+# Task 5: is Bob's certificate in the log?
 
-![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
+![A Merkle tree of 8 entries of a CT log, certificates for www.nhs.uk, www.python.org, alice.example, carol.example, dave.example, bob.example, www.apple.com and www.coventry.ac.uk. Step 2: the leaves H(entry). Step 3: up to the root; is it the signed root? Step 4: the proof for bob.example is 3 hashes (teal): the leaf of dave.example, the right node of level 1 and the left node of level 2; the path from bob.example up to the root is orange.](figure.svg)
 
-Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. Everything runs on your computer: Bob's web server on 127.0.0.1 serves the folder `webroot/`, and the toy CA believes that `bob.example` is that server.
+A small CT log holds 8 certificates and has signed the root of its Merkle tree. Build the tree yourself and
+check the root, then check the log's short proof that Bob's certificate is in it, and see what the same proof
+says about a certificate that Mallory made.
 
 ## Steps
 
-Open `get_certificate.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
+Open `merkle.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after
+every step: it prints what it has and `not done yet` for the rest.
 
-**Step 1. An account and an order: `account_key` and `order`.** At the top, Bob's web server and the CA `ca` are already started. An ACME account is just a key pair: the CA knows Bob by his account key. With it Bob orders a certificate for `bob.example`, and the CA answers with a random **token**:
+**Step 1. Read what is ready.** `H(data)` is SHA-256 (Lecture 6): bytes in, 32 bytes out. `ENTRIES` are the 8
+entries of the log (a real log keeps whole certificates; here, only their names), and `SIGNED_ROOT` is the root
+that the log signed, in hex. `+` glues two byte strings together.
 
-```python
-account_key = ec.generate_private_key(ec.SECP256R1())
-order = ca.new_order("bob.example", account_key)
-```
-
-Run the file: `1. token: ...`.
-
-![Step 1: get_certificate.py sends new_order("bob.example", account key) to the toy CA, which answers with a token.](step1.svg)
-
-**Step 2. The answer to the challenge: `key_auth`.** The answer (the "key authorization") is the token, a dot, and the thumbprint (a hash) of Bob's account key. The function `thumbprint` is ready:
+**Step 2. The leaves: `leaves`.** A leaf is the hash of one entry. Make a list with `H(ENTRIES[i])` for every
+entry, in the same order:
 
 ```python
-key_auth = order.token + "." + thumbprint(account_key)
+leaves = []
+for i in range(len(ENTRIES)):
+    leaves.append(H(ENTRIES[i]))
 ```
 
-![Step 2: key authorization = token + "." + thumbprint(account key).](step2.svg)
+Run the file: 8 leaves.
 
-**Step 3. Where the answer goes: `path`.** The CA will download `http://bob.example/.well-known/acme-challenge/<token>`. On Bob's server that is this file in `webroot/`:
+**Step 3. Up to the root: `parents`.** Each level is made from the one below: the parent of a pair is the hash
+of the two glued together, left first. The loop that goes up level by level is ready; you make one level,
+`parents`, from the level below, `level`:
 
 ```python
-path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
+parents = []
+for i in range(0, len(level), 2):          # i = 0, 2, 4, ...: the left one of each pair
+    parents.append(H(level[i] + level[i + 1]))
 ```
 
-Run the file: `3. file written`. The ready code wrote `key_auth` into that file.
+Run the file: levels of 4, 2 and 1 hashes, then your root next to the signed root. Are they the same?
 
-![Step 3: the file webroot/.well-known/acme-challenge/<token>.](step3.svg)
-
-**Step 4. Ask the CA to check: `answer`.**
+**Step 4. Check the proof: `root_from_proof`.** Alice does not want to download the whole log. The log sends
+her only `PROOF`: one hash per level, from the bottom up, and on which side it stands. Alice starts with the
+hash of Bob's certificate and goes up; on every level she glues her hash to the hash from the proof, on the
+side the proof says:
 
 ```python
-answer = ca.validate(order)
+h = H(entry)
+for k in range(len(proof)):
+    side = proof[k][0]
+    other = bytes.fromhex(proof[k][1])
+    if side == "left":
+        h = H(other + h)            # the proof's hash is on the left
+    else:
+        h = H(h + other)            # the proof's hash is on the right
+return h
 ```
 
-Run the file. You see the CA download the file and the web server answer `200` (found), then `4. the CA says: valid`.
+Run the file: does the root from the proof equal the signed root? The file then tries the same proof with a
+certificate for `bob.example` that Mallory made herself.
 
-![Step 4: validate(order): the CA downloads http://bob.example/.well-known/acme-challenge/<token>.](step4.svg)
-
-**Step 5. The certificate: `cert`.** The website's own key and its CSR are ready (made as in Task 3). Send the CSR for the valid order:
-
-```python
-cert = ca.finalize(order, csr)
-```
-
-Run the file: a certificate for `bob.example`, valid 90 days.
-
-![Step 5: finalize(order, CSR) gives a certificate for 90 days.](step5.svg)
-
-**Step 6. The attacker: `attacker_auth`.** The attacker saw Bob's token, but has their own account key, `attacker_key` (ready), and writes their answer for a new order `order2`:
-
-```python
-attacker_auth = order2.token + "." + thumbprint(attacker_key)
-```
-
-Run the file. What does the CA say, and why?
-
-![Step 6: the attacker writes order2.token + "." + thumbprint(attacker_key); the CA says invalid.](step6.svg)
+**Step 5. Think.**
+- Which nodes of the figure are the three hashes of the proof?
+- Why does Mallory's certificate not reach the signed root? What would she need to find?
+- How many hashes would a proof have for a log of a million entries? And of a billion?
 
 <details>
 <summary>Check your answer</summary>
 
-The token and the thumbprint are new in every run:
-
 ```
-1. token: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
-2. key authorization: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4.slhvS6K8ltQqEtcnhWpOzNESU991XTxbw6j3zKaus5c
-3. file written
-   [CA] downloads http://bob.example/.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
-   [web server] GET /.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4 -> 200
-4. the CA says: valid
-5. subject: CN=bob.example  issuer: CN=Toy ACME CA R1
-   valid: 2026-11-29 to 2027-02-27
-   [CA] downloads http://bob.example/.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo
-   [web server] GET /.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo -> 200
-6. another account's thumbprint: the CA says: invalid
+leaf 0 : 7999b765b91ab240 ...
+leaf 1 : c280fa4460d29f1c ...
+leaf 2 : 0e6083c413cab949 ...
+leaf 3 : b71fd1c1200812f6 ...
+leaf 4 : b5b9a5bab05fcf76 ...
+leaf 5 : 0e51ddb2ce3b84cf ...
+leaf 6 : 9f00889fde23355a ...
+leaf 7 : e224ec6e78de903e ...
+level of 4 : 904c5a4f1fbc3d3f ...
+level of 2 : 3ad658bc9a54fe26 ...
+level of 1 : 6391e96aeceb9da1 ...
+root       : 6391e96aeceb9da1c7a55f3c2133a178424c95810ee4963c35813817a46bb756
+signed root: 6391e96aeceb9da1c7a55f3c2133a178424c95810ee4963c35813817a46bb756
+the same   : True
+Bob's certificate, root from the proof: 6391e96aeceb9da1 ... in the log: True
+Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: False
 ```
 
-- The CA found the right text on Bob's web server, so it signed the CSR. Only someone who controls the website can put that file there; certbot does the same steps over the internet.
-- Step 6: the CA expects the thumbprint of the account that ordered, so the attacker's answer is `invalid`. A copied token is worth nothing on another account.
-- Simplified: real ACME also signs every request with the account key and uses HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
+- The proof: the leaf of `dave.example` (on the left of Bob's leaf), the parent of `www.apple.com` and
+  `www.coventry.ac.uk` (on the right), and the left half of the tree (on the left). With them, Alice computes the
+  orange path herself.
+- Mallory's certificate has another hash, so every hash above it changes, up to the root. To reach the signed
+  root, she would need two different inputs with the same SHA-256 hash: a collision, which nobody can find.
+- One hash per level: a million entries need 20 hashes (2^20 is about a million), a billion need 30. Alice
+  downloads about 1 KB instead of the whole log.
+- Simplified: a real log (RFC 6962) puts one byte in front, `00` before an entry and `01` before two hashes, so
+  that a leaf can never look like an inner node.
 
 </details>
 
 ## Run
 
-With cryptography 41 or newer, in a terminal opened in this folder:
+In a terminal opened in this folder (only Python 3, nothing to install):
 
 ```
-pip install cryptography
-python3 get_certificate.py
+python3 merkle.py
 ```

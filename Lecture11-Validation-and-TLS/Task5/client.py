@@ -1,4 +1,4 @@
-# Task 7: log in to Bob's server with a client certificate (mutual TLS): as Alice, without a certificate,
+# Task 5: log in to Bob's server with a client certificate (mutual TLS): as Alice, without a certificate,
 # and as the attacker. The library calls are described in README.md.
 import socket
 import ssl

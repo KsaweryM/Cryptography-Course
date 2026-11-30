@@ -1,79 +1,98 @@
-# Task 6: is this validity allowed?
+# Task 6: check a CRL
 
-![A time line of the limits: 825 days from 1 March 2018, 398 days from 1 September 2020, 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. For each of the 8 certificates in certs/: is the number of days valid within the limit on the day it was issued?](figure.svg)
+![Trusty Issuing CA 1 issued bob.pem (bob.example, serial 0x1001) and carol.pem (carol.example, serial 0x1002). Three lists: crl.pem, valid 15 Nov 2026 to 31 Dec 2027, revokes 0FFE (superseded) and 1002 (keyCompromise), signed by Trusty Issuing CA 1; old_crl.pem, valid 1 Oct to 8 Oct 2026, revokes 0FFE, signed by Trusty Issuing CA 1; fake_crl.pem, valid 15 Nov 2026 to 31 Dec 2027, revokes 0FFE, signed with a key, but whose? For each list: 1 is the signature the CA's, 2 is it still fresh, then 3 look up Bob's and Carol's serial numbers.](figure.svg)
 
-Check the 8 certificates in `certs/` against the limit in force on the day each was issued. `coventry.pem` and `python-org.pem` are real; the other six were made for this task, some dated in the future.
+Carol's private key leaked, so on 10 November 2026 her CA, Trusty Issuing CA 1, revoked her certificate; Bob's certificate is fine. Three Certificate Revocation Lists (CRLs) say they come from this CA: the current one, an old one from October and one made by the attacker. Use only a list that the CA signed and that is still fresh, and find out whose certificate is revoked.
 
-| Issued on or after | At most |
-|---|---|
-| 1 March 2018 | 825 days |
-| 1 September 2020 | 398 days |
-| 15 March 2026 | 200 days |
-| 15 March 2027 | 100 days |
-| 15 March 2029 | 47 days |
+## The library calls you need
+
+```python
+from cryptography import x509
+
+crl = x509.load_pem_x509_crl(data)          # the CRL in the bytes of a PEM file (ready in the file)
+crl.is_signature_valid(ca.public_key())     # True if the list was signed with the CA's private key, else False
+crl.next_update                             # 2027-12-31 00:00:00 (UTC): Next Update; after it the list is too old
+
+entry = crl.get_revoked_certificate_by_serial_number(cert.serial_number)
+                                            # the entry of this serial number, or None if it is not in the list
+entry.revocation_date                       # 2026-11-10 09:30:00 (UTC): when it was revoked
+entry.extensions.get_extension_for_class(x509.CRLReason).value.reason.name
+                                            # "key_compromise": the reason
+```
+
+`now`, the time now in UTC, is ready in the file; compare it with `<`. `x is None` asks whether `x` is `None`.
 
 ## Steps
 
-Open `check_validity.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
+**Before the code: read a list and a certificate.** With the tool of Task 1 (`crl` prints a CRL, as `x509`
+prints a certificate):
 
-**Step 1. Read what is ready.** The starter loads each certificate and counts how many days it is valid:
-
-```python
-days = validity_days(cert)      # ready, from cert_ready.py
+```
+python3 ../simpleSSL/simpleSSL.py crl -in files/crl.pem
+python3 ../simpleSSL/simpleSSL.py x509 -in files/carol.pem -subject -serial
 ```
 
-`validity_days` counts as the rules of the CA/Browser Forum do: from `notBefore` to `notAfter`, both ends included, and a started day counts as a whole day. Run the file: every certificate says `not done yet`.
-
-**Step 2. The limit for a date: `max_days(issued)`.** Write the table above as `if` statements, the **newest** date first: the first rule that fits gives the answer. Dates compare with `>=` like numbers. The first two rules:
-
-```python
-if issued >= datetime.datetime(2029, 3, 15):
-    return 47
-if issued >= datetime.datetime(2027, 3, 15):
-    return 100
+```
+Certificate Revocation List (CRL):
+        Version 2 (0x1)
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: O = Trusty CA, CN = Trusty Issuing CA 1
+        Last Update: Nov 15 00:00:00 2026 GMT
+        Next Update: Dec 31 00:00:00 2027 GMT
+        ...
+Revoked Certificates:
+    Serial Number: 0FFE
+        Revocation Date: Sep  2 00:00:00 2026 GMT
+        ...
+    Serial Number: 1002
+        Revocation Date: Nov 10 09:30:00 2026 GMT
+        CRL entry extensions:
+            X509v3 CRL Reason Code: 
+                Key Compromise
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:45:02:20:08:e4:a5:c7:...
 ```
 
-Add the other three rules the same way, and at the end `return None` (no limit before 1 March 2018). Run the file: the first line says `limit for a certificate issued on 1 April 2026: 200`.
+Find who signed the list (`Issuer`), until when it may be used (`Next Update`), and whether Carol's serial
+number is in it. Then read `files/old_crl.pem` the same way: is Carol's serial number there? Reading is not
+enough, though: anybody can write a file like this. The program checks what the eye cannot: the signature.
 
-**Step 3. Is the certificate allowed: `limit` and `allowed`.** The limit is the one on the day the certificate was issued, its `notBefore`:
+In `check_crl.py`, replace the `None`s. Loading the CA, the two certificates and the lists, the loops and the printing are ready.
 
-```python
-limit = max_days(cert.not_valid_before)
-allowed = days <= limit
-```
+1. `signature_ok`: did the CA (`ca`) sign this list?
+2. `fresh`: is `now` before the list's Next Update?
 
-Run the file: every certificate gets `OK` or `TOO LONG`.
-
-**Step 4. Think.**
-- `python-org.pem` and `api-2026.pem` both live almost 400 days. Why is one OK and the other TOO LONG?
-- `mail-2027.pem` runs from 1 April 2027 09:00:00 to 10 July 2027 09:00:00, exactly 100 times 24 hours. Why is it TOO LONG?
+   Run the file: only a list that passes both checks is used.
+3. `entry`: the entry of the certificate's serial number in the list. `revoked`: `True` if there is an entry, `False` if `entry` is `None`.
+4. Only when `revoked` is `True`: `date`, the date of the revocation, and `reason`, its reason.
 
 <details>
 <summary>Check your answer</summary>
 
+Before the code: `crl.pem` is from Trusty Issuing CA 1, may be used until 31 December 2027 and lists `1002`,
+Carol's serial number (`serial=1002`), revoked on 10 November 2026 for Key Compromise. `old_crl.pem` ended on
+8 October 2026 and does not list Carol: it is from before her key leaked.
+
 ```
-limit for a certificate issued on 1 April 2026: 200
-coventry.pem    2026-10-13   91 days, limit 200 : OK
-python-org.pem  2026-01-13  397 days, limit 398 : OK
-shop-2019.pem   2019-05-01  731 days, limit 825 : OK
-shop-2021.pem   2021-03-01  731 days, limit 398 : TOO LONG
-api-2026.pem    2026-04-01  398 days, limit 200 : TOO LONG
-blog-2026.pem   2026-11-01  200 days, limit 200 : OK
-mail-2027.pem   2027-04-01  101 days, limit 100 : TOO LONG
-vpn-2029.pem    2029-06-01   91 days, limit  47 : TOO LONG
+crl.pem       list OK (next update 2027-12-31)
+    bob.example    serial 0x1001  not revoked
+    carol.example  serial 0x1002  REVOKED on 2026-11-10 09:30:00, reason: key_compromise
+old_crl.pem   REJECT the list: too old (next update was 2026-10-08)
+fake_crl.pem  REJECT the list: bad signature
 ```
 
-- `python-org.pem` lives exactly 397 days and was issued in January 2026, before the limit dropped to 200 days: OK. The same validity issued in April 2026 (`api-2026.pem`) is too long.
-- `mail-2027.pem`: 100 times 24 hours plus the last second is more than 100 days: too long.
-- Coventry counts as 91 days: it is almost one hour longer than 90 days. Task 4 showed 90 because it rounded the difference; the CA/Browser Forum counts both ends (one second is added) and every started day as a whole day, so the extra hour makes day 91. In 2029 even 90 days will be too long.
+- The good list says that Bob is fine and Carol is revoked.
+- Without steps 1 and 2, the old list and the fake list would both say that Carol is fine: neither lists her serial number. The old one is from before the revocation; the attacker simply left her out of the fake one.
+- Real lists live a few days (the list of Google's CA WE1: about 10 days). `crl.pem` lasts until the end of 2027 only so that this task works during the whole course.
 
 </details>
 
 ## Run
 
-With cryptography 41 or newer, in a terminal opened in this folder:
+With cryptography 41 or newer; works offline:
 
 ```
 pip install cryptography
-python3 check_validity.py
+python3 check_crl.py
 ```

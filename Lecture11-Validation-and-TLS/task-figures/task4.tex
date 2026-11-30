@@ -1,21 +1,26 @@
-% Task 4: three CRLs. Values from ../checks/make_files.py (Task4/files).
-% CHECKED: openssl crl -text: crl.pem Last Update Nov 15 2026, Next Update Dec 31 2027, entries 0FFE (superseded),
-%   1002 (Key Compromise, Nov 10 09:30 2026); old_crl.pem Oct 1 to Oct 8 2026, entry 0FFE; fake_crl.pem signed by another key
+% Task 4: CertificateVerify. RFC 9846, section 4.5.2 (RFC 8446, section 4.4.3); values from Task4/files/values.py.
+% CHECKED: Task4/solution: the content is 130 bytes; today's transcript hash 94831204943b04ae...08f8556a
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
-  \node[smallcard=sBrown] (ca) at (1.6,2.6) {\cert\ \texttt{issuing\_ca.pem}: Trusty Issuing CA 1};
-  \node[smallcard=sTeal, anchor=west] (b) at (-5.6,1.4) {\cert\ \texttt{bob.pem}: bob.example, serial \texttt{0x1001}};
-  \node[smallcard=sTeal, anchor=west] (c) at (2.6,1.4) {\cert\ \texttt{carol.pem}: carol.example, serial \texttt{0x1002}};
-  \draw[data] (ca) -- (b.north); \draw[data] (ca) -- (c.north);
-  \foreach \x/\n/\l/\e/\s in {-5.6/crl.pem/{15 Nov 2026 to 31 Dec 2027}/{\texttt{0FFE} superseded\\ \texttt{1002} keyCompromise}/{Trusty Issuing CA 1},
-      0.2/old\_crl.pem/{1 Oct 2026 to 8 Oct 2026}/{\texttt{0FFE} superseded}/{Trusty Issuing CA 1},
-      6.0/fake\_crl.pem/{15 Nov 2026 to 31 Dec 2027}/{\texttt{0FFE} superseded}/{a key, but whose?}} {
-    \node[revdoc, text width=5.2cm, anchor=north] (d) at (\x+2.3,0.3) {\faList\ \textbf{\texttt{\n}}\\[2pt]
-      \footnotesize Last to Next Update:\\ \l\\[2pt] revoked serials:\\ \e\\[2pt] \textcolor{sBrown}{\faPen\ signed by: \s}};
+  \foreach \a/\b/\t/\s/\st in {0/4.6/{64 $\times$ \texttt{0x20} (spaces)}/64 bytes/cell,
+      4.6/12.8/{\texttt{"TLS 1.3, server CertificateVerify"}}/33 bytes/cell,
+      12.8/13.6/{\texttt{00}}/1 byte/cell,
+      13.6/19.0/{transcript hash \texttt{9483\ldots556a}}/32 bytes/cell} {
+    \node[\st, font=\small, minimum height=0.9cm, minimum width={(\b-\a)*1cm}, anchor=west, inner sep=1pt, draw=AccentOrange, dashed] at (\a,0) {\t};
+    \node[font=\small, text=gray, anchor=north] at ({(\a+\b)/2},-0.5) {\s};
   }
-  \node[todo, anchor=north] at (2.0,-4.0) {for each list: \textbf{1} is the signature the CA's? \quad \textbf{2} is it still fresh?\\ then \textbf{3} look up Bob's and Carol's serial numbers.\\ Which lists may you use, and what do they say?};
+  \node[font=\small\bfseries, text=AccentOrange, anchor=south] at (9.5,0.5) {TODO 1: build these 130 bytes};
+  \node[smallcard=sTeal] (bc) at (-1.0,-2.4) {\cert\ \texttt{bob.pem}: bob.example\\ its public key};
+  \foreach \k/\who/\c/\ic in {0/{Bob, today}/sTeal/\faServer, 1/{the attacker, with a copy of Bob's certificate}/sPink/\faUserSecret,
+      2/{the attacker, replaying Bob's signature from yesterday}/sPink/\faUserSecret} {
+    \pgfmathsetmacro{\y}{-1.7-0.75*\k}
+    \node[smallcard=\c, anchor=west] at (3.6,\y) {\ic\ \who: a signature};
+    \node[font=\Large\bfseries, text=AccentOrange] at (16.5,\y) {?};
+  }
+  \node[font=\small, text=nInk, anchor=west, align=left] at (17.0,-2.45) {TODO 2:\\ verify each one};
+  \draw[data] (bc.east) -- (3.5,-2.45);
 \end{tikzpicture}
 \end{document}

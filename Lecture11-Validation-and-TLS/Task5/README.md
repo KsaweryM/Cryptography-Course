@@ -1,80 +1,70 @@
-# Task 5: OCSP and soft-fail
+# Task 5: log in with a certificate
 
-![Alice's program ocsp_check.py and the OCSP responder of Trusty Issuing CA 1. Four questions: about bob.example serial 0x1001, about carol.example serial 0x1002, again about carol.example, but the attacker drops the request, and once more about carol.example, but the attacker answers with an answer recorded on 5 Nov: good, signed by the CA, This Update 5 Nov 2026, Next Update 12 Nov 2026. 1 the request goes out as DER bytes, 2 is the answer signed by the CA, 3 is it still fresh, 4 good, revoked or no answer, 5 decide with soft-fail and with hard-fail: accept or reject?](figure.svg)
+![Three clients connect to Bob's server bob.example: Alice with a certificate CN = Alice issued by Bob Staff CA; Alice with no certificate; the attacker with a certificate CN = Alice issued by "Alice", made by the attacker. For clients, the server trusts only Bob Staff CA. What does the server say to each? Steps: 1 trust the server's root, 2 load your certificate and key, 3 connect and read the answer.](figure.svg)
 
-Ask the OCSP responder of Trusty Issuing CA 1 about Bob's certificate and about Carol's, which was revoked on 10 November 2026. In the third case the attacker, who has Carol's stolen key, drops your question; in the fourth the attacker sends back an old answer recorded on 5 November, before the revocation. Check each answer, then decide like a browser: with soft-fail (no answer: accept) and with hard-fail (no answer: reject).
+Bob's server `bob.example` has no passwords: it uses mutual TLS. During the handshake it asks the client for a certificate and lets in only clients whose certificate was issued by Bob Staff CA, Bob's private CA for his staff. Log in three times: as Alice with her certificate, without a certificate, and as the attacker, whose self-made certificate also says `CN = Alice`.
 
-## Functions in `responder.py`
+## Functions in `server.py`
 
 ```python
-responder = Responder()                 # the OCSP responder of the CA, inside your program (no network)
-answer = responder.ask(request_bytes)   # takes the bytes of an OCSP request,
-                                        # returns the bytes of a signed OCSP answer
-responder.attacker = "blocks"           # the attacker drops the request: ask raises ConnectionError
-responder.attacker = "replays"          # the attacker sends back the answer recorded on 5 November
+port = start_server()     # starts Bob's server in the background on 127.0.0.1 and returns its port;
+                          # the server greets the client by the name in its certificate:
+                          # "hello, Alice: you are logged in"
 ```
-
-Sending the request and reading the answer are ready in `ocsp_check.py`.
 
 ## The library calls you need
 
+As in Task 1, plus one call for the client's own certificate:
+
 ```python
-from cryptography.x509 import ocsp
-
-request = ocsp.OCSPRequestBuilder().add_certificate(cert, ca, hashes.SHA1()).build()
-                                        # a request about cert, issued by ca; OCSP names a certificate by
-                                        # a SHA-1 hash of its issuer, not for security
-request.public_bytes(serialization.Encoding.DER)   # the request as bytes, 69 of them
-
-response.signature                      # the signature on the answer
-response.tbs_response_bytes             # the signed part of the answer
-response.signature_hash_algorithm       # SHA256()
-response.next_update                    # Next Update (UTC): after it the answer is too old
-response.certificate_status.name        # "GOOD", "REVOKED" or "UNKNOWN"
+context = ssl.create_default_context(cafile="certs/server_root.pem")
+                          # a TLS client that trusts only this root (for the SERVER's certificate)
+context.load_cert_chain("certs/alice.pem", "certs/alice.key")
+                          # the client's own certificate and private key, sent when the server asks
+sock = socket.create_connection(("127.0.0.1", port))   # a TCP connection
+tls = context.wrap_socket(sock, server_hostname="bob.example")   # TLS on it, as in Task 1
+tls.recv(100)             # b"hello, Alice: you are logged in": at most 100 bytes from the server
+tls.recv(100).decode()    # the same as text
 ```
 
-To check the signature, verify it with the CA's public key, as in Lecture 8; `verify` returns nothing if the signature is right and raises `InvalidSignature` if not:
+If the server rejects the client, `wrap_socket` or `recv` raises `ssl.SSLError`; its field `reason` says why. In TLS 1.3 the client sends its certificate at the end of the handshake, so `wrap_socket` may succeed and the rejection arrives only when you read: put both calls inside the same `try`.
 
 ```python
 try:
-    ca.public_key().verify(response.signature, response.tbs_response_bytes,
-                           ec.ECDSA(response.signature_hash_algorithm))
-    signature_ok = True
-except InvalidSignature:
-    signature_ok = False
+    tls = context.wrap_socket(sock, server_hostname="bob.example")
+    answer = tls.recv(100).decode()
+    tls.close()
+except ssl.SSLError as e:
+    answer = "rejected: " + e.reason
 ```
 
 ## Steps
 
-In `ocsp_check.py`, replace the `None`s. Loading the certificates, sending the request, reading the answer `response` (or `None` when none comes) and printing are ready.
+In `client.py`, replace the `None`s. Starting the server, the loop over the three clients and the printing are ready.
 
-1. `request_bytes`: the request about `cert`, as DER bytes.
-2. `signature_ok`: did the CA sign `response`? Only when `response` is not `None`.
-3. `fresh`: is `now` before the answer's Next Update? Only when `response` is not `None`.
-4. `status`: `"GOOD"`, `"REVOKED"` or `"UNKNOWN"` from an answer that is signed and fresh; `"no answer"` when `response` is `None`, not signed by the CA or too old. An old answer is no answer, exactly like an old CRL in Task 4.
-5. `soft` and `hard`: `"accept"` or `"reject"`. `"GOOD"` is accepted and `"REVOKED"` or `"UNKNOWN"` rejected by both; `"no answer"` is accepted by soft-fail and rejected by hard-fail.
+1. `context`: a client context that trusts `certs/server_root.pem`, the root of Bob's server.
+2. If `cert_file` is not `None`: give the context our certificate `cert_file` and key `key_file`.
+3. `answer`: connect for the name `bob.example` and read the server's answer as text, or `"rejected: "` and the reason.
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-bob.example                                    answer: GOOD      soft-fail: accept  hard-fail: accept
-carol.example                                  answer: REVOKED   soft-fail: reject  hard-fail: reject
-carol.example  attacker blocks OCSP            answer: no answer soft-fail: accept  hard-fail: reject
-carol.example  attacker replays an old answer  answer: no answer soft-fail: accept  hard-fail: reject
+Alice           hello, Alice: you are logged in
+no certificate  rejected: TLSV13_ALERT_CERTIFICATE_REQUIRED
+attacker        rejected: TLSV1_ALERT_UNKNOWN_CA
 ```
 
-- With soft-fail, one dropped question turns a revoked certificate into an accepted one; and the attacker, who has Carol's key, is exactly the one who can drop it.
-- The old answer really is signed by the CA, so step 2 lets it through; only step 3 stops it. Without step 3 the last line says `answer: GOOD`, and even hard-fail accepts.
-- The request is 69 bytes; the answer about 263 bytes for `GOOD` and about 288 for `REVOKED` (an ECDSA signature is 70 to 72 bytes, so the size changes a little from run to run).
+- Alice is let in; the other two are rejected, for two different reasons.
+- Without a certificate the server sends the alert `certificate_required`.
+- The attacker's certificate says `CN = Alice` too, but the server checks who issued it before it reads the name: the issuer is not Bob Staff CA, so the server answers with the alert `unknown_ca`.
 
 </details>
 
 ## Run
 
-With cryptography 41 or newer; works offline:
+Python 3, standard library only; works offline:
 
 ```
-pip install cryptography
-python3 ocsp_check.py
+python3 client.py
 ```

@@ -1,11 +1,13 @@
 # simpleSSL.py: a small copy of the program `openssl`, for teaching.
-# It knows three commands of openssl, needs fewer options and prints what openssl prints (s_client leaves
-# out the details of the TLS handshake that are not about certificates).
+# It knows four commands of openssl, needs fewer options and prints what openssl prints (s_client leaves
+# out the details of the TLS handshake that are not about certificates; verify adds an explanation in plain
+# words below the lines of openssl).
 # Each command and the openssl command it stands for: README.md next to this file.
 #
 #   python3 simpleSSL.py s_client -connect www.nhs.uk:443
 #   python3 simpleSSL.py x509 -in 0.pem
 #   python3 simpleSSL.py verify -untrusted 1.pem 0.pem
+#   python3 simpleSSL.py crl -in crl.pem
 #
 # Needs Python 3.10 or newer and the library `cryptography` (version 41 or newer).
 
@@ -33,6 +35,7 @@ USAGE = """usage:
   python3 simpleSSL.py x509 -in file [-text] [-subject] [-issuer] [-startdate] [-enddate] [-dates]
                                      [-serial] [-fingerprint] [-ext name,name...] [-pem]
   python3 simpleSSL.py verify [-CAfile file] [-untrusted file] ... file
+  python3 simpleSSL.py crl -in file
 more: README.md next to simpleSSL.py"""
 
 
@@ -256,7 +259,7 @@ ERRORS = {
     19: "self-signed certificate in certificate chain",
     20: "unable to get local issuer certificate",
     21: "unable to verify the first certificate",
-    24: "invalid CA certificate",
+    79: "invalid CA certificate",
 }
 
 
@@ -319,8 +322,8 @@ def check_chain(leaf, untrusted, trusted):
         if d > 0:
             ca, found = basic_constraints(chain[d])
             if not ca:
-                events.append((d, 24))
-                code = 24
+                events.append((d, 79))
+                code = 79
         if now < not_before(chain[d]):
             events.append((d, 9))
             code = 9
@@ -334,6 +337,74 @@ def check_chain(leaf, untrusted, trusted):
 # ===================================================================================================
 # verify
 # ===================================================================================================
+
+# the errors in plain words (simpleSSL only; openssl prints the short text of ERRORS)
+PLAIN = {
+    2: "the chain ends at a trusted certificate that is not a root (it did not sign itself)",
+    7: "the issuer has the right name, but its key did not make this signature",
+    9: "not valid yet: its start date (notBefore) is in the future",
+    10: "expired: its end date (notAfter) is in the past",
+    18: "the certificate signed itself, and it is not a trusted root",
+    19: "the chain ends at a root that is not trusted",
+    20: "the certificate that signed this one was not found",
+    21: "the certificate that signed this one was not found",
+    79: "this certificate signed another one, but it is not a CA (CA:FALSE)",
+}
+
+
+def short_name(name):
+    # the CN of a name, or the whole name if it has no CN
+    values = name.get_attributes_for_oid(x509.oid.NameOID.COMMON_NAME)
+    if len(values) > 0:
+        return str(values[0].value)
+    return name_text(name)
+
+
+def explain(chain, sources, error, trusted_label):
+    # simpleSSL only: the chain as it was built, link by link, and where it stopped
+    lines = ["", "simpleSSL explains:"]
+    if error is not None:
+        depth, number = error
+        lines.append("  error %d = %s" % (number, PLAIN[number]))
+        lines.append("  at %d depth = at depth %d: %s (%s)" % (depth, depth, short_name(chain[depth].subject),
+                                                          sources[depth]))
+        lines.append("")
+    lines.append("  The chain, from the certificate you check upwards (depth 0, 1, 2, ...):")
+    for d in range(len(chain)):
+        c = chain[d]
+        lines.append("  depth %d  %s  (%s)" % (d, short_name(c.subject), sources[d]))
+        if self_signed(c):
+            if error is not None and error[0] == d and error[1] in (18, 19):
+                lines.append("           signed by: itself; but it is not a trusted root")
+            else:
+                lines.append("           signed by: itself; it is a root, trusted because it is on the list")
+        elif d + 1 < len(chain):
+            lines.append("           signed by: %s" % short_name(c.issuer))
+            lines.append("           -> found above, the signature is right")
+        elif error is not None and error[1] == 2:
+            lines.append("           signed by: %s" % short_name(c.issuer))
+            lines.append("           -> not looked for: this certificate was given as trusted, but it is not a root")
+        elif error is not None and error[1] == 7:
+            lines.append("           signed by: %s" % short_name(c.issuer))
+            lines.append("           -> a certificate with this name was found, but its key did not make this signature")
+        else:
+            lines.append("           signed by: %s" % short_name(c.issuer))
+            lines.append("           -> not found: not given with -untrusted, not among %s" % trusted_label)
+        if error is not None and error[0] == d and error[1] in (9, 10, 79):
+            lines.append("           -> " + PLAIN[error[1]])
+    lines.append("")
+    if error is None:
+        lines.append("  Every link holds, and the chain ends at a trusted root: OK.")
+    elif error[1] in (20, 21):
+        lines.append("  The chain stops at depth %d. The certificate that signed it is missing:" % error[0])
+        lines.append("  " + short_name(chain[error[0]].issuer))
+    elif error[1] == 2:
+        lines.append("  %s is trusted, but it is not a root." % short_name(chain[error[0]].subject))
+        lines.append("  A chain must end at a root.")
+    else:
+        lines.append("  The chain does not hold at depth %d: %s." % (error[0], PLAIN[error[1]]))
+    return lines
+
 
 def verify(args):
     ca_files = []
@@ -362,30 +433,65 @@ def verify(args):
         print("verify: give the certificate to check: verify -untrusted 1.pem 0.pem")
         sys.exit(1)
 
+    # every certificate with the place it came from, for the explanation
     trusted = []
+    trusted_from = []
     if len(ca_files) > 0:                               # only these files
+        trusted_label = "the certificates of -CAfile"
         for i in range(len(ca_files)):
             certs = read_certificates(ca_files[i])
             for j in range(len(certs)):
                 trusted.append(certs[j])
+                trusted_from.append(ca_files[i] + ", trusted by -CAfile")
     elif not no_store:                                  # the roots of this computer
+        trusted_label = "the roots of this computer"
         trusted = system_roots()
+        for j in range(len(trusted)):
+            trusted_from.append("from the roots of this computer")
+    else:
+        trusted_label = "the trusted roots (there are none)"
     untrusted = []
+    untrusted_from = []
     for i in range(len(untrusted_files)):
         certs = read_certificates(untrusted_files[i])
         for j in range(len(certs)):
             untrusted.append(certs[j])
+            untrusted_from.append(untrusted_files[i] + ", given with -untrusted")
 
-    chain, events, code = check_chain(read_certificates(target)[0], untrusted, trusted)
+    leaf = read_certificates(target)[0]
+    chain, events, code = check_chain(leaf, untrusted, trusted)
+    sources = []
+    for d in range(len(chain)):
+        source = None
+        if d == 0:
+            source = target
+        for j in range(len(trusted)):
+            if source is None and der(trusted[j]) == der(chain[d]):
+                source = trusted_from[j]
+        for j in range(len(untrusted)):
+            if source is None and der(untrusted[j]) == der(chain[d]):
+                source = untrusted_from[j]
+        if source is None:
+            source = "?"
+        sources.append(source)
+
     # openssl verify stops at the first error and prints it in three lines
+    error = None
     for i in range(len(events)):
-        depth, number = events[i]
-        if number != 0:
-            print(name_text(chain[depth].subject))
-            print("error %d at %d depth lookup: %s" % (number, depth, ERRORS[number]))
-            print("error " + target + ": verification failed")
-            sys.exit(2)
-    print(target + ": OK")
+        if error is None and events[i][1] != 0:
+            error = events[i]
+    if error is not None:
+        depth, number = error
+        print(name_text(chain[depth].subject))
+        print("error %d at %d depth lookup: %s" % (number, depth, ERRORS[number]))
+        print("error " + target + ": verification failed")
+    else:
+        print(target + ": OK")
+    lines = explain(chain, sources, error, trusted_label)
+    for i in range(len(lines)):
+        print(lines[i])
+    if error is not None:
+        sys.exit(2)
 
 
 # ===================================================================================================
@@ -513,25 +619,25 @@ def printable(data):
     return "".join(out)
 
 
-def sct_lines(scts):
+def sct_lines(scts, indent):
     lines = []
     items = list(scts)
     for i in range(len(items)):
         s = items[i]
-        lines.append(" " * 16 + "Signed Certificate Timestamp:")
-        lines.append(" " * 20 + "Version   : v1 (0x0)")
-        log_id = hex_lines(s.log_id, 16, 32, True)
-        lines.append(" " * 20 + "Log ID    : " + log_id[0].strip())
+        lines.append(" " * indent + "Signed Certificate Timestamp:")
+        lines.append(" " * (indent + 4) + "Version   : v1 (0x0)")
+        log_id = hex_lines(s.log_id, 16, indent + 16, True)
+        lines.append(" " * (indent + 4) + "Log ID    : " + log_id[0].strip())
         for j in range(1, len(log_id)):
             lines.append(log_id[j])
         t = s.timestamp
-        lines.append(" " * 20 + "Timestamp : %s %2d %02d:%02d:%02d.%03d %d GMT"
+        lines.append(" " * (indent + 4) + "Timestamp : %s %2d %02d:%02d:%02d.%03d %d GMT"
                      % (MONTHS[t.month - 1], t.day, t.hour, t.minute, t.second, t.microsecond // 1000, t.year))
         if len(s.extension_bytes) == 0:
-            lines.append(" " * 20 + "Extensions: none")
+            lines.append(" " * (indent + 4) + "Extensions: none")
         else:
-            ext = hex_lines(s.extension_bytes, 16, 32, True)
-            lines.append(" " * 20 + "Extensions: " + ext[0].strip())
+            ext = hex_lines(s.extension_bytes, 16, indent + 16, True)
+            lines.append(" " * (indent + 4) + "Extensions: " + ext[0].strip())
             for j in range(1, len(ext)):
                 lines.append(ext[j])
         hash_name = s.signature_hash_algorithm.name.upper()
@@ -539,8 +645,8 @@ def sct_lines(scts):
             algorithm = "ecdsa-with-" + hash_name
         else:
             algorithm = hash_name.lower() + "WithRSAEncryption"
-        lines.append(" " * 20 + "Signature : " + algorithm)
-        sig = hex_lines(s.signature, 16, 32, True)
+        lines.append(" " * (indent + 4) + "Signature : " + algorithm)
+        sig = hex_lines(s.signature, 16, indent + 16, True)
         for j in range(len(sig)):
             lines.append(sig[j])
     return lines
@@ -753,7 +859,7 @@ def extension_lines(ext, indent, notices=None, raw_value=None):
             lines.append(pad + label + " - " + general_name_text(items[i].access_location))
         return lines
     if isinstance(v, x509.PrecertificateSignedCertificateTimestamps):
-        return sct_lines(v)
+        return sct_lines(v, indent)
     if isinstance(v, x509.NameConstraints):
         lines = []
         if v.permitted_subtrees is not None:
@@ -956,6 +1062,128 @@ def x509_command(args):
 
 
 # ===================================================================================================
+# crl: a Certificate Revocation List in words, as `openssl crl -in FILE -noout -text` prints it
+# ===================================================================================================
+
+REASONS = {
+    "unspecified": "Unspecified", "key_compromise": "Key Compromise", "ca_compromise": "CA Compromise",
+    "affiliation_changed": "Affiliation Changed", "superseded": "Superseded",
+    "cessation_of_operation": "Cessation Of Operation", "certificate_hold": "Certificate Hold",
+    "remove_from_crl": "Remove From CRL", "privilege_withdrawn": "Privilege Withdrawn",
+    "aa_compromise": "AA Compromise",
+}
+
+
+def crl_date(crl_value, name):
+    # cryptography 42 and newer: the *_utc names
+    if hasattr(crl_value, name + "_utc"):
+        return getattr(crl_value, name + "_utc")
+    d = getattr(crl_value, name)
+    if d is None:
+        return None
+    return d.replace(tzinfo=datetime.timezone.utc)
+
+
+def crl_command(args):
+    filename = None
+    i = 0
+    while i < len(args):
+        if args[i] == "-in" and i + 1 < len(args):
+            filename = args[i + 1]
+            i = i + 2
+        elif args[i] in ("-noout", "-text"):            # always so here
+            i = i + 1
+        else:
+            print("crl: Unknown option: " + args[i])
+            print(USAGE)
+            sys.exit(1)
+    if filename is None:
+        print("crl: give the file: -in crl.pem")
+        sys.exit(1)
+    try:
+        with open(filename, "rb") as f:
+            data = f.read()
+    except OSError:
+        print("Could not open file or uri for loading CRL from " + filename)
+        sys.exit(1)
+    try:
+        if b"-----BEGIN X509 CRL-----" in data:
+            crl = x509.load_pem_x509_crl(data)
+        else:
+            crl = x509.load_der_x509_crl(data)
+    except ValueError:
+        print("Could not read CRL from " + filename)
+        sys.exit(1)
+
+    lines = ["Certificate Revocation List (CRL):"]
+    lines.append("        Version 2 (0x1)")
+    dotted = crl.signature_algorithm_oid.dotted_string
+    sig_name = SIGNATURE_NAMES.get(dotted, dotted)
+    lines.append("        Signature Algorithm: " + sig_name)
+    lines.append("        Issuer: " + name_text(crl.issuer))
+    lines.append("        Last Update: " + date_text(crl_date(crl, "last_update")))
+    nxt = crl_date(crl, "next_update")
+    if nxt is None:
+        lines.append("        Next Update: NONE")
+    else:
+        lines.append("        Next Update: " + date_text(nxt))
+    exts = list(crl.extensions)
+    if len(exts) > 0:
+        lines.append("        CRL extensions:")
+        for i in range(len(exts)):
+            v = exts[i].value
+            critical = "critical" if exts[i].critical else ""
+            if isinstance(v, x509.CRLNumber):
+                lines.append("            X509v3 CRL Number: " + critical)
+                lines.append("                " + str(v.crl_number))
+            elif isinstance(v, x509.IssuingDistributionPoint):
+                lines.append("            X509v3 Issuing Distribution Point: " + critical)
+                if v.full_name is not None:
+                    lines.append("                Full Name:")
+                    for j in range(len(v.full_name)):
+                        lines.append("                  " + general_name_text(v.full_name[j]))
+                if v.only_contains_user_certs:
+                    lines[-1] = lines[-1] + "                Only User Certificates"
+                    lines.append("")
+                if v.only_contains_ca_certs:
+                    lines[-1] = lines[-1] + "                Only CA Certificates"
+                    lines.append("")
+            else:
+                lines.append("            " + extension_name(exts[i]) + ": " + critical)
+                lines = lines + extension_lines(exts[i], 16)
+    revoked = list(crl)
+    if len(revoked) == 0:
+        lines.append("No Revoked Certificates.")
+    else:
+        lines.append("Revoked Certificates:")
+        for i in range(len(revoked)):
+            r = revoked[i]
+            n = r.serial_number
+            lines.append("    Serial Number: " + n.to_bytes(max(1, (n.bit_length() + 7) // 8), "big").hex().upper())
+            lines.append("        Revocation Date: " + date_text(crl_date(r, "revocation_date")))
+            entry_exts = list(r.extensions)
+            if len(entry_exts) > 0:
+                lines.append("        CRL entry extensions:")
+                for j in range(len(entry_exts)):
+                    v = entry_exts[j].value
+                    critical = "critical" if entry_exts[j].critical else ""
+                    if isinstance(v, x509.CRLReason):
+                        lines.append("            X509v3 CRL Reason Code: " + critical)
+                        lines.append("                " + REASONS.get(v.reason.name, v.reason.name))
+                    elif isinstance(v, x509.InvalidityDate):
+                        lines.append("            Invalidity Date: " + critical)
+                        d = v.invalidity_date.replace(tzinfo=datetime.timezone.utc)
+                        lines.append("                " + date_text(d))
+                    else:
+                        lines.append("            " + entry_exts[j].oid.dotted_string + ": " + critical)
+    lines.append("    Signature Algorithm: " + sig_name)
+    lines.append("    Signature Value:")
+    lines = lines + hex_lines(crl.signature, 18, 8, False)
+    for i in range(len(lines)):
+        print(lines[i])
+
+
+# ===================================================================================================
 # s_client: connect, print what openssl prints about the certificates, save them as 0.pem, 1.pem, ...
 # ===================================================================================================
 
@@ -1086,8 +1314,10 @@ def main():
         x509_command(args)
     elif command == "verify":
         verify(args)
+    elif command == "crl":
+        crl_command(args)
     else:
-        print("Invalid command '" + command + "'; simpleSSL knows: s_client, x509, verify")
+        print("Invalid command '" + command + "'; simpleSSL knows: s_client, x509, verify, crl")
         print(USAGE)
         sys.exit(1)
 

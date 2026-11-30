@@ -1,4 +1,4 @@
-"""Ready part of Task 5: the OCSP responder of Trusty Issuing CA 1. You do not need to change this file.
+"""Ready part of Task 7: the OCSP responder of Trusty Issuing CA 1. You do not need to change this file.
 
 The responder runs inside this program (no network): responder.ask(request) takes the bytes of an
 OCSP request and returns the bytes of a signed OCSP response, as a real responder does over HTTP.

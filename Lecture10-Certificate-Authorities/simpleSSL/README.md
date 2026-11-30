@@ -1,6 +1,6 @@
 # simpleSSL: a small openssl for this course
 
-`simpleSSL.py` is a simplified copy of the program `openssl`, made for teaching. It knows only three commands
+`simpleSSL.py` is a simplified copy of the program `openssl`, made for teaching. It knows only four commands
 of openssl and needs fewer options; what it prints looks like what openssl prints (a few lines that do not
 matter for certificates are left out). Once you know
 `simpleSSL.py`, you can read and use `openssl` too.
@@ -122,7 +122,7 @@ that it trusts. On the way it checks every signature, that every issuer is a CA,
 | `-untrusted file` | certificates that help to build the chain, but are not trusted on their own (the intermediate CAs). May be given more than once. |
 | `-CAfile file` | trust only the certificates in this file, as roots. Without `-CAfile`: the roots of this computer. |
 
-When the chain holds:
+When the chain holds, the line of openssl:
 
 ```
 0.pem: OK
@@ -139,18 +139,49 @@ error 0.pem: verification failed
 `depth` counts the steps up from the certificate you check: 0 is the certificate itself, 1 its issuer, 2 the
 issuer of the issuer.
 
-| error | meaning |
+Below these lines simpleSSL adds what openssl does not print: the error in plain words and the chain it built,
+link by link, with the place each certificate came from (the file you checked, a file given with `-untrusted`
+or `-CAfile`, or the roots of this computer):
+
+```
+simpleSSL explains:
+  error 20 = the certificate that signed this one was not found
+  at 0 depth = at depth 0: www.nhs.uk (0.pem)
+
+  The chain, from the certificate you check upwards (depth 0, 1, 2, ...):
+  depth 0  www.nhs.uk  (0.pem)
+           signed by: DigiCert Global G2 TLS RSA SHA256 2020 CA1
+           -> not found: not given with -untrusted, not among the roots of this computer
+
+  The chain stops at depth 0. The certificate that signed it is missing:
+  DigiCert Global G2 TLS RSA SHA256 2020 CA1
+```
+
+After `OK` it shows the whole chain, up to the root.
+
+| error (openssl) | in plain words (simpleSSL explains) |
 |---|---|
 | `2 ... unable to get issuer certificate` | the chain ends at a trusted certificate that is not a root (it did not sign itself) |
-| `7 ... certificate signature failure` | a certificate has the right issuer name, but the issuer's key did not sign it |
-| `9 ... certificate is not yet valid` | its `notBefore` is in the future |
-| `10 ... certificate has expired` | its `notAfter` is in the past |
-| `18 ... self-signed certificate` | the certificate signed itself and is not trusted |
+| `7 ... certificate signature failure` | the issuer has the right name, but its key did not make this signature |
+| `9 ... certificate is not yet valid` | not valid yet: its start date (notBefore) is in the future |
+| `10 ... certificate has expired` | expired: its end date (notAfter) is in the past |
+| `18 ... self-signed certificate` | the certificate signed itself, and it is not a trusted root |
 | `19 ... self-signed certificate in certificate chain` | the chain ends at a root that is not trusted |
-| `20 ... unable to get local issuer certificate` | the issuer of this certificate is not among the `-untrusted` files nor among the trusted roots |
-| `24 ... invalid CA certificate` | an issuer in the chain is not a CA (`CA:FALSE`) |
+| `20 ... unable to get local issuer certificate` | the certificate that signed this one was not found |
+| `79 ... invalid CA certificate` | this certificate signed another one, but it is not a CA (`CA:FALSE`) |
 
 The exit code is 0 for OK and 2 for an error, as in openssl.
+
+### `crl`: read a Certificate Revocation List
+
+```
+python3 simpleSSL.py crl -in crl.pem
+```
+
+The same as `openssl crl -in crl.pem -noout -text`: who signed the list (`Issuer`), when it was made (`Last
+Update`), until when it may be used (`Next Update`), then every revoked serial number with its date and reason,
+and the signature. A PEM or a DER file (as downloaded from the address in a certificate's CRL Distribution
+Points). It only prints the list: it does not check its signature.
 
 ## How simpleSSL differs from openssl
 
@@ -161,7 +192,9 @@ The exit code is 0 for OK and 2 for an error, as in openssl.
 | `s_client` | waits for your input after connecting; quit with `Q` and Enter | quits by itself |
 | `s_client` | prints more about the TLS connection (the key exchange, the signature of the server, the session) | leaves that out: it is not about certificates (Lecture 11) |
 | `s_client` | the lines `depth=...` go to the error output and may come before `CONNECTED` | all on the normal output, after `CONNECTED` |
+| `crl` | without options prints only the PEM block; `-noout -text` prints the list | prints the list (`-noout -text`) |
 | `x509` | without options prints only the PEM block; `-noout` leaves it out | without options prints the whole certificate (`-noout -text`); `-pem` adds the PEM block |
+| `verify` | prints only its own lines | adds `simpleSSL explains:`: the error in plain words and the chain it built |
 | `verify -CAfile` | adds the file to the roots of the computer | trusts only the file |
 | `verify` | `-no-CAfile -no-CApath -no-CAstore`: forget the roots of the computer | the same; with `-CAfile` not needed |
 
@@ -182,8 +215,10 @@ Compared with OpenSSL 3.0.13 on 30 November 2026:
 
 - `x509 -in FILE`: the same lines as `openssl x509 -in FILE -noout -text` for 222 certificates (the roots of
   Ubuntu 24.04 and the chains of 39 websites); the field options on a sample of them.
-- `verify`: the same lines on 8 websites, 6 checks each (chains of 2, 3 and 4 certificates), and on an expired
-  and a self-signed certificate.
+- `verify`: the same openssl lines (above `simpleSSL explains:`) on 8 websites, 6 checks each (chains of 2,
+  3 and 4 certificates), and on an expired and a self-signed certificate.
+- `crl -in FILE`: the same lines as `openssl crl -in FILE -noout -text` for the three lists of Task 6 and three
+  real lists of Google (WE1) and DigiCert (one with 274 148 revoked certificates).
 - `s_client`: every line it prints is also in the output of `openssl s_client -showcerts` for 16 websites,
   among them an expired, a self-signed and an incomplete chain, and the lines `depth=...` come in the same
   order. Only for servers with TLS 1.2 openssl indents `Verify return code` (inside a block about the session

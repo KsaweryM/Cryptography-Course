@@ -1,4 +1,4 @@
-# Task 5: ask the CA's OCSP responder about two certificates, then decide like a browser,
+# Task 7: ask the CA's OCSP responder about two certificates, then decide like a browser,
 # with soft-fail and with hard-fail. The library calls are described in README.md.
 import datetime
 from cryptography import x509

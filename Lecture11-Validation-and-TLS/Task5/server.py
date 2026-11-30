@@ -1,4 +1,4 @@
-"""Ready part of Task 7: Bob's server that asks every client for a certificate. You do not need to change this file.
+"""Ready part of Task 5: Bob's server that asks every client for a certificate. You do not need to change this file.
 
 The server is bob.example on 127.0.0.1. Its own certificate comes from the Trusty CA.
 It accepts only clients whose certificate was issued by "Bob Staff CA", Bob's private CA for his staff,

@@ -9,8 +9,8 @@ website, find the certificate that is missing in it, and check the chain with an
 
 ### 1. Download the chain
 
-You use `simpleSSL.py`, a small copy of the program `openssl` made for this course (folder `simpleSSL` of this
-lecture). Its commands look like the commands of `openssl`, with fewer options. You need the internet, Python 3
+You use `simpleSSL.py`, a small tool for certificates made for this course (folder `simpleSSL` of this
+lecture; its README describes every command). You need the internet, Python 3
 and the library `cryptography`. Run the commands in this folder: in a terminal on Linux and macOS, in cmd or
 PowerShell on Windows.
 
@@ -26,8 +26,8 @@ choice: its server may send three or four certificates; the end of "Check your a
 python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
 ```
 
-`s_client` connects to the website as a browser does, on port 443 (HTTPS). It prints what `openssl s_client`
-prints (the PEM blocks are shortened here):
+`s_client` connects to the website as a browser does, on port 443 (HTTPS), and prints (the PEM blocks are
+shortened here):
 
 ```
 CONNECTED(00000003)
@@ -73,8 +73,7 @@ DONE
 - `Certificate chain` shows what the **server sent**: for each certificate `s:` the subject (who it is for),
   `i:` the issuer (who signed it), `a:` its key and signature algorithm, `v:` its dates, then the certificate
   itself in PEM form (Lecture 9).
-- `simpleSSL.py` also saves each of these certificates in this folder: `0.pem`, `1.pem`, ... (`openssl` only
-  prints them).
+- `simpleSSL.py` also saves each of these certificates in this folder: `0.pem`, `1.pem`, ...
 - `Verification: OK`: the whole chain holds.
 
 **Answer:** How many names are in the lines `depth=...`, and how many certificates did the server send?
@@ -86,7 +85,7 @@ python3 ../simpleSSL/simpleSSL.py x509 -in 0.pem
 python3 ../simpleSSL/simpleSSL.py x509 -in 1.pem
 ```
 
-`x509` prints the whole certificate, as `openssl x509 -text` does: about 100 lines. You need only four
+`x509` prints the whole certificate: about 100 lines. You need only four
 fields; they are marked here, the rest is shortened:
 
 ```
@@ -184,16 +183,34 @@ issuer, checking each signature, until it reaches a root it trusts:
 | c | `verify 1.pem` | the intermediate CA alone | | |
 | d | `verify -CAfile 1.pem 0.pem` | trust only the intermediate CA | | |
 
-If the chain holds, `verify` prints `0.pem: OK`. If not, it prints three lines:
+`verify` prints two parts. The first is short: `0.pem: OK`, or three lines about the error, in the words of
+the program `openssl`, which administrators use for the same checks. The second, `simpleSSL explains:`, says
+the same in plain words and shows the chain it built, link by link. For (b) on `www.nhs.uk`:
 
 ```
 C = GB, L = London, O = NHS England, CN = www.nhs.uk
 error 20 at 0 depth lookup: unable to get local issuer certificate
 error 0.pem: verification failed
+
+simpleSSL explains:
+  error 20 = the certificate that signed this one was not found
+  at 0 depth = at depth 0: www.nhs.uk (0.pem)
+
+  The chain, from the certificate you check upwards (depth 0, 1, 2, ...):
+  depth 0  www.nhs.uk  (0.pem)
+           signed by: DigiCert Global G2 TLS RSA SHA256 2020 CA1
+           -> not found: not given with -untrusted, not among the roots of this computer
+
+  The chain stops at depth 0. The certificate that signed it is missing:
+  DigiCert Global G2 TLS RSA SHA256 2020 CA1
 ```
 
-The first line names the certificate where the chain broke. `depth` counts the steps up from the certificate
-you check: 0 is that certificate itself, 1 its issuer, 2 the issuer of the issuer.
+How to read the three short lines:
+
+- the first line: the certificate where the chain broke;
+- `error 20`: the number of the error, then its short name (`unable to get local issuer certificate`);
+- `at 0 depth`: where it broke, counted up from the certificate you check: 0 is that certificate itself, 1 its
+  issuer, 2 the issuer of the issuer (as `depth` in step 1).
 
 **Answer:**
 - In (a) you did not give the root. Where did `verify` find it?
@@ -248,18 +265,3 @@ root.
   computer uses its own copy.
 
 </details>
-
-## The same in openssl
-
-`simpleSSL.py` is a simplified `openssl`; the folder `simpleSSL` explains every difference. In `openssl` the
-same steps are:
-
-```
-openssl s_client -connect www.nhs.uk:443 -showcerts
-openssl x509 -in 0.pem -noout -text
-openssl verify -untrusted 1.pem 0.pem
-```
-
-`openssl s_client` does not save files: it prints the PEM blocks, and you copy them into `0.pem` and `1.pem`
-yourself. It waits for your input after connecting: quit with `Q` and Enter. It also prints more about the
-TLS connection (Lecture 11).

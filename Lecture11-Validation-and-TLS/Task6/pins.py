@@ -1,4 +1,4 @@
-# Task 8: Bob's phone app pins api.bob.example. Which renewed certificates will the app still accept?
+# Task 6: Bob's phone app pins api.bob.example. Which renewed certificates will the app still accept?
 # The library calls are described in README.md.
 import base64
 import hashlib

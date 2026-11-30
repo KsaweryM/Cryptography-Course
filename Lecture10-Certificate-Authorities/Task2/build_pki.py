@@ -6,7 +6,6 @@ from cryptography.exceptions import InvalidSignature            # raised when a 
 from cryptography.hazmat.primitives import hashes, serialization  # SHA-256; saving to PEM
 from cryptography.hazmat.primitives.asymmetric import ec        # elliptic curve keys
 from cryptography.x509.oid import NameOID                       # attribute types such as COMMON_NAME
-from cert_ready import browser_check                            # ready: a client like Alice's browser
 
 now = datetime.datetime.now(datetime.timezone.utc)              # the current time in UTC
 
@@ -99,15 +98,7 @@ for k in range(len(children)):
     except (ValueError, InvalidSignature):
         print(labels[k], False)
 
-# TODO step 5: let the browser check the chain [leaf, inter], then the leaf alone [leaf]
-answer_both = None
-answer_leaf = None
-
-if answer_both is None or answer_leaf is None:
-    print("not done yet: step 5")
-else:
-    print("browser, leaf + intermediate:", answer_both)
-    print("browser, leaf only:          ", answer_leaf)
+# Step 5: check the chain in a terminal with simpleSSL.py (README.md)
 
 # ---------------------------------------------------------------------------------------------------
 # Finished early? The leaf signs a certificate for another name (step 6 in README.md)
@@ -117,13 +108,14 @@ fake_key = ec.generate_private_key(ec.SECP256R1())             # ready: the key 
 # TODO step 6 (optional): a certificate for "bank.example", signed by the leaf
 fake = None
 
-if fake is None or leaf is None or inter is None:
+if fake is None or leaf is None:
     print("not done yet: step 6 (optional)")
 else:
+    f = open("bank.pem", "wb")
+    f.write(fake.public_bytes(serialization.Encoding.PEM))
+    f.close()
     try:
         fake.verify_directly_issued_by(leaf)
-        print("leaf signed bank.example:", True)
+        print("bank.pem : leaf signed bank.example:", True)
     except (ValueError, InvalidSignature):
-        print("leaf signed bank.example:", False)
-    answer_fake = browser_check(fake_key, [fake, leaf, inter], root, "bank.example")
-    print("browser, bank.example signed by the leaf:", answer_fake)
+        print("bank.pem : leaf signed bank.example:", False)
