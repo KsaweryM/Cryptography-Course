@@ -71,7 +71,12 @@ def _make_cert(cn, public_key, issuer_name, issuer_public, signing_key, ca, days
     b = b.issuer_name(issuer_name).public_key(public_key)
     b = b.serial_number(x509.random_serial_number())
     b = b.not_valid_before(start).not_valid_after(start + datetime.timedelta(days=days))
-    b = b.add_extension(x509.BasicConstraints(ca=ca, path_length=0 if ca else None), critical=True)
+    path_length = None                                  # the root: any number of CAs may stand below it
+    if ca and cn != "Toy ACME Root":
+        path_length = 0                                 # the issuing CA: only end certificates below it
+    if not ca:
+        path_length = None
+    b = b.add_extension(x509.BasicConstraints(ca=ca, path_length=path_length), critical=True)
     b = b.add_extension(_key_usage(ca), critical=True)
     b = b.add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
     b = b.add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(issuer_public), critical=False)

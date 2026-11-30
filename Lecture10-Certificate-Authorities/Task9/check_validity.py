@@ -2,6 +2,8 @@
 # certs/ holds 8 certificates: coventry.pem and python-org.pem are real (saved on 15 November 2026),
 #   the other six were made for this task (some are dated in the future).
 # Steps are in README.md. You fill in the None's; everything else is ready.
+import warnings
+warnings.filterwarnings("ignore")     # newer versions of cryptography warn about old names of dates; the results are the same
 import datetime
 from cryptography import x509
 from cert_ready import validity_days

@@ -83,7 +83,7 @@ if answer is None:
 else:
     print("Bob's certificate, root from the proof:", answer.hex()[:16], "... in the log:", answer.hex() == SIGNED_ROOT)
 
-    # Ready (step 5): Mallory shows the same proof with a certificate of her own for bob.example
+    # Ready (step 4): Mallory shows the same proof with a certificate of her own for bob.example
     mallory = b"certificate for bob.example, made by Mallory"
     fake = root_from_proof(mallory, PROOF)
     print("Mallory's certificate, root from the proof:", fake.hex()[:16], "... in the log:", fake.hex() == SIGNED_ROOT)

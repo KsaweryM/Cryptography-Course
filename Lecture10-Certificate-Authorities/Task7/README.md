@@ -51,7 +51,7 @@ In `ocsp_check.py`, replace the `None`s. Loading the certificates, sending the r
 1. `request_bytes`: the request about `cert`, as DER bytes.
 2. `signature_ok`: did the CA sign `response`? Only when `response` is not `None`.
 3. `fresh`: is `now` before the answer's Next Update? Only when `response` is not `None`.
-4. `status`: `"GOOD"`, `"REVOKED"` or `"UNKNOWN"` from an answer that is signed and fresh; `"no answer"` when `response` is `None`, not signed by the CA or too old. An old answer is no answer, exactly like an old CRL in Task 4.
+4. `status`: `"GOOD"`, `"REVOKED"` or `"UNKNOWN"` from an answer that is signed and fresh; `"no answer"` when `response` is `None`, not signed by the CA or too old. An old answer is no answer, exactly like an old CRL in Task 6.
 5. `soft` and `hard`: `"accept"` or `"reject"`. `"GOOD"` is accepted and `"REVOKED"` or `"UNKNOWN"` rejected by both; `"no answer"` is accepted by soft-fail and rejected by hard-fail.
 
 <details>

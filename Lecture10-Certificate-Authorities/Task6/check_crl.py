@@ -1,5 +1,7 @@
 # Task 6: are Bob's and Carol's certificates revoked? Three CRLs say they come from Trusty Issuing CA 1:
 # trust only a list that the CA signed and that is still fresh. The library calls are described in README.md.
+import warnings
+warnings.filterwarnings("ignore")     # newer versions of cryptography warn about old names of dates; the results are the same
 import datetime
 from cryptography import x509
 from cryptography.x509.oid import NameOID

@@ -27,7 +27,8 @@ python3 simpleSSL.py s_client -connect www.nhs.uk:443
 The same as `openssl s_client -connect www.nhs.uk:443 -showcerts`: connects to the website (`:443`, the port of
 HTTPS, may be left out), checks the chain with the roots of this computer and prints the certificates the
 server sent. It also saves them, in the order the server sent them, as `0.pem`, `1.pem`, ... in the current
-folder (it overwrites the files of an earlier run), and it quits by itself. The PEM blocks are shortened here:
+folder (it overwrites the files of an earlier run and removes the extra ones, such as `2.pem` from a server
+that sent three), and it quits by itself. The PEM blocks are shortened here:
 
 ```
 CONNECTED(00000003)
@@ -167,6 +168,7 @@ After `OK` it shows the whole chain, up to the root.
 | `10 ... certificate has expired` | expired: its end date (notAfter) is in the past |
 | `18 ... self-signed certificate` | the certificate signed itself, and it is not a trusted root |
 | `19 ... self-signed certificate in certificate chain` | the chain ends at a root that is not trusted |
+| `25 ... path length constraint exceeded` | too many CAs below this CA: its pathlen allows fewer |
 | `20 ... unable to get local issuer certificate` | the certificate that signed this one was not found |
 | `79 ... invalid CA certificate` | this certificate signed another one, but it is not a CA (`CA:FALSE`) |
 
@@ -194,6 +196,7 @@ Points). It only prints the list: it does not check its signature.
 | `s_client` | the lines `depth=...` go to the error output and may come before `CONNECTED` | all on the normal output, after `CONNECTED` |
 | `crl` | without options prints only the PEM block; `-noout -text` prints the list | prints the list (`-noout -text`) |
 | `x509` | without options prints only the PEM block; `-noout` leaves it out | without options prints the whole certificate (`-noout -text`); `-pem` adds the PEM block |
+| `x509 -ext` | prints `No extensions in certificate` when the certificate has none of them | adds a line that says so in plain words |
 | `verify` | prints only its own lines | adds `simpleSSL explains:`: the error in plain words and the chain it built |
 | `verify -CAfile` | adds the file to the roots of the computer | trusts only the file |
 | `verify` | `-no-CAfile -no-CApath -no-CAstore`: forget the roots of the computer | the same; with `-CAfile` not needed |

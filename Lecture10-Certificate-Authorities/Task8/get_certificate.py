@@ -1,5 +1,7 @@
 # Task 8: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
 # Steps are in README.md. You fill in the None's; everything else is ready.
+import warnings
+warnings.filterwarnings("ignore")     # newer versions of cryptography warn about old names of dates; the results are the same
 import os                                                       # paths and folders
 from cryptography import x509                                  # names, extensions, CSRs
 from cryptography.hazmat.primitives import hashes, serialization  # SHA-256; saving to PEM

@@ -259,6 +259,7 @@ ERRORS = {
     19: "self-signed certificate in certificate chain",
     20: "unable to get local issuer certificate",
     21: "unable to verify the first certificate",
+    25: "path length constraint exceeded",
     79: "invalid CA certificate",
 }
 
@@ -324,6 +325,16 @@ def check_chain(leaf, untrusted, trusted):
             if not ca:
                 events.append((d, 79))
                 code = 79
+            elif found:
+                pathlen = chain[d].extensions.get_extension_for_class(x509.BasicConstraints).value.path_length
+                # the CAs below this one, without the end certificate (depth 0) and without self-issued ones
+                below = 0
+                for k in range(1, d):
+                    if chain[k].subject != chain[k].issuer:
+                        below = below + 1
+                if pathlen is not None and below > pathlen:
+                    events.append((d, 25))
+                    code = 25
         if now < not_before(chain[d]):
             events.append((d, 9))
             code = 9
@@ -348,6 +359,7 @@ PLAIN = {
     19: "the chain ends at a root that is not trusted",
     20: "the certificate that signed this one was not found",
     21: "the certificate that signed this one was not found",
+    25: "too many CAs below this CA: its pathlen allows fewer",
     79: "this certificate signed another one, but it is not a CA (CA:FALSE)",
 }
 
@@ -390,7 +402,7 @@ def explain(chain, sources, error, trusted_label):
         else:
             lines.append("           signed by: %s" % short_name(c.issuer))
             lines.append("           -> not found: not given with -untrusted, not among %s" % trusted_label)
-        if error is not None and error[0] == d and error[1] in (9, 10, 79):
+        if error is not None and error[0] == d and error[1] in (9, 10, 25, 79):
             lines.append("           -> " + PLAIN[error[1]])
     lines.append("")
     if error is None:
@@ -1057,6 +1069,7 @@ def x509_command(args):
                         print(lines[k])
             if found == 0:
                 print("No extensions in certificate")
+                print("(simpleSSL: this certificate has none of the extensions you asked for)")
     if pem_too:
         sys.stdout.write(pem(cert))
 
@@ -1221,6 +1234,14 @@ def s_client(args):
         sock = socket.create_connection((host, port), timeout=10)
     except OSError as e:
         print("connect:errno=%s" % getattr(e, "errno", ""))
+        print("")
+        print("simpleSSL explains:")
+        if isinstance(e, socket.gaierror):
+            print("  the name " + host + " was not found: a typo in the name, or no internet?")
+        elif isinstance(e, socket.timeout):
+            print("  no answer from " + host + ":" + str(port) + ": no internet, or a firewall?")
+        else:
+            print("  could not connect to " + host + ":" + str(port) + ": " + str(e))
         sys.exit(1)
     print("CONNECTED(%08X)" % sock.fileno())
     sys.stdout.flush()
@@ -1281,6 +1302,11 @@ def s_client(args):
         sys.stdout.write(pem(c))
         with open(str(i) + ".pem", "w") as f:
             f.write(pem(c))
+    # files of an earlier run with more certificates would be mixed up with these ones: remove them
+    k = len(sent)
+    while os.path.exists(str(k) + ".pem"):
+        os.remove(str(k) + ".pem")
+        k = k + 1
 
     # 3. the summary
     print("---")

@@ -48,7 +48,8 @@ Every task has its own folder `LectureN/TaskK/` with a `README.md` and a starter
 
 - Lectures 1 to 7: Python 3.8 or newer, **nothing to install**: the tasks use only the standard library.
 - Lectures 8 to 12: Python 3 and one library, `cryptography` (version 41 or newer):
-  `pip install cryptography`. The tasks work offline, with ready PEM files in the task folders.
+  `pip install cryptography`. The tasks work offline, with ready PEM files in the task folders; only
+  Lecture 10, Task 1 needs the internet (it downloads the certificates of a website).
 - Each task stands on its own: if one does not work out, the next one still does.
 - Solutions are discussed during the lecture and are not published in this repository.
 
