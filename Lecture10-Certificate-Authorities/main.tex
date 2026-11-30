@@ -264,7 +264,7 @@
   keepspaces=true, showstringspaces=false, upquote=true,
   moredelim=[is][\color{AccentOrange}\bfseries]{@}{@}, escapeinside={(*}{*)}}
 \lstnewenvironment{termout}[1][]{\lstset{style=term,#1}}{}
-% the eight steps of the life of a certificate and the branch "revoke" above step 6 (use);
+% the eight stages of the life of a certificate and the branch "revoke" above stage 6 (use);
 %   \lifebar{k} marks step k (0: none, 9: revoke); the branch is drawn only for k = 0, 6 and 9, to keep the other steps low
 \newcommand{\lifebar}[1]{%
   \begin{tikzpicture}
@@ -296,26 +296,36 @@
   \end{tikzpicture}}
 
 % ---------- Merkle trees of a CT log ----------
-% \mtree{path nodes}{proof nodes}{entry labels}: a tree over 8 entries; nodes are named L0..L7 (leaves),
-%   A0..A3, B0, B1 and R (root); the listed nodes are drawn again in orange (path) or teal (proof), as in Lecture 6
+% \mtree[ghost nodes]{path nodes}{proof nodes}{entry labels}: a tree over 8 entries; nodes are named L0..L7 (leaves),
+%   A0..A3, B0, B1 and R (root); the listed nodes are drawn again in orange (path) or teal (proof), as in Lecture 6;
+%   the ghost nodes (not built yet) and the lines to their children are light grey and dashed
 \tikzset{
   mnode/.style={draw=nLine, thick, fill=nFill, rounded corners=2pt, minimum width=0.85cm, minimum height=0.5cm,
     font=\scriptsize\ttfamily, text=nInk, inner sep=1pt},
   mpath/.style={mnode, draw=AccentOrange, line width=1.3pt, fill=AccentOrange!12},
   mproof/.style={mnode, draw=sTeal, line width=1.3pt, fill=sTeal!15},
+  mghost/.style={mnode, draw=nLight, dashed, fill=white},
+  medgenormal/.style={nLine, thick},
+  medgeghost/.style={nLight, thick, dashed},
 }
-\newcommand{\mtree}[3]{%
+\makeatletter
+\newcommand{\mtree}[4][]{%
   \foreach \i in {0,...,7} \coordinate (cL\i) at ({1.1*\i},0);
   \foreach \j in {0,...,3} \coordinate (cA\j) at ({1.1*(2*\j+0.5)},1.0);
   \foreach \j in {0,1} \coordinate (cB\j) at ({1.1*(4*\j+1.5)},2.0);
   \coordinate (cR) at ({1.1*3.5},3.0);
-  \foreach \n in {L0,L1,L2,L3,L4,L5,L6,L7,A0,A1,A2,A3,B0,B1,R} \node[mnode] (\n) at (c\n) {};
+  \foreach \n in {L0,L1,L2,L3,L4,L5,L6,L7,A0,A1,A2,A3,B0,B1,R} {
+    \edef\mtest{\noexpand\in@{,\n,}{,#1,}}\mtest
+    \ifin@ \node[mghost] (\n) at (c\n) {};\else \node[mnode] (\n) at (c\n) {};\fi}
   \foreach \p/\a/\b in {A0/L0/L1, A1/L2/L3, A2/L4/L5, A3/L6/L7, B0/A0/A1, B1/A2/A3, R/B0/B1} {
-    \draw[nLine, thick] (\p.south) -- (\a.north); \draw[nLine, thick] (\p.south) -- (\b.north); }
-  \foreach \n in {#1} \node[mpath] at (c\n) {};
-  \foreach \n in {#2} \node[mproof] at (c\n) {};
-  \foreach \t [count=\i from 0] in {#3} \node[font=\scriptsize, text=nInk, below=0.08cm] at (cL\i |- 0,-0.25) {\t};
+    \edef\mtest{\noexpand\in@{,\p,}{,#1,}}\mtest
+    \ifin@ \def\medge{medgeghost}\else \def\medge{medgenormal}\fi
+    \draw[\medge] (\p.south) -- (\a.north); \draw[\medge] (\p.south) -- (\b.north); }
+  \foreach \n in {#2} \node[mpath] at (c\n) {};
+  \foreach \n in {#3} \node[mproof] at (c\n) {};
+  \foreach \t [count=\i from 0] in {#4} \node[font=\scriptsize, text=nInk, below=0.08cm] at (cL\i |- 0,-0.25) {\t};
 }
+\makeatother
 
 % Revocation (from Lecture 11): a CRL or an OCSP answer is a neutral document; the CA's signature on it is brown
 \tikzset{
@@ -830,11 +840,13 @@ error 79 at 1 depth lookup: (*\nok*) @invalid CA certificate@
   \vfill
   \begin{center}\scalebox{1.1}{\lifebar{0}}\end{center}
   \vfill
+  {\centering\small The eight stages of the life of a certificate: each has its slide, with its stage in orange.\par}
+  \vspace{0.15cm}
   \keymsg{A certificate is made, checked, issued, published and used; it is renewed, and in the end it expires, unless it is revoked first.}
-  \say{Ten rysunek prowadzi przez resztę wykładu: każdy krok ma swój slajd z podświetlonym kółkiem. Kroki 1 do 4 to ta sekcja, krok 5 to Certificate Transparency, krok 6 (używanie) otwiera sekcję o odwołaniu, a gałąź revoke nad nim to odwołanie przed końcem ważności: sekcja Revocation. Kroki 7 i 8 to sekcja Expiry and automation (najpierw 8, wygaśnięcie, na końcu 7, odnowienie). Szczegóły tego, jak przeglądarka sprawdza certyfikat przy każdym połączeniu, to wykład 11.}
+  \say{Ten rysunek prowadzi przez resztę wykładu: każdy z ośmiu etapów ma swój slajd z podświetlonym kółkiem (mówię ,,etap'', bo ,,krok'' zostawiamy dla kroków w seriach slajdów). Etapy 1 do 4 to ta sekcja, etap 5 to Certificate Transparency, etap 6 (używanie) otwiera sekcję o odwołaniu, a gałąź revoke nad nim to odwołanie przed końcem ważności: sekcja Revocation. Etapy 7 i 8 to sekcja Expiry and automation (najpierw 8, wygaśnięcie, na końcu 7, odnowienie). Szczegóły tego, jak przeglądarka sprawdza certyfikat przy każdym połączeniu, to wykład 11.}
 \end{frame}
 
-\begin{frame}{Step 1: the key pair}
+\begin{frame}{Stage 1: the key pair}
   \begin{center}\scalebox{0.65}{\lifebar{1}}\end{center}
   \vfill
   \begin{center}
@@ -859,7 +871,7 @@ error 79 at 1 depth lookup: (*\nok*) @invalid CA certificate@
   \say{Klucz prywatny generuje właściciel na swoim serwerze. Kto zna klucz prywatny, ten może podszyć się pod stronę, więc CA też nie powinna go znać. Na wykładzie 9 Bob miał klucz Ed25519; publiczne CA przyjmują tylko RSA i ECDSA (Baseline Requirements 6.1.5), więc do prawdziwego certyfikatu Bob robi klucz P-256.}
 \end{frame}
 
-\begin{frame}{Step 2: the certificate signing request (CSR)}
+\begin{frame}{Stage 2: the certificate signing request (CSR)}
   \begin{center}\scalebox{0.65}{\lifebar{2}}\end{center}
   \vfill
   \begin{center}
@@ -882,7 +894,7 @@ error 79 at 1 depth lookup: (*\nok*) @invalid CA certificate@
   \vfill
   \keymsg{\textbf{CSR} (certificate signing request): Bob's request for a certificate, signed by Bob.\\
     His private key is not in it: it only made the signature, and it never leaves his server.}
-  \say{CSR (certificate signing request) to wniosek o certyfikat. Bob podpisuje go swoim kluczem prywatnym, ale sam klucz prywatny nie trafia do CSR: w środku jest tylko podpis, a klucz zostaje na serwerze Boba (krok 1). CSR jest podobny do certyfikatu, ale nie ma wystawcy, dat ani podpisu CA: ma podpis samego Boba. Nasz CSR ma 253 bajty i idzie do CA; format to PKCS\#10 (RFC 2986). Rozmiar zależy od długości podpisu ECDSA, więc u każdego wyjdzie około 250 bajtów.}
+  \say{CSR (certificate signing request) to wniosek o certyfikat. Bob podpisuje go swoim kluczem prywatnym, ale sam klucz prywatny nie trafia do CSR: w środku jest tylko podpis, a klucz zostaje na serwerze Boba (etap 1). CSR jest podobny do certyfikatu, ale nie ma wystawcy, dat ani podpisu CA: ma podpis samego Boba. Nasz CSR ma 253 bajty i idzie do CA; format to PKCS\#10 (RFC 2986). Rozmiar zależy od długości podpisu ECDSA, więc u każdego wyjdzie około 250 bajtów.}
 \end{frame}
 
 \begin{frame}{Why the CSR is signed}
@@ -937,7 +949,7 @@ the same key: @False@
   \say{Zmiana bajtów w drodze psuje podpis, tak jak w każdym podpisanym dokumencie. Ale CSR atakującego dla nazwy Boba jest całkowicie poprawny: atakujący podpisał go swoim kluczem. Gdyby CA wystawiła certyfikat, atakujący mógłby udawać stronę Boba. Dlatego następny krok: sprawdzić nazwę.}
 \end{frame}
 
-\begin{frame}{Step 3: validation. A CSR proves the key, not the domain}
+\begin{frame}{Stage 3: validation. A CSR proves the key, not the domain}
   \begin{center}\scalebox{0.65}{\lifebar{3}}\end{center}
   \vfill
   \begin{center}
@@ -953,7 +965,7 @@ the same key: @False@
   \vfill
   \begin{center}\small Both signatures are correct (Task 3), but anybody can write \texttt{bob.example} into a CSR.\end{center}
   \keymsg{The CSR proves the key, not the domain: before it signs, the CA must check who controls bob.example.}
-  \say{Powtórka z kroku 2 i zadania 3. Podpis CSR dowodzi tylko, że nadawca ma klucz prywatny do klucza w środku. Atakujący też ma swój klucz i też może podpisać CSR dla bob.example: oba podpisy są poprawne. CA nie może więc wierzyć nazwie z CSR. Musi sama sprawdzić, kto kontroluje bob.example: następne trzy slajdy.}
+  \say{Powtórka z etapu 2 i zadania 3. Podpis CSR dowodzi tylko, że nadawca ma klucz prywatny do klucza w środku. Atakujący też ma swój klucz i też może podpisać CSR dla bob.example: oba podpisy są poprawne. CA nie może więc wierzyć nazwie z CSR. Musi sama sprawdzić, kto kontroluje bob.example: następne trzy slajdy.}
 \end{frame}
 
 % the check of a domain, drawn in three steps: \dvpic{k} shows steps 1 to k
@@ -1055,7 +1067,7 @@ the same key: @False@
   \say{Trzy prawdziwe certyfikaty z 29 listopada. Coventry ma DV: w podmiocie jest tylko nazwa domeny, jak u większości stron. BBC ma OV: w podmiocie jest nazwa firmy i miasto, sprawdzone przez CA. PayPal ma EV: do tego dane rejestracyjne firmy, stan Delaware i numer w rejestrze (pola jurisdictionST i serialNumber w podmiocie; na slajdzie opisane słowami). Poziom zapisuje się jako identyfikator polityki (OID z wykładu 9) z listy CA/Browser Forum. Od 2019 roku przeglądarki nie pokazują już nazwy firmy z EV na pasku adresu, bo badania pokazały, że ludzie jej nie zauważali. Ciekawostka: certyfikat BBC jest wystawiony na www.bbc.com, a działa na www.bbc.co.uk, bo ta nazwa jest w SAN.}
 \end{frame}
 
-\begin{frame}{Step 4: the CA issues the certificate}
+\begin{frame}{Stage 4: the CA issues the certificate}
   \begin{center}\scalebox{0.65}{\lifebar{4}}\end{center}
   \vfill
   \begin{center}
@@ -1111,7 +1123,7 @@ the same key: @False@
 
 
 % source: RFC 6962, Certificate Transparency, June 2013; version 2: RFC 9162, December 2021
-\begin{frame}{The idea: public logs}
+\begin{frame}{Stage 5: publish. The idea: public logs}
   \begin{center}\scalebox{0.65}{\lifebar{5}}\end{center}
   \bigdef{\textbf{Certificate Transparency (CT):} every public certificate is written to public logs.\\
     A \textbf{CT log}: a public list of certificates, kept on a company's \textbf{log server}; entries can only be added.}
@@ -1385,7 +1397,7 @@ the same key: @False@
   \begin{center}\small Bob's monitor reads every new entry of the logs and finds every certificate for \texttt{bob.example},\\
     also the one that Trusty CA gave the attacker.\end{center}
   \keymsg{Now Bob notices the wrong certificate: to be accepted, it had to be in a public log.}
-  \say{Krok 5: monitor Boba czyta wszystkie nowe wpisy w logach i szuka nazwy bob.example. Znajdzie każdy certyfikat dla tej nazwy, także ten, który CA przez pomyłkę albo po włamaniu wydało atakującemu: bez SCT przeglądarka by go nie przyjęła, a z SCT jest w logu. To odpowiedź na pytanie ze slajdu Who notices a wrong certificate: teraz Bob, jak na slajdzie The idea: public logs. Jak wygląda taki monitor, pokazuje slajd Bob's monitor in practice, po zadaniu 5.}
+  \say{Krok 5: monitor Boba czyta wszystkie nowe wpisy w logach i szuka nazwy bob.example. Znajdzie każdy certyfikat dla tej nazwy, także ten, który CA przez pomyłkę albo po włamaniu wydało atakującemu: bez SCT przeglądarka by go nie przyjęła, a z SCT jest w logu. To odpowiedź na pytanie ze slajdu Who notices a wrong certificate: teraz Bob, jak na slajdzie Stage 5: publish. The idea: public logs. Jak wygląda taki monitor, pokazuje slajd Bob's monitor in practice, po zadaniu 5.}
 \end{frame}
 
 \begin{frame}{Task 4: find the SCTs}
@@ -1423,36 +1435,85 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \say{Liczba SCT zgadza się z regułą: 90 dni dwa, 397 dni trzy. SCT pochodzą z logów różnych firm. Nasz własny certyfikat nie ma SCT: nawet gdyby podpisało go publiczne CA, przeglądarka by go nie przyjęła (to, że jest samopodpisany, to osobny powód). Czasy: notBefore python.org to 13:03:46, a SCT 13:03:48 i 13:03:49, czyli 2 do 3 sekund później. Daty były już w precertyfikacie, kiedy logi go podpisywały; log podpisuje cały szkic, a prawdziwy certyfikat ma te same pola plus SCT. SCT Coventry są godzinę i sekundę po notBefore: to CA (Google Trust Services) cofa notBefore o mniej więcej godzinę (notAfter 11 stycznia 03:29:14 to prawie dokładnie 90 dni po SCT), prawdopodobnie jako zapas dla klientów ze spóźnionym zegarem.}
 \end{frame}
 
+\begin{frame}{An SCT is only a promise}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \cert{f}{0,1.6}{sPink}{3.4cm}{bob.example}{the attacker's key\\\faReceipt\ SCT from log server A \ok}
+      \personnode{al}{6.2,0.95}{sIndigo}{Alice's browser}
+      \draw[data] (f.east |- al.west) -- node[above, font=\scriptsize] {shows it} (al.west);
+      \node[font=\small\bfseries, text=aExec, right=0.15cm of al] {\ok\ accepted};
+      \node[hw, minimum width=8.8cm, minimum height=1.1cm] (lg) at (2.75,-1.9) {};
+      \node[font=\small\bfseries, text=nInk, anchor=south west] at (lg.north west) {\faBook\ the list of log server A};
+      \foreach \k/\t in {0/shop.example, 1/news.example, 2/mail.example} {
+        \node[draw=nLine, fill=white, rounded corners=2pt, font=\scriptsize, text=nInk, minimum width=1.9cm, minimum height=0.65cm] at ({-0.6+2.15*\k},-1.9) {\faCertificate\ \t};
+      }
+      \node[draw=AccentOrange, dashed, line width=1.1pt, rounded corners=2pt, font=\scriptsize, text=AccentOrange, minimum width=1.9cm, minimum height=0.65cm] (gap) at (5.95,-1.9) {never added};
+      \draw[-{Stealth}, thick, nLine, dashed] (f.south east) to[bend left=15] node[pos=0.5, fill=white, inner sep=1pt] {\nok} (gap.north);
+      \personnode{bob}{11.0,-1.9}{sTeal}{Bob's monitor}
+      \draw[data] (lg.east) -- node[above, font=\scriptsize] {searches} (bob.west);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, below=0.45cm of bob] {nothing for bob.example};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{An SCT only promises that the certificate will be in the log: a dishonest log server may not keep the promise.}
+  \say{Wracamy do Boba po zadaniu 4. SCT to podpisana obietnica serwera logu: dopiszę ten certyfikat do listy. Przeglądarka sprawdza tylko podpis obietnicy i przyjmuje certyfikat. Ale co, jeśli serwer logu jest nieuczciwy, na przykład współpracuje z atakującym, i tego certyfikatu nigdy nie dopisze? Alice przyjęła certyfikat atakującego, a monitor Boba przeszukuje listę i nic nie znajduje. Podpisane SCT jest dowodem przeciw logowi, ale tylko jeśli ktoś w ogóle zauważy, że wpisu brakuje. Pytanie: jak sprawdzić, co naprawdę jest w liście serwera logu?}
+\end{frame}
+
+% CHECKED 2026-11-30: python3 ../simpleSSL/simpleSSL.py x509 -in Task4/coventry.pem -ext ct_precert_scts: the SCT of
+%   Let's Encrypt Willow2027h1 has Extensions 00:00:05:00:22:51:CA:6C; c2sp.org/static-ct-api: extension type 0 = leaf_index,
+%   a big-endian 40-bit "0-based index of the included entry in the log"; 0x002251CA6C = 575785580 (python3)
+\samedot
 \begin{frame}{Can we trust the log server?}
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
-      \node[hw, minimum width=3.0cm, minimum height=1.3cm, font=\small] (log) at (0,0) {\faServer\\ CT log};
-      \personnode{bob}{-5.2,0}{sTeal}{Bob}
+      \node[hw, minimum width=3.0cm, minimum height=1.3cm, font=\small] (log) at (0,0) {\faServer\\ log server};
+      \personnode{bob}{-5.2,0}{sTeal}{Bob's monitor}
       \personnode{alice}{5.2,0}{sIndigo}{Alice's browser}
-      \draw[data] (log.west) -- node[above, font=\scriptsize, align=center] {list for\\bob.example} (bob.east);
-      \draw[data] (log.east) -- node[above, font=\scriptsize, align=center] {is my\\certificate in?} (alice.west);
+      \draw[data] (log.west) -- node[above, font=\scriptsize, align=center] {the list for\\bob.example} (bob.east);
+      \draw[data] (log.east) -- node[above, font=\scriptsize, align=center] {is this\\certificate in?} (alice.west);
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{columns}[t,onlytextwidth]
-    \column{0.32\textwidth}\probbox{Hide}{the log quietly deletes a wrong certificate before Bob looks.}
-    \column{0.32\textwidth}\probbox{Two faces}{the log shows Bob one list and Alice another.}
-    \column{0.32\textwidth}\probbox{Too big}{nobody can download the whole log to check one entry.}
+    \column{0.32\textwidth}\probbox{Hide}{\parbox[t][3\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright the log server quietly removes a wrong certificate before Bob looks.}}
+    \column{0.32\textwidth}\probbox{Two faces}{\parbox[t][3\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright it shows Bob one list and Alice another.}}
+    \column{0.32\textwidth}\probbox{Too big}{\parbox[t][3\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright the Coventry certificate is entry 575\,785\,580 of one log: nobody downloads that to check one entry.}}
   \end{columns}
   \vfill
-  \keymsg{We need to check one entry, and that nothing was removed, without downloading the whole log.}
-  \say{Log CT to zwykły serwer, prowadzony przez firmę. Co, jeśli kłamie? Może po cichu usunąć źle wystawiony certyfikat, zanim Bob go zobaczy, albo pokazywać Bobowi inną listę niż przeglądarce Alice. Sprawdzenie przez pobranie całego logu nie wchodzi w grę: logi mają bardzo wiele wpisów, a przeglądarka ma tylko chwilę. Potrzebujemy czegoś krótkiego, co i tak zdradzi każde oszustwo.}
+  \keymsg{We need to check one entry, and that nothing was removed, without downloading the whole list.}
+  \say{Serwer logu to zwykły serwer, prowadzony przez firmę. Co, jeśli kłamie? Może po cichu usunąć źle wystawiony certyfikat, zanim Bob go zobaczy, albo pokazywać Bobowi inną listę niż przeglądarce Alice. Sprawdzenie przez pobranie całej listy nie wchodzi w grę: drugie SCT certyfikatu Coventry (Let's Encrypt Willow2027h1) niesie w rozszerzeniu numer wpisu, 0x2251CA6C, czyli 575 785 580 liczone od zera; to ponad pół miliarda wpisów w jednym logu. Potrzebujemy czegoś krótkiego, co i tak zdradzi każde oszustwo.}
 \end{frame}
 
+\samedot
+\begin{frame}{What we need}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \ic/\t/\a [count=\k from 0] in {\faUsers/{everybody sees\\the same list}/{against: two faces},
+          \faBan/{nothing disappears\\from it}/{against: hide}, \faSearch/{one entry can be checked\\in a few steps}/{against: too big}} {
+        \node[hw, minimum width=4.0cm, minimum height=2.9cm] (t\k) at ({4.4*\k},0) {};
+        \node[text=nInk, font=\fontsize{24}{26}\selectfont] at ({4.4*\k},0.65) {\ic};
+        \node[font=\small\bfseries, text=nInk, align=center, anchor=north] at ({4.4*\k},-0.05) {\t};
+        \node[font=\scriptsize, text=gray, below=0.1cm of t\k] {\a};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{We need a short signed value that guarantees all three.}
+  \say{Trzy wymagania, każde przeciw jednemu oszustwu z poprzedniego slajdu. Ta sama lista dla wszystkich: przeciw dwóm twarzom. Nic nie znika: przeciw ukrywaniu. Sprawdzenie jednego wpisu w kilku krokach: przeciw rozmiarowi. Najpierw najprostszy pomysł.}
+\end{frame}
+
+\samedot
 \begin{frame}{First idea: one signed hash of the whole list}
   \begin{center}\small Recall (Lecture 6): a hash such as SHA-256 is short (32 bytes), and changing any input byte changes it completely.\end{center}
   \vfill
   \begin{center}\renewcommand{\arraystretch}{1.5}
     \begin{tabular}{@{}l@{\qquad}l@{}}
       \toprule
-      \textbf{the log publishes} & \textbf{to check one certificate, Alice needs} \\ \midrule
-      every entry & the whole log \nok \\
+      \textbf{the log server publishes} & \textbf{to check one certificate, Alice needs} \\ \midrule
+      every entry & the whole list \nok \\
       the hash of every entry & all the hashes, 32 bytes each \nok \\
       one signed hash of the whole list & still the whole list, to recompute that hash \nok \\
       \bottomrule
@@ -1460,15 +1521,40 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \end{center}
   \vfill
   \keymsg{One signed hash catches any change, but a check of one entry should not need all the others.}
-  \say{Pierwsze pomysły. Lista wszystkich wpisów albo wszystkich skrótów jest za długa. Jeden podpisany skrót całej listy wykrywa każdą zmianę, bo skrót zależy od każdego bajtu (wykład 6, SHA-256), ale żeby go przeliczyć, Alice znowu potrzebuje całej listy. Chcemy jednego podpisanego skrótu i krótkiego dowodu dla jednego wpisu. Rozwiązanie: drzewo skrótów.}
+  \say{Pierwsze pomysły. Lista wszystkich wpisów albo wszystkich skrótów jest za długa. Jeden podpisany skrót całej listy wykrywa każdą zmianę, bo skrót zależy od każdego bajtu (wykład 6, SHA-256), ale żeby go przeliczyć, Alice znowu potrzebuje całej listy. Chcemy jednego podpisanego skrótu i krótkiego dowodu dla jednego wpisu. Rozwiązanie: drzewo skrótów, zbudowane krok po kroku.}
 \end{frame}
 
-\begin{frame}{A Merkle tree}
-  \begin{center}\begin{tikzpicture}\mtree{}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}\end{tikzpicture}\end{center}
+\begin{frame}{Building the tree, step 1: the leaves}
+  \begin{center}\begin{tikzpicture}\mtree[A0,A1,A2,A3,B0,B1,R]{L0,L1,L2,L3,L4,L5,L6,L7}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}\end{tikzpicture}\end{center}
   \vfill
-  \bigdef{\textbf{Merkle tree}: hash every entry (the leaves), then hash the hashes in pairs, level by level,\\ up to one hash: the \textbf{root}.}
-  \begin{center}\small A leaf: $H(\text{certificate})$. \quad A parent: $H(\text{left} \,\|\, \text{right})$. \quad Ralph Merkle, 1979.\end{center}
-  \say{Drzewo skrótów. Na dole wpisy logu, tu osiem certyfikatów. Każdy wpis ma swój skrót (liść). Dwa sąsiednie skróty sklejamy i hashujemy: to ich rodzic. Tak poziom po poziomie, aż zostanie jeden skrót: korzeń. Log podpisuje tylko korzeń, 32 bajty, niezależnie od liczby wpisów. Prawdziwy log dodaje jeszcze jeden bajt przed danymi (0x00 dla liścia, 0x01 dla rodzica, RFC 6962), żeby liścia nie dało się pomylić z węzłem; na slajdach go pomijamy.}
+  \begin{center}\small Each certificate in the log gets its hash: a \textbf{leaf}.\\[3pt]
+    \normalsize leaf $= H(\text{certificate})$\end{center}
+  \keymsg{Each entry of the list becomes one short hash, 32 bytes.}
+  \say{Budujemy drzewo skrótów (drzewo Merkle, Ralph Merkle, 1979) dla logu z ośmioma certyfikatami. Krok 1: każdy certyfikat w liście dostaje swój skrót SHA-256. To są liście drzewa, pomarańczowe; wyższe poziomy jeszcze nie istnieją (szare, przerywane). Prawdziwy log dodaje jeszcze jeden bajt przed danymi (0x00 dla liścia, 0x01 dla rodzica, RFC 6962), żeby liścia nie dało się pomylić z węzłem; na slajdach go pomijamy.}
+\end{frame}
+
+\samedot
+\begin{frame}{Building the tree, step 2: pairs}
+  \begin{center}\begin{tikzpicture}\mtree[R]{A0,A1,A2,A3,B0,B1}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}\end{tikzpicture}\end{center}
+  \vfill
+  \begin{center}\small Two neighbouring hashes are glued together and hashed: their \textbf{parent}. Then the same, level by level.\\[3pt]
+    \normalsize parent $= H(\text{left} \,\|\, \text{right})$\end{center}
+  \keymsg{Each level has half as many hashes as the level below.}
+  \say{Krok 2: dwa sąsiednie skróty sklejamy (lewy najpierw, znak dwóch kresek to sklejenie bajtów) i hashujemy: wychodzi ich rodzic. Z ośmiu liści cztery rodziców, z czterech dwa. Kolejność ma znaczenie: H(lewy || prawy) to co innego niż H(prawy || lewy).}
+\end{frame}
+
+% CHECKED: read 25 Nov 2026: RFC 6962, sections 2.1 (Merkle Tree Hash), 3.5 (Signed Tree Head: tree_size, timestamp, sha256_root_hash, signed)
+\samedot
+\begin{frame}{Building the tree, step 3: the root}
+  \begin{center}\begin{tikzpicture}
+    \mtree{R}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}
+    \node[font=\small\bfseries, text=AccentOrange, right=0.2cm] at (R.east) {the root \quad \textcolor{nInk}{\faPen\ signed by the log server, with ``8 entries''}};
+  \end{tikzpicture}\end{center}
+  \vfill
+  \begin{center}\small One hash remains on top: the \textbf{root}. The log server signs only the root and publishes it\\
+    with the number of entries: the \textbf{Signed Tree Head (STH)}.\end{center}
+  \keymsg{32 bytes and one signature stand for the whole list.}
+  \say{Krok 3: zostaje jeden skrót, korzeń. Serwer logu podpisuje tylko korzeń, razem z liczbą wpisów i czasem: to Signed Tree Head, STH (RFC 6962, 3.5). Korzeń ma 32 bajty niezależnie od tego, czy log ma osiem wpisów, czy pół miliarda. Każdy, kto zapisze sobie STH, ma krótki, podpisany odcisk całej listy.}
 \end{frame}
 
 \samedot
@@ -1476,25 +1562,63 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \begin{center}\begin{tikzpicture}\mtree{L5,A2,B1,R}{}{cert 0,cert 1,cert 2,cert 3,cert 4,\textcolor{sPinkText}{\textbf{changed}},cert 6,cert 7}\end{tikzpicture}\end{center}
   \vfill
   \begin{center}\small A new leaf hash, so a new parent, \ldots, so a new root (\textcolor{AccentOrange}{\textbf{orange}}).\\
-    To keep the old root, the log would need another input with the same hash, which nobody can find for SHA-256.\end{center}
+    To keep the old signed root, it would need another input with the same hash: nobody can find one for SHA-256.\end{center}
   \keymsg{The root depends on every entry: change or remove one and the signed root no longer fits.}
-  \say{Log zmienia albo usuwa wpis 5. Zmienia się skrót liścia, potem jego rodzic, potem następny, aż do korzenia (pomarańczowe). Korzeń, który log wcześniej podpisał, już nie pasuje. Żeby zachować stary korzeń, log musiałby znaleźć inne dane o tym samym skrócie co dane już w drzewie (drugi przeciwobraz; to trudniejsze nawet niż kolizja z wykładu 7), a dla SHA-256 nikt tego nie umie.}
+  \say{Teraz nieuczciwy serwer logu zmienia albo usuwa stary wpis 5. Zmienia się skrót liścia, potem jego rodzic, potem następny, aż do korzenia (pomarańczowe). Korzeń, który serwer wcześniej podpisał, już nie pasuje. Żeby zachować stary korzeń, musiałby znaleźć inne dane o tym samym skrócie co dane już w drzewie (drugi przeciwobraz; to trudniejsze nawet niż kolizja z wykładu 7), a dla SHA-256 nikt tego nie umie.}
+\end{frame}
+
+\begin{frame}{Is my certificate in the log? Step 1: the proof}
+  \begin{center}\scalebox{0.9}{\begin{tikzpicture}
+    \mtree{}{L4,A3,B0}{cert 0,cert 1,cert 2,cert 3,cert 4,\textbf{Bob's},cert 6,cert 7}
+    \foreach \n/\m in {L4/1, A3/2, B0/3} \node[font=\scriptsize\bfseries, text=sTealText] at (\n) {\m};
+    \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at ([xshift=-0.15cm]R.west) {\faPen\ signed root (STH)};
+    \node[font=\small, text=nInk, anchor=west, opacity=0] at (8.7,2.60) {start: $h = H(\text{Bob's certificate})$};
+    \node[font=\small, text=nInk, anchor=west, opacity=0] at (8.7,2.00) {$h = H(\textcolor{sTealText}{\mathbf{1}} \,\|\, h)$\quad \scriptsize 1 on the left};
+    \node[font=\small, text=nInk, anchor=west, opacity=0] at (8.7,1.40) {$h = H(h \,\|\, \textcolor{sTealText}{\mathbf{2}})$\quad \scriptsize 2 on the right};
+    \node[font=\small, text=nInk, anchor=west, opacity=0] at (8.7,0.80) {$h = H(\textcolor{sTealText}{\mathbf{3}} \,\|\, h)$\quad \scriptsize 3 on the left};
+  \end{tikzpicture}}\end{center}
+  \vfill
+  \begin{center}\small Bob's certificate is cert 5 of the log. Alice has it and the signed root. The log server sends only\\
+    the 3 \textcolor{sTealText}{\textbf{teal}} hashes: the neighbours on the path from Bob's leaf to the root.\end{center}
+  \keymsg{The proof is one neighbour hash per level, not the list.}
+  \say{Dowód obecności (inclusion proof), krok po kroku. Alice dostała od serwera Boba jego certyfikat, a podpisany korzeń (STH) zna z logu. Pyta serwer logu: czy ten certyfikat jest w liście? Serwer nie wysyła listy, tylko trzy skróty (turkusowe, z numerami 1, 2, 3): na każdym poziomie sąsiada węzła na drodze od liścia Boba do korzenia, i po której stronie ten sąsiad stoi.}
 \end{frame}
 
 \samedot
-\begin{frame}{Is my certificate in the log? A short proof}
-  \begin{center}\scalebox{0.8}{\begin{tikzpicture}\mtree{L5,A2,B1,R}{L4,A3,B0}{cert 0,cert 1,cert 2,cert 3,cert 4,\textbf{Bob's},cert 6,cert 7}\end{tikzpicture}}\end{center}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.56\textwidth}
-      \small Alice has Bob's certificate and the signed root. The log sends the \textcolor{sTealText}{\textbf{teal}} hashes:
-      one per level. Alice computes the \textcolor{AccentOrange}{\textbf{orange}} path herself, up to the root.
-    \column{0.40\textwidth}
-      \small Her result = the signed root \ok: the certificate is in the log.\\[2pt]
-      $n$ entries: $\log_2 n$ hashes; a billion entries: 30.
-  \end{columns}
-  \vspace{0.1cm}
-  \keymsg{A proof is the neighbour on every level: Alice hashes her way up and must reach the signed root.}
-  \say{Dowód obecności (inclusion proof). Alice ma certyfikat Boba i podpisany korzeń. Log wysyła jej trzy skróty (turkusowe): na każdym poziomie skrót sąsiada na ścieżce. Alice liczy sama: skrót certyfikatu, potem rodzica z sąsiadem i tak do góry. Jeśli wyjdzie podpisany korzeń, certyfikat jest w logu. Dla n wpisów dowód ma log2 n skrótów: dla miliarda wpisów 30 skrótów, około 1 KB, zamiast całego logu. Symulator z linku (krok 7) pokazuje to na drzewie transakcji z wykładu 6.}
+\begin{frame}{Is my certificate in the log? Step 2: Alice hashes upwards}
+  \begin{center}\scalebox{0.9}{\begin{tikzpicture}
+    \mtree{L5,A2,B1}{L4,A3,B0}{cert 0,cert 1,cert 2,cert 3,cert 4,\textbf{Bob's},cert 6,cert 7}
+    \foreach \n/\m in {L4/1, A3/2, B0/3} \node[font=\scriptsize\bfseries, text=sTealText] at (\n) {\m};
+    \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at ([xshift=-0.15cm]R.west) {\faPen\ signed root (STH)};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,2.60) {start: $h = H(\text{Bob's certificate})$};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,2.00) {$h = H(\textcolor{sTealText}{\mathbf{1}} \,\|\, h)$\quad \scriptsize 1 on the left};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,1.40) {$h = H(h \,\|\, \textcolor{sTealText}{\mathbf{2}})$\quad \scriptsize 2 on the right};
+    \node[font=\small, text=nInk, anchor=west, opacity=0] at (8.7,0.80) {$h = H(\textcolor{sTealText}{\mathbf{3}} \,\|\, h)$\quad \scriptsize 3 on the left};
+  \end{tikzpicture}}\end{center}
+  \vfill
+  \begin{center}\small Alice computes the \textcolor{AccentOrange}{\textbf{orange}} path herself: each time she glues the neighbour\\
+    from the proof on the side the proof says, and hashes.\end{center}
+  \keymsg{Alice trusts only her own hashing: the log server just supplies the neighbours.}
+  \say{Krok 2: Alice liczy sama. Zaczyna od skrótu certyfikatu Boba: liść 5. Sąsiad 1 stoi po lewej, więc rodzic to H(1 || h). Sąsiad 2 stoi po prawej: H(h || 2). Tak samo w zadaniu 5, krok 4: kod sprawdza stronę i skleja w dobrej kolejności. Pomylona strona daje inny skrót, więc dowód by nie przeszedł.}
+\end{frame}
+
+\samedot
+\begin{frame}{Is my certificate in the log? Step 3: compare with the signed root}
+  \begin{center}\scalebox{0.9}{\begin{tikzpicture}
+    \mtree{L5,A2,B1,R}{L4,A3,B0}{cert 0,cert 1,cert 2,cert 3,cert 4,\textbf{Bob's},cert 6,cert 7}
+    \foreach \n/\m in {L4/1, A3/2, B0/3} \node[font=\scriptsize\bfseries, text=sTealText] at (\n) {\m};
+    \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at ([xshift=-0.15cm]R.west) {\faPen\ signed root (STH)};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,2.60) {start: $h = H(\text{Bob's certificate})$};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,2.00) {$h = H(\textcolor{sTealText}{\mathbf{1}} \,\|\, h)$\quad \scriptsize 1 on the left};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,1.40) {$h = H(h \,\|\, \textcolor{sTealText}{\mathbf{2}})$\quad \scriptsize 2 on the right};
+    \node[font=\small, text=nInk, anchor=west, opacity=1] at (8.7,0.80) {$h = H(\textcolor{sTealText}{\mathbf{3}} \,\|\, h)$\quad \scriptsize 3 on the left};
+    \node[font=\small\bfseries, text=aExec, anchor=west] at (8.7,0.0) {$=$ the signed root \ok};
+  \end{tikzpicture}}\end{center}
+  \vfill
+  \begin{center}\small Her result equals the signed root: Bob's certificate is in the log. 3 hashes for 8 entries;\\
+    $n$ entries: $\log_2 n$ hashes, about 30 for a billion. A fake certificate gives another root (Task 5).\end{center}
+  \keymsg{The same root means the same list: one entry checked with a few hashes.}
+  \say{Krok 3: ostatnie sklejenie z sąsiadem 3 daje korzeń. Jeśli równa się podpisanemu korzeniowi, certyfikat Boba jest w tej samej liście, którą serwer podpisał. Dla n wpisów dowód ma log2 n skrótów: dla miliarda wpisów 30 skrótów, około 1 KB, zamiast całej listy. Certyfikat atakującego ma inny skrót liścia, więc ta sama droga prowadzi do innego korzenia: zadanie 5 pokaże to na liczbach.}
 \end{frame}
 
 \begin{frame}{Task 5: is Bob's certificate in the log?}
@@ -1526,32 +1650,88 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
   \say{Korzeń policzony przez studenta zgadza się z podpisanym. Dowód dla Boba to trzy skróty: liść dave.example, rodzic www.apple.com i www.coventry.ac.uk, lewa połowa drzewa. Certyfikat atakującego ma inny skrót, więc cała ścieżka i korzeń są inne. Zapytać salę: ile skrótów dla miliona wpisów? 20, bo 2 do 20 to około miliona (to samo co na slajdzie z dowodem: miliard to 30).}
 \end{frame}
 
+% the tree of 8 entries grows: \mgrow{1} adds cert 8, \mgrow{2} adds cert 9 (RFC 6962, 2.1: n entries are split into
+%   the largest power of two smaller than n and the rest, so 9 = 8 + 1 and 10 = 8 + 2; the old tree of 8 stays whole on the left)
+\newcommand{\mgrow}[1]{%
+  \begin{tikzpicture}
+    \mtree{}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}
+    \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at ([xshift=-0.15cm]R.west) {root of 8: stays};
+    \draw[decorate, decoration={brace, mirror, amplitude=5pt}, nLine, thick] (-0.45,-0.75) -- (8.15,-0.75)
+      node[midway, below=6pt, font=\scriptsize, text=nInk] {the tree of 8: unchanged};
+    \ifnum#1=1
+      \node[mpath] (N8) at (9.4,0) {}; \node[font=\scriptsize, text=AccentOrange, below=0.08cm] at (9.4,-0.25) {\textbf{cert 8}};
+      \node[mpath] (NR) at (6.6,4.1) {};
+      \draw[nLine, thick] (NR.south) -- (R.north); \draw[nLine, thick] (NR.south) -- (N8.north);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=west] at ([xshift=0.15cm]NR.east) {root of 9 (new)};
+    \else
+      % the root of 9 from the slide before: no longer a node of the tree
+      \node[mnode, dashed, draw=nInk, fill=white] (G9) at (6.6,4.1) {};
+      \draw[nLine, thick, dashed] (G9.south) -- (R.north); \draw[nLine, thick, dashed] (G9.south) -- (9.4,0.25);
+      \node[font=\scriptsize, text=nInk, anchor=north, align=center, fill=white, inner sep=1pt] at ([yshift=-0.08cm]G9.south) {root of 9\\(replaced)};
+      \node[mnode] (N8) at (9.4,0) {};
+      \node[font=\scriptsize, text=nInk, below=0.08cm, align=center] at (9.4,-0.25) {cert 8};
+      \node[mpath] (N9) at (10.5,0) {}; \node[font=\scriptsize, text=AccentOrange, below=0.08cm] at (10.5,-0.25) {\textbf{cert 9}};
+      \node[mpath] (P89) at (9.95,1.0) {};
+      \node[font=\scriptsize, text=AccentOrange, anchor=west] at ([xshift=0.1cm]P89.east) {parent of 8 and 9};
+      \draw[nLine, thick] (P89.south) -- (N8.north); \draw[nLine, thick] (P89.south) -- (N9.north);
+      \node[mpath] (NR) at (6.6,5.2) {};
+      \draw[nLine, thick] (NR.south) -- (R.north); \draw[nLine, thick] (NR.south) -- (P89.north);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=west] at ([xshift=0.15cm]NR.east) {root of 10 (new)};
+    \fi
+  \end{tikzpicture}}
+
+\begin{frame}{The log grows: cert 8 arrives}
+  \begin{center}\scalebox{0.64}{\mgrow{1}}\end{center}
+  \vfill
+  \begin{center}\small The tree of 8 entries stays exactly as it was, with its root.\\
+    The new leaf goes next to it, and a new root joins the two: root of 9 $= H(\text{root of 8} \,\|\, \text{leaf 8})$.\end{center}
+  \keymsg{A new certificate adds a leaf and a new root; the tree of 8 stays inside, untouched.}
+  \say{Serwer logu tylko dopisuje na końcu. Mamy drzewo z ośmioma wpisami i jego podpisany korzeń. Przychodzi cert 8: dostaje liść, a nowy korzeń to skrót starego korzenia sklejonego z nowym liściem. Całe drzewo 8 wpisów zostaje w środku, bit w bit takie samo, a serwer logu podpisuje nowy korzeń, korzeń 9, z liczbą 9: nowe STH. Tak to robi RFC 6962 (2.1): lista o n wpisach dzieli się na lewą część o rozmiarze największej potęgi dwójki mniejszej od n i resztę; 9 = 8 + 1.}
+\end{frame}
+
+\samedot
+\begin{frame}{The log grows: cert 9 arrives}
+  \begin{center}\scalebox{0.64}{\mgrow{2}}\end{center}
+  \vfill
+  \begin{center}\small cert 9 pairs with cert 8: parent $= H(\text{leaf 8} \,\|\, \text{leaf 9})$; root of 10 $= H(\text{root of 8} \,\|\, \text{parent})$.\\
+    The root of 9 is no longer a node, but whoever saved it can still check it: $H(\text{root of 8} \,\|\, \text{leaf 8})$.\end{center}
+  \keymsg{The root of 8 stays inside; the root of 9 is replaced, but can still be checked from the new tree.}
+  \say{Przychodzi cert 9. Tworzy parę z cert 8, ich rodzic to skrót obu liści, a korzeń 10 łączy korzeń 8 z tym rodzicem (10 = 8 + 2). Drzewo 8 wpisów znowu się nie zmienia. Korzeń 9 z poprzedniego slajdu przestaje być węzłem drzewa (szary zarys), ale nie przepada: serwer go podpisał, monitory go zapisały, a każdy może go odtworzyć z korzenia 8 i liścia 8, które są w nowym drzewie, i porównać. Na tym polega dowód spójności (consistency proof) z następnego slajdu. To jest klucz do następnego slajdu: każdy, kto zapisał wczorajszy korzeń, może z dzisiejszego drzewa sprawdzić, że serwer logu niczego nie usunął ani nie zmienił. Przy 16 wpisach drzewo znów jest pełne i cała historia się powtarza o poziom wyżej.}
+\end{frame}
+
 % CHECKED: read 25 Nov 2026: RFC 6962, sections 2.1.1 (audit path), 2.1.2 (consistency proofs), 3.5 (Signed Tree Head), 5 (monitors and auditors)
 \begin{frame}{Why a log cannot cheat}
   \vfill
   \begin{columns}[c,onlytextwidth]
     \column{0.55\textwidth}
       \centering
-      \scalebox{0.85}{\begin{tikzpicture}
-        \mtree{B0}{B1}{0,1,2,3,new,new,new,new}
-        \node[container, draw=AccentOrange, line width=1.2pt, fit=(B0)(L0)(L3), inner sep=0.12cm] (old) {};
-        \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=south west] at (old.north west) {yesterday: 4 entries, its root};
-        \node[font=\scriptsize\bfseries, text=nInk, right=0.15cm] at (R.east) {today's root};
+      \scalebox{0.62}{\begin{tikzpicture}
+        \mtree{}{}{cert 0,cert 1,cert 2,cert 3,cert 4,cert 5,cert 6,cert 7}
+        \node[mnode] (N8) at (9.4,0) {}; \node[font=\scriptsize, text=nInk, below=0.08cm] at (9.4,-0.25) {cert 8};
+        \node[mnode] (N9) at (10.5,0) {}; \node[font=\scriptsize, text=nInk, below=0.08cm] at (10.5,-0.25) {cert 9};
+        \node[mnode] (P89) at (9.95,1.0) {};
+        \draw[nLine, thick] (P89.south) -- (N8.north); \draw[nLine, thick] (P89.south) -- (N9.north);
+        \node[mpath] (NR) at (6.6,4.2) {};
+        \draw[nLine, thick] (NR.south) -- (R.north); \draw[nLine, thick] (NR.south) -- (P89.north);
+        \coordinate (lb) at ([yshift=-0.55cm]L0.south);
+        \node[container, draw=AccentOrange, line width=1.2pt, fit=(R)(L0)(L7)(lb), inner sep=0.15cm] (old) {};
+        \node[font=\small\bfseries, text=AccentOrange, anchor=north west, align=left] at ([shift={(0.1,-0.05)}]old.north west) {yesterday:\\8 entries,\\signed root};
+        \node[font=\small\bfseries, text=nInk, anchor=west] at ([xshift=0.15cm]NR.east) {today: 10 entries, signed root};
       \end{tikzpicture}}
     \column{0.43\textwidth}
-      \stepbox{Signed Tree Head (STH)}{every few hours the log signs its root and the number of entries}
-      \stepbox{Monitors keep the signed roots}{yesterday's root must still be a part of today's tree}
-      \probbox{An entry removed or changed}{yesterday's root no longer fits: everybody who kept it sees the lie}
+      \stepbox{Monitors keep every signed root}{each STH, with its number of entries}
+      \stepbox{Today's tree contains yesterday's}{a few hashes prove it (a consistency proof)}
+      \probbox{An entry removed, or another list for Bob}{the signed roots no longer fit together: everybody who kept them sees the lie}
   \end{columns}
   \vfill
-  \keymsg{The log signs its root, and others keep it: a log can only add entries, never take one away unnoticed.}
-  \say{Teraz cała sztuczka logu. Korzeń zależy od każdego wpisu. Log co kilka godzin podpisuje korzeń razem z liczbą wpisów (Signed Tree Head), a monitory i przeglądarki te podpisane korzenie zapisują. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać. Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali.}
+  \keymsg{The log server signs its roots, and others keep them: it can only add entries, never take one away unnoticed.}
+  \say{Teraz cała sztuczka logu. Korzeń zależy od każdego wpisu. Serwer logu co jakiś czas publikuje nowe STH (podpisany korzeń z liczbą wpisów), a monitory i przeglądarki te podpisane korzenie zapisują. Ten sam log co na dwóch poprzednich slajdach: wczoraj 8 wpisów i podpisany korzeń 8, dziś 10 wpisów i podpisany korzeń 10. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać (consistency proof). Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali.}
 \end{frame}
 
 \begin{frame}{Bob's monitor in practice}
   \vfill
   \begin{center}
-    \begin{tikzpicture}
+    \scalebox{0.82}{\begin{tikzpicture}
       \node[draw=nLine, thick, fill=white, rounded corners=4pt, minimum width=11cm, minimum height=3.1cm] (w) at (0,0) {};
       \fill[nFill] ([shift={(0.05,-0.05)}]w.north west) rectangle ([shift={(-0.05,-0.6)}]w.north east);
       \node[draw=nLine, fill=white, rounded corners=6pt, minimum width=8cm, font=\scriptsize\ttfamily, anchor=north] at ([yshift=-0.1cm]w.north) {crt.sh/?q=bob.example};
@@ -1560,20 +1740,23 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
          \hl{2027-03-03\quad Other CA\quad\quad\quad\ \ \ bob.example}};
       \node[font=\small\bfseries, text=AccentOrange] at (3.9,-1.0) {\faExclamationTriangle\ not mine!};
       \node[font=\tiny, text=gray, anchor=south east] at (w.south east) {example data};
-    \end{tikzpicture}
+    \end{tikzpicture}}
   \end{center}
   \vfill
-  \stepbox{Monitors}{send an e-mail for every new certificate with your name.}
+  \begin{columns}[t,onlytextwidth]
+    \column{0.48\textwidth}\stepbox{1 Search: no tree needed}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright read every new entry of all logs, search \texttt{bob.example}, send Bob an e-mail (crt.sh and others do it).}}
+    \column{0.48\textwidth}\stepbox{2 Check the log: the tree}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright the entries give the signed root, and every new root contains the old one: the same, complete list for all.}}
+  \end{columns}
   \probbox{Side effect}{every name in a public certificate is public (\texttt{vpn.bob.example}, \texttt{test.bob.example}).}
-  \keymsg{With CT, Bob can see every certificate issued for his name.}
-  \say{crt.sh to darmowa wyszukiwarka w logach CT prowadzona przez Sectigo; dane na slajdzie są przykładowe. Dzięki CT wykryto wiele źle wystawionych certyfikatów. Skutek uboczny: logi zdradzają nazwy serwerów, więc nazwy wewnętrzne lepiej trzymać w prywatnym PKI.}
+  \keymsg{The promise of every SCT is checked: a certificate that Alice accepted is in the list, and Bob finds it.}
+  \say{Wracamy do pierwszego slajdu tej części: SCT było tylko obietnicą. Monitor robi dwie osobne rzeczy. Pierwsza to zwykłe szukanie: czyta każdy nowy wpis wszystkich logów i szuka bob.example; do tego drzewo nie jest potrzebne. Druga to sprawdzenie samego logu: z wpisów liczy korzeń i porównuje z podpisanym, a każdy nowy korzeń musi zawierać stary; dzięki temu wie, że czyta tę samą, kompletną listę co wszyscy, w tym przeglądarki, które sprawdzają SCT. Nieuczciwy serwer logu nie ukryje certyfikatu atakującego: albo wpis jest w liście i Bob go znajdzie, albo podpisane korzenie się nie zgadzają i oszustwo wychodzi na jaw. Monitory wysyłają też e-mail przy każdym nowym certyfikacie z naszą nazwą. crt.sh to darmowa wyszukiwarka w logach CT prowadzona przez Sectigo; dane na slajdzie są przykładowe. Dzięki CT wykryto wiele źle wystawionych certyfikatów. Skutek uboczny: logi zdradzają nazwy serwerów, więc nazwy wewnętrzne lepiej trzymać w prywatnym PKI.}
 \end{frame}
 
 % ======================================================================
 \section{Revocation}
 % ======================================================================
 
-\begin{frame}{Step 6: in use. A certificate cannot be called back}
+\begin{frame}{Stage 6: in use. A certificate cannot be called back}
   \begin{center}\scalebox{0.65}{\lifebar{6}}\end{center}
   \vfill
   \begin{center}
@@ -1591,7 +1774,7 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
   \end{center}
   \vfill
   \keymsg{Once signed, the certificate works until \texttt{notAfter}: the CA cannot take it back.}
-  \say{Krok 6, używanie. Trusty CA podpisuje certyfikat carol.example raz. Potem kopie są wszędzie: na serwerze Carol, w przeglądarce Alice, w każdej innej przeglądarce, która odwiedziła stronę, w pamięci podręcznej, w logach CT. To zwykły plik z podpisem; CA nie ma jak go zabrać z powrotem ani zmienić. Przeglądarka przy każdym połączeniu sprawdza podpisy, nazwę i daty, jak w zadaniu 1 (szczegóły: wykład 11), i certyfikat przechodzi aż do notAfter. Pytanie na następny slajd: co, jeśli w tym czasie coś pójdzie źle?}
+  \say{Etap 6, używanie. Trusty CA podpisuje certyfikat carol.example raz. Potem kopie są wszędzie: na serwerze Carol, w przeglądarce Alice, w każdej innej przeglądarce, która odwiedziła stronę, w pamięci podręcznej, w logach CT. To zwykły plik z podpisem; CA nie ma jak go zabrać z powrotem ani zmienić. Przeglądarka przy każdym połączeniu sprawdza podpisy, nazwę i daty, jak w zadaniu 1 (szczegóły: wykład 11), i certyfikat przechodzi aż do notAfter. Pytanie na następny slajd: co, jeśli w tym czasie coś pójdzie źle?}
 \end{frame}
 
 % CHECKED: 1 Nov 2026 + 200 days = 20 May 2027 (python3: date(2026,11,1)+timedelta(200)); 10 Nov = day 9;
@@ -1662,32 +1845,99 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
   \say{CA nie może zmienić certyfikatu, który już jest u klientów. Może tylko ogłosić: tego nie ufajcie. Najpierw zapytać salę: jak ta wiadomość mogłaby dotrzeć do Alice? Zebrać pomysły, dopiero potem pokazać trzy kafelki. Lista (CRL) i pytanie (OCSP) to dwa klasyczne sposoby; trzeci to w ogóle nie odwoływać, tylko wydawać certyfikaty tak krótkie, że wygasną, zanim wiadomość by dotarła. W tej kolejności przez nie przejdziemy.}
 \end{frame}
 
-% CHECKED: checks/real/we1_shard.crl (curl http://c.pki.goog/we1/7IsZmIhZCHs.crl, 15 Nov 2026): 347 bytes,
-%   v2, ecdsa-with-SHA256, Last Update Nov 15 13:20:18 2026, Next Update Nov 25 12:20:17 2026, CRL Number 520,
-%   1 entry: ACC40C19689A00140E48249D35E48D46 revoked Nov 3 02:28:23 2026, no reason code
-\begin{frame}{A CRL: a signed list}
+% the toy data of Task 6 (CHECKED 2026-11-30: openssl x509 / openssl crl on Task6/files): bob.pem serial 1001, carol.pem serial 1002,
+%   both issued by "O = Trusty CA, CN = Trusty Issuing CA 1"; crl.pem: Last Update Nov 15 00:00:00 2026, Next Update Dec 31 2027,
+%   entries 0FFE (revoked Sep 2 2026) and 1002 (revoked Nov 10 09:30:00 2026, Key Compromise); old_crl.pem: Last Update Oct 1 2026,
+%   Next Update Oct 8 2026, only 0FFE; fake_crl.pem: the same dates as crl.pem, only 0FFE, a bad signature.
+%   carol.pem has no CRL address: the address http://crl.trusty-ca.example/issuing1.crl on the slides is an example
+\begin{frame}{The idea: a list of revoked certificates}
   \vfill
   \begin{center}
-    \begin{tikzpicture}
-      \node[revdoc, text width=9.6cm, font=\footnotesize] (c) at (0,0) {%
-        {\large\faList}\ \textbf{Certificate Revocation List} (version 2)\\[4pt]
-        \begin{tabular}{@{}ll@{}}
-          Issuer & \texttt{CN = WE1} (Google Trust Services)\\
-          Last Update & 15 Nov 2026 13:20:18\\
-          Next Update & 25 Nov 2026 12:20:17\\
-          \midrule
-          \texttt{ACC40C19689A00140E48249D35E48D46} & revoked 3 Nov 2026 02:28
-        \end{tabular}};
-      \node[smallcard=sBrown, anchor=north, text width=9.4cm] at ([yshift=-0.12cm]c.south)
-        {\casig{Signature of \textbf{WE1}}\quad \texttt{ecdsa-with-SHA256}};
+    \begin{tikzpicture}[>=Stealth]
+      \canode{ca}{0,0}{sBrown}{Trusty Issuing CA 1}
+      \node[revdoc, font=\small, align=left] (l) at (4.6,0) {\faList\ \textbf{revoked:}\\[2pt]\texttt{0x0FFE}\\\texttt{\textcolor{AccentOrange}{\textbf{0x1002}}}\ \scriptsize (Carol)};
+      \draw[data] (ca.east) -- node[above, font=\scriptsize] {publishes} (l.west);
+      \cert{c}{11.6,0.95}{sTeal}{2.9cm}{carol.example}{serial \texttt{0x1002}}
+      \personnode{al}{8.6,0}{sIndigo}{Alice's browser}
+      \draw[data] (c.west |- al.east) -- node[above, font=\scriptsize] {gets} (al.east);
+      \draw[data] (al.west) -- node[above, font=\scriptsize] {\textcolor{AccentOrange}{\faSearch}\ 0x1002?} (l.east);
+      \node[font=\small\bfseries, text=aWrite, below=0.45cm of allbl] {\nok\ on the list: revoked};
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\small The certificate of www.coventry.ac.uk names this list in its extension \textbf{CRL Distribution Points}:\\
-    \texttt{http://c.pki.goog/we1/7IsZmIhZCHs.crl}, downloaded on 15 Nov 2026: \textbf{347 bytes}.\par}
+  \bigdef{\textbf{CRL} (Certificate Revocation List): the serial numbers of the certificates a CA has revoked,\\ published by that CA.}
+  \keymsg{If the serial number of the certificate is on the CA's list, Alice does not trust it.}
+  \say{Pierwszy sposób z kafelków: lista. Trusty Issuing CA 1, które wystawiło certyfikat Carol, publikuje listę numerów seryjnych, które odwołało. Na liście jest numer certyfikatu Carol, 0x1002 (odwołany 10 listopada), i jakiś inny, 0x0FFE (ta sama lista co w zadaniu 6). Alice dostaje od serwera certyfikat carol.example, czyta jego numer seryjny i szuka go na liście. Jest: nie ufa. Numer seryjny wystarczy, bo jedno CA nigdy nie nadaje dwóm certyfikatom tego samego numeru. Zanim to zadziała, trzy pytania: skąd Alice wie, gdzie jest lista, i co, jeśli ktoś podsunie jej fałszywą albo starą listę?}
+\end{frame}
+
+\samedot
+\begin{frame}{Where does Alice find the list?}
   \vfill
-  \keymsg{A CRL: the serial numbers a CA has revoked, signed by the CA.}
-  \say{Lista ma tego samego wystawcę co certyfikaty i jest przez niego podpisana, więc nikt nie może jej podrobić. Last Update i Next Update to okno ważności listy: następna wyjdzie najpóźniej 25 listopada. Kod przyczyny nie jest obowiązkowy; ten wpis go nie ma. CRL Distribution Points to rozszerzenie certyfikatu z adresem listy, na której jego CA ogłasza odwołania.}
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \cert{c}{0,1.3}{sTeal}{6.2cm}{carol.example}{%
+        \textbf{Serial:} \texttt{0x1002}\quad \textbf{Issuer:} Trusty Issuing CA 1\\[2pt]
+        \textbf{the address of its list:}\\ \texttt{\hl{http://crl.trusty-ca.example/issuing1.crl}}\\[2pt]
+        \casig{signed by Trusty Issuing CA 1}}
+      \node[revdoc, font=\small, align=left] (l) at (7.8,0) {\faList\ \textbf{revoked:}\\[2pt]\texttt{0x0FFE}\\\texttt{0x1002}};
+      \draw[hlarrow] (c.east) -- node[above, font=\scriptsize, text=nInk, align=center] {Alice downloads\\from this address} (l.west);
+      \node[font=\scriptsize, text=gray, below=0.1cm of c] {(an example address)};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\small The CA writes the address of its list into every certificate it issues, under its own signature.\end{center}
+  \keymsg{Alice reads the address of the list from the certificate itself.}
+  \say{CA wpisuje adres swojej listy do każdego certyfikatu, który wystawia, już w chwili wystawienia, i podpisuje go razem z resztą certyfikatu. Dlatego nikt nie podmieni adresu: zmiana zepsułaby podpis. Alice czyta adres z certyfikatu i stamtąd pobiera listę. To pole nazywa się w certyfikacie CRL Distribution Points. Adres na slajdzie jest przykładowy: nasze zabawkowe certyfikaty z zadania 6 takiego pola nie mają, bo listy są tam w plikach obok.}
+\end{frame}
+
+\samedot
+\begin{frame}{A fake list? The list is signed}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \node[revdoc, font=\small, align=left, minimum width=4.2cm] (r) at (0,0) {\faList\ \textbf{revoked:}\\[2pt]\texttt{0x0FFE}\\\texttt{0x1002}\\[3pt]\casig{signed by Trusty Issuing CA 1}};
+      \node[revdoc, draw=sPink, font=\small, align=left, minimum width=4.2cm] (f) at (9.0,0) {\faList\ \textbf{revoked:}\\[2pt]\texttt{0x0FFE}\\\textcolor{gray}{(no Carol)}\\[3pt]\textcolor{sPinkText}{\faPen\ signed by the attacker}};
+      \node[draw=sViolet, thick, fill=sViolet!12, rounded corners=3pt, font=\small, text=nInk, inner sep=4pt, align=center] (k) at (4.5,0) {\faKey\ the CA's public key\\\scriptsize in Alice's browser};
+      \draw[data] (k) -- (r);
+      \draw[data] (k) -- (f);
+      \node[font=\small\bfseries, text=aExec, below=0.15cm of r] {\ok\ signature fits};
+      \node[font=\small\bfseries, text=aWrite, below=0.15cm of f] {\nok\ signature does not fit};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\small The attacker who has Carol's key would give Alice their own list, without Carol.\\
+    So the CA signs its list, and Alice checks the signature with the CA's public key.\end{center}
+  \keymsg{A list counts only if the CA signed it: a fake list fails the signature check.}
+  \say{Atakujący ma klucz Carol i chce, żeby Alice dalej ufała jej certyfikatowi. Najprościej podsunąć listę bez Carol. Dlatego CA podpisuje listę tym samym kluczem, którym podpisuje certyfikaty, a Alice sprawdza podpis kluczem publicznym CA, który ma już z łańcucha certyfikatu. Listy atakującego nie da się podpisać kluczem CA, więc podpis nie pasuje. W zadaniu 6 to plik fake\_crl.pem.}
+\end{frame}
+
+\samedot
+\begin{frame}{An old list? The list has dates}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth, x=0.24cm]
+      % days counted from 1 Oct 2026
+      \draw[nInk, very thick, ->] (-1,0) -- (58,0);
+      \foreach \d/\t in {0/1 Oct, 7/8 Oct, 40/10 Nov, 45/15 Nov} {
+        \draw[nInk, thick] (\d,-0.15) -- (\d,0.15);
+        \node[font=\scriptsize, text=nInk, below=0.2cm] at (\d,0) {\t};
+      }
+      \fill[nLine!50] (0,-0.1) rectangle (7,0.1);
+      \node[revdoc, font=\scriptsize, align=left, anchor=south] (o) at (3.5,0.5) {\textbf{old list}\\ Last Update 1 Oct\\ Next Update \textbf{8 Oct}\\ \texttt{0x0FFE}};
+      \node[revdoc, font=\scriptsize, align=left, anchor=south] (n) at (45,1.25) {\textbf{new list}\\ Last Update 15 Nov\\ \texttt{0x0FFE}, \texttt{0x1002}};
+      \node[text=AccentOrange, font=\normalsize] (rv) at (40,0.55) {\faBan};
+      \draw[nLine, thick] (n.south) -- (45,0.15);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, left=0.05cm of rv, align=center] {Carol\\revoked};
+      \draw[AccentOrange, line width=1.6pt] (55,-0.35) -- (55,0.35);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, below=0.2cm] at (55,0) {now};
+      \node[font=\scriptsize, text=aWrite, align=center] at (24,-1.1) {after 8 Oct the old list is too old: \nok};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\small The attacker could give Alice a real, signed, but old list, from before 10 Nov.\\
+    So each list has \textbf{Last Update} and \textbf{Next Update}; after Next Update it is too old.\end{center}
+  \keymsg{A list counts only until its Next Update: an old list without Carol is refused.}
+  \say{Druga sztuczka: prawdziwa, podpisana lista, ale stara, sprzed odwołania Carol. Podpis się zgadza, bo to naprawdę lista CA. Dlatego lista ma dwie daty: Last Update, kiedy ją wystawiono, i Next Update, do kiedy najpóźniej wyjdzie następna. CA publikuje nową listę co kilka dni, przed Next Update starej. Alice odrzuca listę, której Next Update już minął. Daty są z zadania 6: stara lista z 1 października ważna do 8 października, odwołanie Carol 10 listopada, nowa lista 15 listopada (w zadaniu jest ważna aż do końca 2027 roku, żeby zadanie działało przez cały kurs).}
 \end{frame}
 
 \samedot
@@ -1695,7 +1945,7 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \foreach \ic/\t [count=\k] in {\faDownload/{Download the list from the address in the certificate (CRL Distribution Points).},
+      \foreach \ic/\t [count=\k] in {\faDownload/{Download the list from the address in the certificate.},
           \faPen/{Check the list's \textbf{signature} with the issuer's public key.},
           \faCalendar/{Check that the list is \textbf{fresh}: now $<$ Next Update.},
           \faSearch/{Look for the certificate's \textbf{serial number}. Found: revoked.}} {
@@ -1709,10 +1959,74 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
   {\centering\small A list can be old or fake: without steps 2 and 3 the attacker wins (Task 6).\par}
   \vspace{0.1cm}
   \keymsg{A list is trusted only if it is signed by the issuer and still fresh.}
-  \say{Kroki 2 i 3 są tak samo ważne jak 4. Bez podpisu atakujący podsunie pustą listę; bez świeżości podsunie starą, sprzed odwołania. Obie sztuczki są w zadaniu 6.}
+  \say{Podsumowanie trzech poprzednich slajdów w czterech krokach. Krok 1: adres z certyfikatu. Kroki 2 i 3 są tak samo ważne jak 4. Bez podpisu atakujący podsunie listę bez Carol; bez świeżości podsunie starą, sprzed odwołania. Obie sztuczki są w zadaniu 6, a najpierw prawdziwa lista.}
+\end{frame}
+
+% CHECKED: checks/real/we1_shard.crl (curl http://c.pki.goog/we1/7IsZmIhZCHs.crl, 15 Nov 2026): 347 bytes,
+%   v2, ecdsa-with-SHA256, Last Update Nov 15 13:20:18 2026, Next Update Nov 25 12:20:17 2026, CRL Number 520,
+%   1 entry: ACC40C19689A00140E48249D35E48D46 revoked Nov 3 02:28:23 2026, no reason code
+% CHECKED 2026-11-30: openssl x509 -in Task4/coventry.pem -noout -serial: 0E2481FE791419CA0EAAADF665942B2C (not the entry above);
+%   -ext crlDistributionPoints: URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl
+\samedot
+\begin{frame}{A real CRL}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \node[revdoc, text width=7.4cm, font=\footnotesize] (c) at (0,0) {%
+        {\large\faList}\ \textbf{Certificate Revocation List}\\[4pt]
+        \begin{tabular}{@{}ll@{}}
+          Issuer & \texttt{CN = WE1} (Google Trust Services)\\
+          Last Update & 15 Nov 2026 13:20:18\\
+          Next Update & 25 Nov 2026 12:20:17\\
+          \midrule
+          \texttt{ACC40C19689A\ldots} & revoked 3 Nov 2026 02:28
+        \end{tabular}};
+      \node[smallcard=sBrown, anchor=north, text width=7.2cm] (s) at ([yshift=-0.12cm]c.south)
+        {\casig{Signature of \textbf{WE1}}\quad \texttt{ecdsa-with-SHA256}};
+      \foreach \y/\t in {0.5/{who made it: the CA of the certificate},
+          -0.25/{fresh until 25 Nov (Next Update)},
+          -0.9/{a serial number of some other certificate,\\not the one of www.coventry.ac.uk},
+          -1.55/{signed by WE1: check with its public key}} {
+        \draw[nLine, thick, -{Stealth}] (5.0,\y) -- (3.95,\y);
+        \node[anchor=west, font=\scriptsize, text=nInk, align=left] at (5.1,\y) {\t};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small The address comes from the certificate of www.coventry.ac.uk: \texttt{http://c.pki.goog/we1/7IsZmIhZCHs.crl},\\
+    downloaded on 15 Nov 2026: \textbf{347 bytes}.\par}
+  \keymsg{A real CRL has exactly the parts we needed: a signature, two dates and serial numbers.}
+  \say{Prawdziwa lista WE1, pobrana 15 listopada spod adresu z certyfikatu www.coventry.ac.uk (w certyfikacie to pole CRL Distribution Points). Każda część ma swoje zadanie z poprzednich slajdów: wystawca i podpis WE1, czyli to samo CA, które podpisało certyfikat Coventry; Last Update i Next Update, okno ważności: następna lista wyjdzie najpóźniej 25 listopada; jeden wpis, numer seryjny jakiegoś innego certyfikatu (numer Coventry zaczyna się od 0E24), odwołany 3 listopada. Kod przyczyny nie jest obowiązkowy; ten wpis go nie ma. Cała lista ma 347 bajtów; dlaczego tak mało, zobaczymy po zadaniu 6.}
+\end{frame}
+
+\begin{frame}{Task 6: check a CRL}
+  \vfill
+  \taskgoal{check two certificates against a CRL; refuse a list that is old or fake.}
+  \taskready{three CRLs (a good one, an old one, a fake one); \texttt{simpleSSL.py crl} to read them; \texttt{cryptography}.}
+  \vfill
+  \opentask{Task6}{about 12 minutes}
+  \vfill
+  \say{Około 12 minut. Najpierw bez kodu: simpleSSL crl drukuje listę (wystawca, Next Update, numery seryjne z datą i powodem), a x509 -serial numer seryjny Carol. Potem cztery kroki w kodzie: podpis listy (crl.is\_signature\_valid z kluczem publicznym CA), świeżość (now przed next\_update), szukanie numeru seryjnego (get\_revoked\_certificate\_by\_serial\_number) i data z powodem odwołania. Wszystkie wywołania są w README. Przed zadaniem zapytać: co powie stara lista o Carol, a co fałszywa?}
 \end{frame}
 
 \samedot
+\begin{frame}[fragile]{Task 6: what we saw}
+  % CHECKED 2026-11-29: Task6/solution/check_crl.py rerun (cryptography 41.0.7)
+  \vfill
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
+crl.pem       list OK (next update 2027-12-31)
+    bob.example    serial 0x1001  not revoked
+    carol.example  serial 0x1002  @REVOKED on 2026-11-10 09:30:00, reason: key_compromise@
+old_crl.pem   @REJECT the list: too old (next update was 2026-10-08)@
+fake_crl.pem  @REJECT the list: bad signature@
+\end{termout}
+  \vfill
+  {\centering\small The old list does not list Carol yet; the fake one is the attacker's, without Carol.\par}
+  \vfill
+  \keymsg{Without the signature and the freshness checks, the old and the fake list would both say ``Carol is fine''.}
+  \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i pliki trzeba wygenerować na nowo (checks/make\_files.py), a potem uruchomić rozwiązania i poprawić wyniki.}
+\end{frame}
+
 \begin{frame}{The trouble with lists}
   \vfill
   \begin{columns}[T,onlytextwidth]
@@ -1750,7 +2064,7 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
 \end{frame}
 
 % CHECKED 2026-11-30: openssl x509 -in Task4/coventry.pem -noout -ext crlDistributionPoints: URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl;
-%   the list itself: 347 bytes, 1 entry (see "A CRL: a signed list"). The other file names are not real: drawn as "another .crl"
+%   the list itself: 347 bytes, 1 entry (see "A real CRL"). The other file names are not real: drawn as "another .crl"
 \samedot
 \begin{frame}{Today: many small lists}
   \vfill
@@ -1763,45 +2077,17 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
       \node[font=\scriptsize\bfseries, text=AccentOrange, below=0.12cm of p3] {1 entry, 347 B};
       \node[font=\scriptsize, text=nInk, anchor=north west] at ([yshift=-0.12cm]p0.south west) {WE1's small lists, all at \texttt{c.pki.goog/we1/}};
       \begin{scope}[opacity=0.55]
-        \cert{g}{2.5,3.05}{sTeal}{3.6cm}{another website}{\textbf{CRL Distribution Points:}\\\texttt{\ldots/another .crl}}
+        \cert{g}{2.5,3.05}{sTeal}{3.6cm}{another website}{\textbf{the address of its list:}\\\texttt{\ldots/another .crl}}
         \draw[data] (g.south) -- (p1.north);
       \end{scope}
-      \cert{c}{7.5,3.05}{sTeal}{4.6cm}{www.coventry.ac.uk}{\textbf{Issuer:} WE1\\\textbf{CRL Distribution Points:}\\\texttt{c.pki.goog/we1/\hl{7IsZmIhZCHs.crl}}}
+      \cert{c}{7.5,3.05}{sTeal}{4.6cm}{www.coventry.ac.uk}{\textbf{Issuer:} WE1\\\textbf{the address of its list:}\\\texttt{c.pki.goog/we1/\hl{7IsZmIhZCHs.crl}}}
       \draw[hlarrow] (c.south) -- node[right, font=\scriptsize, text=nInk] {download only this one} (p3.north);
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{center}\small Small lists fix the size; the delay stays.\end{center}
   \keymsg{Each certificate says which small list to check: the client downloads only that one.}
-  \say{Dziś CA tną listę na wiele małych kawałków (po angielsku shards) i w każdym certyfikacie wpisują adres jego kawałka w rozszerzeniu CRL Distribution Points; stąd dziwna nazwa pliku z poprzednich slajdów. Klient czyta to pole w certyfikacie www.coventry.ac.uk i pobiera tylko 7IsZmIhZCHs.crl: jeden wpis, 347 bajtów. Inna strona wskazuje na inny kawałek (nazwy pozostałych plików są tu zmyślone, dlatego ,,another .crl''). Rozmiar przestaje być problemem, opóźnienie zostaje: odwołanie dociera z następną listą.}
-\end{frame}
-
-\begin{frame}{Task 6: check a CRL}
-  \vfill
-  \taskgoal{check two certificates against a CRL; refuse a list that is old or fake.}
-  \taskready{three CRLs (a good one, an old one, a fake one); \texttt{simpleSSL.py crl} to read them; \texttt{cryptography}.}
-  \vfill
-  \opentask{Task6}{about 12 minutes}
-  \vfill
-  \say{Około 12 minut. Najpierw bez kodu: simpleSSL crl drukuje listę (wystawca, Next Update, numery seryjne z datą i powodem), a x509 -serial numer seryjny Carol. Potem cztery kroki w kodzie: podpis listy (crl.is\_signature\_valid z kluczem publicznym CA), świeżość (now przed next\_update), szukanie numeru seryjnego (get\_revoked\_certificate\_by\_serial\_number) i data z powodem odwołania. Wszystkie wywołania są w README. Przed zadaniem zapytać: co powie stara lista o Carol, a co fałszywa?}
-\end{frame}
-
-\samedot
-\begin{frame}[fragile]{Task 6: what we saw}
-  % CHECKED 2026-11-29: Task6/solution/check_crl.py rerun (cryptography 41.0.7)
-  \vfill
-\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
-crl.pem       list OK (next update 2027-12-31)
-    bob.example    serial 0x1001  not revoked
-    carol.example  serial 0x1002  @REVOKED on 2026-11-10 09:30:00, reason: key_compromise@
-old_crl.pem   @REJECT the list: too old (next update was 2026-10-08)@
-fake_crl.pem  @REJECT the list: bad signature@
-\end{termout}
-  \vfill
-  {\centering\small The old list does not list Carol yet; the fake one is the attacker's, without Carol.\par}
-  \vfill
-  \keymsg{Without the signature and the freshness checks, the old and the fake list would both say ``Carol is fine''.}
-  \say{Wynik sprawdzony. Klucz Carol wyciekł 10 listopada, jak na slajdzie Carol's key leaks. Prawdziwe listy żyją kilka dni (WE1: 10), nasza dobra lista ma datę na koniec 2027, żeby zadanie działało przez cały kurs; z tego samego powodu certyfikaty prywatnego Trusty CA żyją dwa lata. Uwaga: po 31 grudnia 2027 dobra lista też będzie za stara i pliki trzeba wygenerować na nowo (checks/make\_files.py), a potem uruchomić rozwiązania i poprawić wyniki.}
+  \say{Dziś CA tną listę na wiele małych kawałków (po angielsku shards) i w każdym certyfikacie wpisują adres jego kawałka w rozszerzeniu CRL Distribution Points; stąd dziwna nazwa pliku ze slajdu A real CRL. Klient czyta to pole w certyfikacie www.coventry.ac.uk i pobiera tylko 7IsZmIhZCHs.crl: jeden wpis, 347 bajtów. Inna strona wskazuje na inny kawałek (nazwy pozostałych plików są tu zmyślone, dlatego ,,another .crl''). Rozmiar przestaje być problemem, opóźnienie zostaje: odwołanie dociera z następną listą.}
 \end{frame}
 
 % the question: OCSP
@@ -2027,7 +2313,7 @@ Authority Information Access:
     CA Issuers - URI:http://i.pki.goog/we1.crt          @<- no OCSP address@
 X509v3 CRL Distribution Points:
     Full Name:
-      URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl
+      URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl     @<- the address of the list@
 \end{termout}
   \vfill
   \say{CA/Browser Forum to grupa urzędów certyfikacji i producentów przeglądarek, która ustala reguły dla publicznych certyfikatów. OCSP zostaje w wielu firmowych systemach, ale w publicznym internecie znika. Certyfikat www.coventry.ac.uk ma już tylko adres CRL, bez adresu OCSP.}
@@ -2080,7 +2366,7 @@ X509v3 CRL Distribution Points:
 \section{Expiry and automation}
 % ======================================================================
 
-\begin{frame}{Expiry}
+\begin{frame}{Stage 8: expiry}
   \begin{center}\scalebox{0.65}{\lifebar{8}}\end{center}
   \vfill
   % CHECKED: notAfter of the leaf of www.coventry.ac.uk: Jan 11 03:29:14 2027 GMT
@@ -2098,7 +2384,7 @@ X509v3 CRL Distribution Points:
   \begin{center}\small If nobody replaces it in time, the server keeps sending the expired certificate:\\
     the server does not check the dates, only the clients do.\end{center}
   \keymsg{Expiry is exact to the second, and the server does not notice.}
-  \say{Ostatni krok życia certyfikatu. Po notAfter każdy klient odrzuca certyfikat, co do sekundy. Serwer dat nie sprawdza: jeśli nikt na czas nie wgra nowego certyfikatu, dalej wysyła wygasły, a każdy klient pokazuje błąd. Ta sekcja: certyfikaty żyją coraz krócej, więc wymiana musi być automatyczna.}
+  \say{Ostatni etap życia certyfikatu. Po notAfter każdy klient odrzuca certyfikat, co do sekundy. Serwer dat nie sprawdza: jeśli nikt na czas nie wgra nowego certyfikatu, dalej wysyła wygasły, a każdy klient pokazuje błąd. Ta sekcja: certyfikaty żyją coraz krócej, więc wymiana musi być automatyczna.}
 \end{frame}
 
 \begin{frame}{Validity is getting shorter}
@@ -2298,7 +2584,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \begin{center}\small Bob sends the CSR; the CA signs and sends back the certificate.\\
     The ACME client installs it in the web server: no person in any step.\end{center}
   \keymsg{The same five steps run again at every renewal, with nobody watching.}
-  \say{Krok 5: CSR, jak w kroku 2 życia certyfikatu, i gotowy certyfikat. Klient ACME sam wpisuje go do serwera WWW i go przeładowuje. Te same kroki program powtórzy przy każdym odnowieniu. Teraz studenci przejdą je sami w zadaniu 8.}
+  \say{Krok 5: CSR, jak w etapie 2 życia certyfikatu, i gotowy certyfikat. Klient ACME sam wpisuje go do serwera WWW i go przeładowuje. Te same kroki program powtórzy przy każdym odnowieniu. Teraz studenci przejdą je sami w zadaniu 8.}
 \end{frame}
 
 \begin{frame}{Task 8: get a certificate by ACME}
@@ -2338,35 +2624,83 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
 % source (read 30 Nov 2026): Borgolte, Fiebig, Hao, Kruegel, Vigna, "Cloud Strife: Mitigating the Security Risks of Domain-Validated
 %   Certificates", NDSS 2018; blog.apnic.net/2019/01/09/be-careful-where-you-point-to-the-dangers-of-stale-dns-records: the authors
 %   "repeatedly freed and allocated new addresses", got a target address back "within 27 minutes and 55 seconds", 702,180 domains vulnerable
-\begin{frame}{A forgotten DNS record}
+% the forgotten DNS record in four steps: \dnspic{k}; the element that changes in step k is framed in orange
+\newcommand{\dnspic}[1]{%
+  \begin{tikzpicture}[>=Stealth]
+    % the DNS record of Bob's domain
+    \node[font=\scriptsize\bfseries, text=nInk] at (0,2.35) {DNS record of bob.example};
+    \node[draw=nLine, thick, fill=white, rounded corners=2pt, font=\small\ttfamily, text=nInk, inner sep=4pt]
+      (rec) at (0,1.6) {shop.bob.example $\rightarrow$ 198.51.100.7};
+    % the cloud with the address and the server behind it
+    \node[container, minimum width=4.6cm, minimum height=3.7cm] (cloud) at (5.6,0.55) {};
+    \node[font=\small\bfseries, text=nInk, anchor=north west] at ([shift={(0.1,-0.05)}]cloud.north west) {\faCloud\ the cloud};
+    \node[hw, font=\small\ttfamily] (adr) at (5.6,1.6) {198.51.100.7};
+    \draw[data] (rec.east) -- (adr.west);
+    \ifcase#1\or
+      \node[actor=sTeal, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faServer\ Bob's shop};
+      \draw[data] (adr) -- (srv);
+    \or
+      \node[suspended=sTeal, minimum width=3.4cm, font=\small] (srv) at (5.6,-0.45) {\faServer\ deleted: nobody};
+      \draw[data, nLine, dashed] (adr) -- (srv);
+      \draw[annot] ([shift={(-0.08,-0.08)}]rec.south west) rectangle ([shift={(0.08,0.08)}]rec.north east);
+      \node[font=\small\bfseries, text=AccentOrange, below=0.12cm of rec] {forgotten: still points there};
+    \or
+      \node[actor=sPink, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faUserSecret\ the attacker's server};
+      \draw[data] (adr) -- (srv);
+      \draw[annot] ([shift={(-0.08,-0.08)}]srv.south west) rectangle ([shift={(0.08,0.08)}]srv.north east);
+      \node[font=\small\bfseries, text=AccentOrange, below=0.12cm of srv] {the next customer};
+    \or
+      \node[actor=sPink, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faUserSecret\ the attacker's server};
+      \draw[data] (adr) -- (srv);
+      \node[actor=sBrown, minimum width=2.6cm, font=\small\bfseries] (ca) at (11.0,1.6) {\faLandmark\ a CA};
+      \draw[hlarrow] (ca.south) |- node[pos=0.75, below, font=\scriptsize, text=AccentOrange, align=center] {http-01 for\\shop.bob.example} (srv.east);
+      \node[fill=sPink, draw=sPink, text=white, font=\small\bfseries, rounded corners=3pt, align=center, inner sep=4pt]
+        (crt) at (11.0,-1.75) {\faCertificate\ shop.bob.example\\\scriptsize\mdseries the attacker's key};
+      \draw[annot] ([shift={(-0.08,-0.08)}]crt.south west) rectangle ([shift={(0.08,0.08)}]crt.north east);
+      \node[font=\small\bfseries, text=aExec, left=0.15cm of crt] {\ok\ valid};
+    \fi
+  \end{tikzpicture}}
+
+\begin{frame}{A forgotten DNS record, step 1: Bob's shop}
   \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \foreach \t [count=\k from 0] in {{Bob's shop runs\\in the cloud}, {Bob deletes the server,\\keeps the record},
-          {the cloud gives\\the free address\\to its next customer}, {a CA checks http-01\\for shop.bob.example}} {
-        \node[hw, minimum width=3.45cm, minimum height=4.9cm] (p\k) at ({3.6*\k},-0.1) {};
-        \node[font=\footnotesize\bfseries, text=nInk, align=center, anchor=north] at ([yshift=-0.1cm]p\k.north) {\badge{\the\numexpr\k+1\relax}\ \t};
-      }
-      \foreach \k in {0,1,2} {
-        \node[draw=nLine, fill=white, rounded corners=2pt, font=\footnotesize\ttfamily, text=nInk, align=left, inner sep=3pt]
-          (r\k) at ({3.6*\k},0.15) {shop.bob.example\\A 198.51.100.7};
-      }
-      \draw[annot] ([shift={(-0.06,-0.06)}]r1.south west) rectangle ([shift={(0.06,0.06)}]r1.north east);
-      \node[font=\footnotesize\bfseries, text=AccentOrange, below=0.1cm of r1] {forgotten};
-      \node[actor=sTeal, minimum width=3.0cm, font=\footnotesize\bfseries] (s0) at (0,-1.6) {\faServer\ Bob's server\\\footnotesize\ttfamily 198.51.100.7};
-      \node[suspended=sTeal, minimum width=3.0cm, font=\footnotesize] (s1) at (3.6,-1.6) {\faServer\ deleted\\\nok\ nobody};
-      \node[actor=sPink, minimum width=3.0cm, font=\footnotesize\bfseries] (s2) at (7.2,-1.6) {\faUserSecret\ attacker's server\\\footnotesize\ttfamily 198.51.100.7};
-      \draw[data] (r0) -- (s0);
-      \draw[data] (r2) -- (s2);
-      \node[actor=sBrown, minimum width=3.0cm, font=\footnotesize\bfseries] (ca) at (10.8,0.25) {\faLandmark\ a CA};
-      \node[fill=sPink, draw=sPink, text=white, font=\footnotesize\bfseries, rounded corners=3pt, minimum width=3.0cm, align=center, inner sep=4pt]
-        (crt) at (10.8,-1.6) {\faCertificate\ shop.bob.example\\\footnotesize\mdseries the attacker's key};
-      \draw[data] (ca) to node[right, font=\footnotesize, fill=nFill, inner sep=1pt] {\ok\ valid} (crt);
-    \end{tikzpicture}
-  \end{center}
+  \begin{center}\scalebox{0.82}{\dnspic{1}}\end{center}
   \vfill
+  \begin{center}\small Bob runs \texttt{shop.bob.example} on a server in the cloud, at the address 198.51.100.7.\\
+    His DNS record sends the name to that address (DNS: the phone book of the internet, name $\rightarrow$ IP address).\end{center}
+  \keymsg{The name reaches Bob's shop only through the DNS record.}
+  \say{Słaby punkt http-01, krok po kroku. Firma Boba ma sklep shop.bob.example na serwerze w chmurze, pod adresem 198.51.100.7. Żeby nazwa prowadziła do serwera, Bob ma w DNS swojej domeny rekord: shop.bob.example wskazuje na 198.51.100.7. Przypomnienie z walidacji: DNS zamienia nazwę na adres IP. Adres nie należy do Boba na zawsze: chmura mu go przydzieliła, dopóki ma serwer.}
+\end{frame}
+
+\samedot
+\begin{frame}{A forgotten DNS record, step 2: Bob deletes the server, not the record}
+  \vfill
+  \begin{center}\scalebox{0.82}{\dnspic{2}}\end{center}
+  \vfill
+  \begin{center}\small Bob closes the shop and gives the address back to the cloud,\\ but forgets the DNS record: it still points to 198.51.100.7.\end{center}
+  \keymsg{A record that points to an address you no longer have is a dangling record.}
+  \say{Bob zamyka sklep: usuwa serwer, adres wraca do chmury. Ale rekord DNS zostaje, bo to osobne miejsce (u rejestratora albo w usłudze DNS) i łatwo o nim zapomnieć. Taki rekord, który wskazuje na adres, którego już nie mamy, to wiszący rekord DNS (dangling DNS record). Domena bob.example się nie zwalnia: wciąż należy do Boba.}
+\end{frame}
+
+\samedot
+\begin{frame}{A forgotten DNS record, step 3: the address goes to someone else}
+  \vfill
+  \begin{center}\scalebox{0.82}{\dnspic{3}}\end{center}
+  \vfill
+  \begin{center}\small The cloud gives the free address to its next customer: here, the attacker.\\
+    Now \texttt{shop.bob.example} leads to the attacker's server.\end{center}
+  \keymsg{Whoever gets the address answers for the name.}
+  \say{Chmura wkłada wolny adres z powrotem do puli i daje go następnemu klientowi. Atakujący nie musi czekać na szczęście: może w chmurze brać i oddawać adresy, aż trafi na taki, na który wskazuje czyjś zapomniany rekord; badacze (Cloud Strife, NDSS 2018) odzyskali w ten sposób wybrany adres w niecałe pół godziny i znaleźli ponad 700 tysięcy podatnych domen. Od teraz każdy, kto wpisze shop.bob.example, trafia na serwer atakującego.}
+\end{frame}
+
+\samedot
+\begin{frame}{A forgotten DNS record, step 4: the attacker gets a certificate}
+  \vfill
+  \begin{center}\scalebox{0.82}{\dnspic{4}}\end{center}
+  \vfill
+  \begin{center}\small The attacker asks a CA for \texttt{shop.bob.example}. The CA checks http-01 at that name,\\
+    reaches the attacker's server, finds the right token and signs: a real certificate with the attacker's key.\end{center}
   \keymsg{http-01 proves control of the server the name points to, not ownership of the domain.}
-  \say{Słaby punkt http-01. Firma Boba miała sklep shop.bob.example na serwerze w chmurze, pod adresem 198.51.100.7, i rekord DNS shop.bob.example wskazujący na ten adres. Bob usuwa serwer, a adres oddaje chmurze, ale zapomina usunąć rekord. Chmura wkłada wolny adres z powrotem do puli i daje go następnemu klientowi, tu atakującemu. Domena bob.example się nie zwalnia: wciąż należy do Boba, tylko jeden jej rekord wskazuje teraz na cudzy serwer. Atakujący kładzie plik http-01, CA pyta DNS, trafia do niego i wystawia prawdziwy certyfikat na shop.bob.example z kluczem atakującego. CA nie zrobiła błędu: sprawdziła kontrolę nad serwerem, na który wskazuje nazwa. Atakujący nie muszą czekać na szczęście: mogą w chmurze brać i oddawać adresy, aż trafią na taki z zapomnianym rekordem; badacze (Cloud Strife, NDSS 2018) odzyskali w ten sposób wybrany adres w niecałe pół godziny i znaleźli ponad 700 tysięcy podatnych domen. To się nazywa przejęcie subdomeny (subdomain takeover), a zapomniany rekord to wiszący rekord DNS (dangling DNS record): wciąż wskazuje na adres, który Bob oddał, więc kto dostanie ten adres, odpowiada za jego nazwę i przechodzi http-01. Częściej zdarza się z rekordami CNAME, które wskazują na usługę w chmurze, ale idea jest ta sama.}
+  \say{Atakujący zamawia certyfikat dla shop.bob.example, tak jak Bob w ACME, kroki 2 do 5: kładzie plik z tokenem na swoim serwerze, CA pyta DNS, trafia pod 198.51.100.7, czyli do atakującego, znajduje token i wystawia prawdziwy certyfikat z kluczem atakującego. CA nie zrobiła błędu: sprawdziła kontrolę nad serwerem, na który wskazuje nazwa. To się nazywa przejęcie subdomeny (subdomain takeover). Częściej zdarza się z rekordami CNAME, które wskazują na usługę w chmurze, ale idea jest ta sama. Jak się bronić: następny slajd.}
 \end{frame}
 
 % source (read 30 Nov 2026): RFC 8657, "CAA Record Extensions for Account URI and ACME Method Binding", November 2019 (accounturi,
@@ -2397,7 +2731,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \say{Kolejność ma znaczenie: najpierw rekord DNS, dopiero potem adres. Odwrotnie powstaje okno, w którym nazwa Boba wskazuje na adres, który może dostać ktoś inny. Warto też co jakiś czas przejrzeć rekordy DNS i usunąć te, które wskazują na adresy, których już nie mamy. Jeśli mimo to ktoś dostanie certyfikat, monitor CT Boba (slajdy Certificate Transparency, step 5 i Bob's monitor in practice) pokaże certyfikat, o który Bob nie prosił. Zastrzeżenie: atakujący z tym adresem i tak serwuje swoją stronę pod nazwą Boba po HTTP; certyfikat daje mu tylko kłódkę. Dodatkowa obrona, gdyby ktoś pytał: rekord CAA z parametrem accounturi (RFC 8657) pozwala wydawać certyfikaty tylko jednemu kontu ACME; Let's Encrypt to obsługuje. Wtedy atakujący z własnym kontem nie dostanie certyfikatu, nawet jeśli przejdzie http-01.}
 \end{frame}
 
-\begin{frame}{Renewal}
+\begin{frame}{Stage 7: renewal}
   \begin{center}\scalebox{0.65}{\lifebar{7}}\end{center}
   \vfill
   \begin{center}
@@ -2415,7 +2749,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \vfill
   \begin{center}\begin{minipage}{0.6\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}\end{minipage}\end{center}
   \keymsg{With short validity, renewal must be automatic and early, with time left to fix a failure.}
-  \say{Na koniec krok 7 życia certyfikatu. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne.}
+  \say{Na koniec etap 7 życia certyfikatu. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne.}
 \end{frame}
 
 % ======================================================================
