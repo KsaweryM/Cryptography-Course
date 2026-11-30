@@ -534,7 +534,7 @@
   \vfill
   \opentask{Task1}{about 20 minutes}
   \vfill
-  \say{Około 20 minut, potrzebny internet. simpleSSL.py leży w folderze simpleSSL tego wykładu: to uproszczony openssl z trzema poleceniami. s\_client zapisuje certyfikaty od serwera jako 0.pem, 1.pem, x509 drukuje cztery pola (subject, issuer, notAfter, CA), verify sprawdza łańcuch i drukuje te same komunikaty co openssl verify. Przed zadaniem zapytać salę: ile certyfikatów przyśle serwer? Czy przyśle roota? Studenci wybierają stronę z listy w README (sprawdzona 30 listopada: serwery wysyłają dwa certyfikaty) albo własną; własna może dać trzy albo cztery pliki (root podpisany przez starszy root dla starych urządzeń albo dwa pośrednie CA), README wyjaśnia to na końcu. Roota szukają w Chrome Root Store (chrome://certificate-manager), bo ta lista wygląda tak samo w Windowsie, macOS i Linuxie; lista systemu jest krokiem dla chętnych, a w Windowsie może nie mieć wszystkich rootów, bo Windows pobiera je od Microsoftu dopiero wtedy, gdy są potrzebne. Kto ma openssl, może go użyć: ramka na końcu README.}
+  \say{Około 20 minut, potrzebny internet. simpleSSL.py leży w folderze simpleSSL tego wykładu: to openssl w Pythonie z trzema poleceniami i mniejszą liczbą opcji, bo studenci nie mają openssl. s\_client drukuje to co openssl s\_client -showcerts (bez szczegółów połączenia TLS) i zapisuje certyfikaty jako 0.pem, 1.pem; x509 drukuje cały certyfikat jak openssl x509 -text; verify drukuje te same komunikaty co openssl verify. Przed zadaniem zapytać salę: ile certyfikatów przyśle serwer? Czy przyśle roota? Studenci wybierają stronę z listy w README (sprawdzona 30 listopada: serwery wysyłają dwa certyfikaty) albo własną; własna może dać trzy albo cztery pliki (root podpisany przez starszy root dla starych urządzeń albo dwa pośrednie CA), README wyjaśnia to na końcu. Roota szukają w Chrome Root Store (chrome://certificate-manager), bo ta lista wygląda tak samo w Windowsie, macOS i Linuxie; lista systemu jest krokiem dla chętnych, a w Windowsie może nie mieć wszystkich rootów, bo Windows pobiera je od Microsoftu dopiero wtedy, gdy są potrzebne. Kto ma openssl, może go użyć: ramka na końcu README.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 1: what the server sent}
@@ -543,23 +543,25 @@
   %   Issued To = Issued By, expires 15 Jan 2038
 \begin{termout}
 $ python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
+depth=2 C = US, O = DigiCert Inc, OU = www.digicert.com, CN = @DigiCert Global Root G2@
+depth=1 C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+depth=0 C = GB, L = London, O = NHS England, CN = www.nhs.uk
 Certificate chain
  0 s:C = GB, L = London, O = NHS England, CN = @www.nhs.uk@
    i:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
-   saved as 0.pem
  1 s:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
    i:C = US, O = DigiCert Inc, OU = www.digicert.com, CN = @DigiCert Global Root G2@
-   saved as 1.pem
-The server sent 2 certificates.
+Verification: OK
 \end{termout}
+    {\centering\scriptsize\textcolor{gray}{shortened: without the lines \texttt{verify return:1}, \texttt{a:}, \texttt{v:} and the PEM blocks}\par}
   \vspace{0.1cm}
   \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{No root among the files}{in both files the subject differs from the issuer; who signed 1.pem was not sent.}
+    \column{0.48\textwidth}\stepbox{3 names, 2 certificates}{the root DigiCert Global Root G2 (depth 2) was checked, but not sent.}
     \column{0.48\textwidth}\stepbox{The root is on your computer}{Chrome Root Store: DigiCert Global Root G2, issued to itself, valid to 2038.}
   \end{columns}
   \vfill
   \keymsg{The server sends the website and the intermediate CA; the root is already on your computer.}
-  \say{Dwa pliki: strona www.nhs.uk i pośrednie CA DigiCert. Żaden nie jest rootem: root ma subject równy issuer. Kto podpisał 1.pem? DigiCert Global Root G2, a tego certyfikatu serwer nie wysłał. Nie musi: klient ma go na swojej liście. Zapytać salę: dlaczego serwer nie powinien wysyłać roota? Bo root przysłany przez sieć niczego by nie dowodził: certyfikat podpisany sam przez siebie może zrobić każdy. W Chrome Root Store pole Issued To jest takie samo jak Issued By.}
+  \say{Wiersze depth to sprawdzenie łańcucha przez komputer: trzy nazwy. Serwer przysłał dwa certyfikaty (zapisane jako 0.pem i 1.pem): stronę www.nhs.uk i pośrednie CA DigiCert. Żaden nie jest rootem: root ma subject równy issuer. Kto podpisał 1.pem? DigiCert Global Root G2, a tego certyfikatu serwer nie wysłał. Nie musi: klient ma go na swojej liście. Zapytać salę: dlaczego serwer nie powinien wysyłać roota? Bo root przysłany przez sieć niczego by nie dowodził: certyfikat podpisany sam przez siebie może zrobić każdy. W Chrome Root Store pole Issued To jest takie samo jak Issued By.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 1: breaking the chain}

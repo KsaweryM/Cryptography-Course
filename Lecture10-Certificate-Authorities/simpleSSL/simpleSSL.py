@@ -1,8 +1,9 @@
-# simpleSSL.py: a small, simplified copy of the program `openssl`, for teaching.
-# It knows three commands, with the same names and options as openssl, and prints its results
-# in the same form. What it does and how it differs from openssl: README.md next to this file.
+# simpleSSL.py: a small copy of the program `openssl`, for teaching.
+# It knows three commands of openssl, needs fewer options and prints what openssl prints (s_client leaves
+# out the details of the TLS handshake that are not about certificates).
+# Each command and the openssl command it stands for: README.md next to this file.
 #
-#   python3 simpleSSL.py s_client -connect www.python.org:443
+#   python3 simpleSSL.py s_client -connect www.nhs.uk:443
 #   python3 simpleSSL.py x509 -in 0.pem
 #   python3 simpleSSL.py verify -untrusted 1.pem 0.pem
 #
@@ -14,11 +15,14 @@ import socket
 import ssl
 import subprocess
 import sys
+import warnings
+
+warnings.filterwarnings("ignore")
 
 try:
     from cryptography import x509
     from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
 except ImportError:
     print("simpleSSL needs the library cryptography: pip install cryptography")
@@ -26,25 +30,85 @@ except ImportError:
 
 USAGE = """usage:
   python3 simpleSSL.py s_client -connect host[:port]
-  python3 simpleSSL.py x509 -in file [-text]
+  python3 simpleSSL.py x509 -in file [-text] [-subject] [-issuer] [-startdate] [-enddate] [-dates]
+                                     [-serial] [-fingerprint] [-ext name,name...] [-pem]
   python3 simpleSSL.py verify [-CAfile file] [-untrusted file] ... file
 more: README.md next to simpleSSL.py"""
 
 
-# ---------------------------------------------------------------------------------------------------
-# Printing names and dates the way openssl does
-# ---------------------------------------------------------------------------------------------------
+# ===================================================================================================
+# Small helpers: hex, names, dates
+# ===================================================================================================
 
-# the short names openssl prints for attributes that cryptography does not shorten
-EXTRA_NAMES = {
-    "2.5.4.5": "serialNumber",
-    "2.5.4.15": "businessCategory",
-    "1.3.6.1.4.1.311.60.2.1.1": "jurisdictionL",
-    "1.3.6.1.4.1.311.60.2.1.2": "jurisdictionST",
+def hex_join(data, upper):
+    parts = []
+    for i in range(len(data)):
+        if upper:
+            parts.append("%02X" % data[i])
+        else:
+            parts.append("%02x" % data[i])
+    return ":".join(parts)
+
+
+def hex_lines(data, per_line, indent, upper):
+    # openssl: per_line bytes in a line, a colon after every byte but the last one
+    lines = []
+    i = 0
+    while i < len(data):
+        chunk = []
+        for j in range(i, min(i + per_line, len(data))):
+            if upper:
+                text = "%02X" % data[j]
+            else:
+                text = "%02x" % data[j]
+            if j < len(data) - 1:
+                text = text + ":"
+            chunk.append(text)
+        lines.append(" " * indent + "".join(chunk))
+        i = i + per_line
+    return lines
+
+
+# the short names openssl prints for name attributes
+SHORT_NAMES = {
+    "2.5.4.3": "CN", "2.5.4.6": "C", "2.5.4.7": "L", "2.5.4.8": "ST", "2.5.4.9": "street",
+    "2.5.4.10": "O", "2.5.4.11": "OU", "2.5.4.5": "serialNumber", "2.5.4.15": "businessCategory",
+    "2.5.4.17": "postalCode", "2.5.4.4": "SN", "2.5.4.42": "GN", "2.5.4.12": "title",
+    "2.5.4.97": "organizationIdentifier", "2.5.4.46": "dnQualifier", "2.5.4.65": "pseudonym",
+    "2.5.4.44": "generationQualifier", "2.5.4.43": "initials",
+    "1.2.840.113549.1.9.1": "emailAddress", "0.9.2342.19200300.100.1.25": "DC",
+    "0.9.2342.19200300.100.1.1": "UID",
+    "1.3.6.1.4.1.311.60.2.1.1": "jurisdictionL", "1.3.6.1.4.1.311.60.2.1.2": "jurisdictionST",
     "1.3.6.1.4.1.311.60.2.1.3": "jurisdictionC",
-    "1.2.840.113549.1.9.1": "emailAddress",
-    "2.5.4.97": "organizationIdentifier",
 }
+
+
+def escape_value(value):
+    # openssl "oneline": a value with one of , + " \ < > ; (or a space at either end, a # at the start)
+    # is put in quotes; bytes above 127 (UTF-8) and control characters are printed as \XX
+    special = ",+\"\\<>;"
+    out = []
+    quote = False
+    raw = value.encode("utf-8")
+    for i in range(len(raw)):
+        c = raw[i]
+        ch = chr(c)
+        if c > 127 or c < 32 or c == 127:
+            out.append("\\%02X" % c)
+        elif ch in special:
+            quote = True
+            out.append(ch)
+        elif (ch == " " or ch == "#") and i == 0:
+            quote = True
+            out.append(ch)
+        elif ch == " " and i == len(raw) - 1:
+            quote = True
+            out.append(ch)
+        else:
+            out.append(ch)
+    if quote:
+        return '"' + "".join(out) + '"'
+    return "".join(out)
 
 
 def name_text(name):
@@ -53,14 +117,19 @@ def name_text(name):
     rdns = list(name.rdns)
     for i in range(len(rdns)):
         attributes = list(rdns[i])
+        texts = []
         for j in range(len(attributes)):
             a = attributes[j]
             dotted = a.oid.dotted_string
-            if dotted in EXTRA_NAMES:
-                short = EXTRA_NAMES[dotted]
+            if dotted in SHORT_NAMES:
+                short = SHORT_NAMES[dotted]
             else:
-                short = a.rfc4514_attribute_name
-            parts.append(short + " = " + str(a.value))
+                short = dotted
+            value = a.value
+            if isinstance(value, bytes):
+                value = value.decode("latin-1")
+            texts.append(short + " = " + escape_value(value))
+        parts.append(" + ".join(texts))
     return ", ".join(parts)
 
 
@@ -84,24 +153,21 @@ def not_after(cert):
     return cert.not_valid_after.replace(tzinfo=datetime.timezone.utc)
 
 
+def der(cert):
+    return cert.public_bytes(serialization.Encoding.DER)
+
+
+def pem(cert):
+    return cert.public_bytes(serialization.Encoding.PEM).decode()
+
+
 def basic_constraints(cert):
-    # returns (is a CA?, path length or None, found?)
+    # returns (is a CA?, found?)
     try:
         bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
     except x509.ExtensionNotFound:
-        return False, None, False
-    return bc.ca, bc.path_length, True
-
-
-def ca_text(cert):
-    ca, pathlen, found = basic_constraints(cert)
-    if not found:
-        return "CA:FALSE (no Basic Constraints)"
-    if not ca:
-        return "CA:FALSE"
-    if pathlen is None:
-        return "CA:TRUE"
-    return "CA:TRUE, pathlen:" + str(pathlen)
+        return False, False
+    return bc.ca, True
 
 
 def self_signed(cert):
@@ -115,13 +181,9 @@ def self_signed(cert):
     return True
 
 
-def same(a, b):
-    return a.public_bytes(serialization.Encoding.DER) == b.public_bytes(serialization.Encoding.DER)
-
-
-# ---------------------------------------------------------------------------------------------------
-# Reading certificate files
-# ---------------------------------------------------------------------------------------------------
+# ===================================================================================================
+# Reading certificate files and the roots of this computer
+# ===================================================================================================
 
 def read_certificates(filename):
     # every certificate in the file: PEM blocks (text around them is skipped) or one DER certificate
@@ -155,9 +217,8 @@ def system_roots():
         if folder and os.path.isdir(folder):
             names = sorted(os.listdir(folder))
             for i in range(len(names)):
-                path = os.path.join(folder, names[i])
                 try:
-                    with open(path, "rb") as f:
+                    with open(os.path.join(folder, names[i]), "rb") as f:
                         data = f.read()
                     if b"-----BEGIN CERTIFICATE-----" in data:
                         certs = x509.load_pem_x509_certificates(data)
@@ -182,52 +243,741 @@ def system_roots():
     return roots
 
 
-# ---------------------------------------------------------------------------------------------------
-# s_client: connect to a website and save the certificates it sends
-# ---------------------------------------------------------------------------------------------------
+# ===================================================================================================
+# Checking a chain, as openssl does it (used by verify and by s_client)
+# ===================================================================================================
 
-def server_chain(host, port):
-    # the certificates exactly as the server sent them; nothing is checked here
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    raw = socket.create_connection((host, port), timeout=10)
-    conn = context.wrap_socket(raw, server_hostname=host)
-    if hasattr(conn, "get_unverified_chain"):                  # Python 3.13 and newer
-        chain = conn.get_unverified_chain()
-    elif hasattr(conn._sslobj, "get_unverified_chain"):         # Python 3.10 to 3.12
-        chain = conn._sslobj.get_unverified_chain()
-    else:
-        conn.close()
-        print("simpleSSL s_client needs Python 3.10 or newer")
+ERRORS = {
+    2: "unable to get issuer certificate",
+    7: "certificate signature failure",
+    9: "certificate is not yet valid",
+    10: "certificate has expired",
+    18: "self-signed certificate",
+    19: "self-signed certificate in certificate chain",
+    20: "unable to get local issuer certificate",
+    21: "unable to verify the first certificate",
+    24: "invalid CA certificate",
+}
+
+
+def check_chain(leaf, untrusted, trusted):
+    # Builds the chain from leaf up and checks it. Returns (chain, events, code):
+    #   events: what openssl's callback prints, a list of (depth, error number or 0)
+    #   code:   0 if the chain holds, else the number of the last error
+    chain = [leaf]
+    events = []
+    code = 0
+    anchored = False
+    build_error = None                                  # (depth, error) when the chain cannot be finished
+    while len(chain) < 10:
+        current = chain[-1]
+        depth = len(chain) - 1
+        is_trusted = False
+        for j in range(len(trusted)):
+            if der(trusted[j]) == der(current):
+                is_trusted = True
+        if is_trusted:
+            anchored = True
+            break
+        if self_signed(current):
+            if depth == 0:
+                build_error = (depth, 18)
+            else:
+                build_error = (depth, 19)
+            break
+        parent = None
+        wrong_key = False
+        candidates = trusted + untrusted
+        for j in range(len(candidates)):
+            if parent is None and candidates[j].subject == current.issuer and der(candidates[j]) != der(current):
+                try:
+                    current.verify_directly_issued_by(candidates[j])
+                    parent = candidates[j]
+                except (ValueError, TypeError, InvalidSignature):
+                    wrong_key = True
+        if parent is None:
+            if wrong_key:
+                build_error = (depth, 7)
+            else:
+                build_error = (depth, 20)
+            break
+        chain.append(parent)
+
+    if build_error is not None:
+        events.append(build_error)
+        code = build_error[1]
+        if build_error[1] == 20 and len(chain) == 1:
+            events.append((0, 21))
+            code = 21
+    elif anchored and not self_signed(chain[-1]):
+        events.append((len(chain) - 1, 2))
+        code = 2
+
+    # from the top down: is every issuer a CA, are the dates right; then the "OK" line of each depth
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for d in range(len(chain) - 1, -1, -1):
+        if d > 0:
+            ca, found = basic_constraints(chain[d])
+            if not ca:
+                events.append((d, 24))
+                code = 24
+        if now < not_before(chain[d]):
+            events.append((d, 9))
+            code = 9
+        if now > not_after(chain[d]):
+            events.append((d, 10))
+            code = 10
+        events.append((d, 0))
+    return chain, events, code
+
+
+# ===================================================================================================
+# verify
+# ===================================================================================================
+
+def verify(args):
+    ca_files = []
+    untrusted_files = []
+    target = None
+    no_store = False
+    i = 0
+    while i < len(args):
+        if args[i] == "-CAfile" and i + 1 < len(args):
+            ca_files.append(args[i + 1])
+            i = i + 2
+        elif args[i] == "-untrusted" and i + 1 < len(args):
+            untrusted_files.append(args[i + 1])
+            i = i + 2
+        elif args[i] in ("-no-CAfile", "-no-CApath", "-no-CAstore"):     # forget the roots of this computer
+            no_store = True
+            i = i + 1
+        elif args[i].startswith("-"):
+            print("verify: Unknown option: " + args[i])
+            print(USAGE)
+            sys.exit(1)
+        else:
+            target = args[i]
+            i = i + 1
+    if target is None:
+        print("verify: give the certificate to check: verify -untrusted 1.pem 0.pem")
         sys.exit(1)
-    conn.close()
-    certs = []
-    for i in range(len(chain)):
-        item = chain[i]
-        if not isinstance(item, bytes):                         # Python 3.10 to 3.12 give objects
-            item = item.public_bytes(ssl._ssl.ENCODING_DER)
-        certs.append(x509.load_der_x509_certificate(item))
-    return certs
 
+    trusted = []
+    if len(ca_files) > 0:                               # only these files
+        for i in range(len(ca_files)):
+            certs = read_certificates(ca_files[i])
+            for j in range(len(certs)):
+                trusted.append(certs[j])
+    elif not no_store:                                  # the roots of this computer
+        trusted = system_roots()
+    untrusted = []
+    for i in range(len(untrusted_files)):
+        certs = read_certificates(untrusted_files[i])
+        for j in range(len(certs)):
+            untrusted.append(certs[j])
+
+    chain, events, code = check_chain(read_certificates(target)[0], untrusted, trusted)
+    # openssl verify stops at the first error and prints it in three lines
+    for i in range(len(events)):
+        depth, number = events[i]
+        if number != 0:
+            print(name_text(chain[depth].subject))
+            print("error %d at %d depth lookup: %s" % (number, depth, ERRORS[number]))
+            print("error " + target + ": verification failed")
+            sys.exit(2)
+    print(target + ": OK")
+
+
+# ===================================================================================================
+# x509 -text: the certificate in words, line by line as openssl prints it
+# ===================================================================================================
+
+EXTENSION_NAMES = {
+    "2.5.29.14": "X509v3 Subject Key Identifier",
+    "2.5.29.15": "X509v3 Key Usage",
+    "2.5.29.16": "X509v3 Private Key Usage Period",
+    "2.5.29.17": "X509v3 Subject Alternative Name",
+    "2.5.29.18": "X509v3 Issuer Alternative Name",
+    "2.5.29.19": "X509v3 Basic Constraints",
+    "2.5.29.30": "X509v3 Name Constraints",
+    "2.5.29.31": "X509v3 CRL Distribution Points",
+    "2.5.29.32": "X509v3 Certificate Policies",
+    "2.5.29.33": "X509v3 Policy Mappings",
+    "2.5.29.35": "X509v3 Authority Key Identifier",
+    "2.5.29.36": "X509v3 Policy Constraints",
+    "2.5.29.37": "X509v3 Extended Key Usage",
+    "2.5.29.54": "X509v3 Inhibit Any Policy",
+    "1.3.6.1.5.5.7.1.1": "Authority Information Access",
+    "1.3.6.1.5.5.7.1.24": "TLS Feature",
+    "1.3.6.1.4.1.11129.2.4.2": "CT Precertificate SCTs",
+    "1.3.6.1.4.1.11129.2.4.3": "CT Precertificate Poison",
+    "2.16.840.1.113730.1.1": "Netscape Cert Type",
+    "2.16.840.1.113730.1.13": "Netscape Comment",
+}
+
+# the names that `-ext` accepts, as in openssl
+EXTENSION_SHORT = {
+    "subjectKeyIdentifier": "2.5.29.14", "keyUsage": "2.5.29.15", "subjectAltName": "2.5.29.17",
+    "issuerAltName": "2.5.29.18", "basicConstraints": "2.5.29.19", "nameConstraints": "2.5.29.30",
+    "crlDistributionPoints": "2.5.29.31", "certificatePolicies": "2.5.29.32",
+    "authorityKeyIdentifier": "2.5.29.35", "policyConstraints": "2.5.29.36", "extendedKeyUsage": "2.5.29.37",
+    "inhibitAnyPolicy": "2.5.29.54", "authorityInfoAccess": "1.3.6.1.5.5.7.1.1",
+    "ct_precert_scts": "1.3.6.1.4.1.11129.2.4.2", "tlsfeature": "1.3.6.1.5.5.7.1.24",
+}
+
+EKU_NAMES = {
+    "1.3.6.1.5.5.7.3.1": "TLS Web Server Authentication",
+    "1.3.6.1.5.5.7.3.2": "TLS Web Client Authentication",
+    "1.3.6.1.5.5.7.3.3": "Code Signing",
+    "1.3.6.1.5.5.7.3.4": "E-mail Protection",
+    "1.3.6.1.5.5.7.3.8": "Time Stamping",
+    "1.3.6.1.5.5.7.3.9": "OCSP Signing",
+    "2.5.29.37.0": "Any Extended Key Usage",
+    "1.3.6.1.4.1.311.10.3.3": "Microsoft Server Gated Crypto",
+    "2.16.840.1.113730.4.1": "Netscape Server Gated Crypto",
+    "1.3.6.1.5.5.7.3.5": "IPSec End System",
+    "1.3.6.1.5.5.7.3.6": "IPSec Tunnel",
+    "1.3.6.1.5.5.7.3.7": "IPSec User",
+}
+
+SIGNATURE_NAMES = {
+    "1.2.840.113549.1.1.5": "sha1WithRSAEncryption",
+    "1.2.840.113549.1.1.11": "sha256WithRSAEncryption",
+    "1.2.840.113549.1.1.12": "sha384WithRSAEncryption",
+    "1.2.840.113549.1.1.13": "sha512WithRSAEncryption",
+    "1.2.840.113549.1.1.14": "sha224WithRSAEncryption",
+    "1.2.840.113549.1.1.4": "md5WithRSAEncryption",
+    "1.2.840.113549.1.1.10": "rsassaPss",
+    "1.2.840.10045.4.1": "ecdsa-with-SHA1",
+    "1.2.840.10045.4.3.2": "ecdsa-with-SHA256",
+    "1.2.840.10045.4.3.3": "ecdsa-with-SHA384",
+    "1.2.840.10045.4.3.4": "ecdsa-with-SHA512",
+    "1.3.101.112": "ED25519",
+    "1.3.101.113": "ED448",
+}
+
+CURVES = {
+    "secp256r1": ("prime256v1", "P-256"),
+    "secp384r1": ("secp384r1", "P-384"),
+    "secp521r1": ("secp521r1", "P-521"),
+    "secp224r1": ("secp224r1", "P-224"),
+}
+
+
+def general_name_text(g):
+    if isinstance(g, x509.DNSName):
+        return "DNS:" + g.value
+    if isinstance(g, x509.UniformResourceIdentifier):
+        return "URI:" + g.value
+    if isinstance(g, x509.RFC822Name):
+        return "email:" + g.value
+    if isinstance(g, x509.IPAddress):
+        return "IP Address:" + str(g.value)
+    if isinstance(g, x509.DirectoryName):
+        # openssl: "DirName:/C=US/O=..." (the slash form)
+        parts = []
+        rdns = list(g.value.rdns)
+        for i in range(len(rdns)):
+            attributes = list(rdns[i])
+            for j in range(len(attributes)):
+                dotted = attributes[j].oid.dotted_string
+                if dotted in SHORT_NAMES:
+                    short = SHORT_NAMES[dotted]
+                else:
+                    short = dotted
+                parts.append("/" + short + "=" + str(attributes[j].value))
+        return "DirName:" + "".join(parts)
+    if isinstance(g, x509.RegisteredID):
+        return "Registered ID:" + g.value.dotted_string
+    if isinstance(g, x509.OtherName):
+        return "othername: " + g.type_id.dotted_string + "::<unsupported>"
+    return str(g)
+
+
+def name_constraint_text(g):
+    if isinstance(g, x509.IPAddress):
+        net = g.value
+        return "IP:" + str(net.network_address) + "/" + str(net.netmask)
+    return general_name_text(g)
+
+
+def printable(data):
+    # openssl ASN1_STRING_print: characters that cannot be printed become "."
+    out = []
+    for i in range(len(data)):
+        c = data[i]
+        if c > 126 or (c < 32 and c != 10 and c != 13):
+            out.append(".")
+        else:
+            out.append(chr(c))
+    return "".join(out)
+
+
+def sct_lines(scts):
+    lines = []
+    items = list(scts)
+    for i in range(len(items)):
+        s = items[i]
+        lines.append(" " * 16 + "Signed Certificate Timestamp:")
+        lines.append(" " * 20 + "Version   : v1 (0x0)")
+        log_id = hex_lines(s.log_id, 16, 32, True)
+        lines.append(" " * 20 + "Log ID    : " + log_id[0].strip())
+        for j in range(1, len(log_id)):
+            lines.append(log_id[j])
+        t = s.timestamp
+        lines.append(" " * 20 + "Timestamp : %s %2d %02d:%02d:%02d.%03d %d GMT"
+                     % (MONTHS[t.month - 1], t.day, t.hour, t.minute, t.second, t.microsecond // 1000, t.year))
+        if len(s.extension_bytes) == 0:
+            lines.append(" " * 20 + "Extensions: none")
+        else:
+            ext = hex_lines(s.extension_bytes, 16, 32, True)
+            lines.append(" " * 20 + "Extensions: " + ext[0].strip())
+            for j in range(1, len(ext)):
+                lines.append(ext[j])
+        hash_name = s.signature_hash_algorithm.name.upper()
+        if s.signature_algorithm == x509.certificate_transparency.SignatureAlgorithm.ECDSA:
+            algorithm = "ecdsa-with-" + hash_name
+        else:
+            algorithm = hash_name.lower() + "WithRSAEncryption"
+        lines.append(" " * 20 + "Signature : " + algorithm)
+        sig = hex_lines(s.signature, 16, 32, True)
+        for j in range(len(sig)):
+            lines.append(sig[j])
+    return lines
+
+
+def der_children(data, start, end):
+    # the elements of DER bytes between start and end: (tag, content start, content end)
+    out = []
+    p = start
+    while p < end:
+        tag = data[p]
+        length = data[p + 1]
+        p = p + 2
+        if length & 0x80:
+            n = length & 0x7f
+            length = int.from_bytes(data[p:p + n], "big")
+            p = p + n
+        out.append((tag, p, p + length))
+        p = p + length
+    return out
+
+
+def user_notices(cert):
+    # the User Notices of the Certificate Policies, read from the certificate's own bytes (cryptography
+    # gives the text, but not its type, and openssl prints a BMPString differently from a UTF8String)
+    notices = []
+    tbs = cert.tbs_certificate_bytes
+    top = der_children(tbs, 0, len(tbs))
+    fields = der_children(tbs, top[0][1], top[0][2])
+    for i in range(len(fields)):
+        if fields[i][0] != 0xa3:
+            continue
+        seq = der_children(tbs, fields[i][1], fields[i][2])
+        exts = der_children(tbs, seq[0][1], seq[0][2])
+        for j in range(len(exts)):
+            parts = der_children(tbs, exts[j][1], exts[j][2])
+            if tbs[parts[0][1]:parts[0][2]] != bytes.fromhex("551d20"):
+                continue
+            value = tbs[parts[-1][1]:parts[-1][2]]
+            policies = der_children(value, 0, len(value))
+            policies = der_children(value, policies[0][1], policies[0][2])
+            for k in range(len(policies)):
+                info = der_children(value, policies[k][1], policies[k][2])
+                if len(info) < 2:
+                    continue
+                qualifiers = der_children(value, info[1][1], info[1][2])
+                for m in range(len(qualifiers)):
+                    q = der_children(value, qualifiers[m][1], qualifiers[m][2])
+                    if value[q[0][1]:q[0][2]] != bytes.fromhex("2b06010505070202"):
+                        continue
+                    notice = {"organization": None, "explicit": None}
+                    items = der_children(value, q[1][1], q[1][2])
+                    for n in range(len(items)):
+                        if items[n][0] == 0x30:
+                            ref = der_children(value, items[n][1], items[n][2])
+                            notice["organization"] = value[ref[0][1]:ref[0][2]]
+                        else:
+                            notice["explicit"] = value[items[n][1]:items[n][2]]
+                    notices.append(notice)
+    return notices
+
+
+def raw_extension_values(cert):
+    # the bytes of every extension's value, in the order of the certificate
+    values = []
+    tbs = cert.tbs_certificate_bytes
+    top = der_children(tbs, 0, len(tbs))
+    fields = der_children(tbs, top[0][1], top[0][2])
+    for i in range(len(fields)):
+        if fields[i][0] != 0xa3:
+            continue
+        seq = der_children(tbs, fields[i][1], fields[i][2])
+        exts = der_children(tbs, seq[0][1], seq[0][2])
+        for j in range(len(exts)):
+            parts = der_children(tbs, exts[j][1], exts[j][2])
+            values.append(tbs[parts[-1][1]:parts[-1][2]])
+    return values
+
+
+def c_string(data):
+    # openssl prints these strings with "%.*s": they end at the first zero byte
+    if b"\x00" in data:
+        data = data[:data.index(b"\x00")]
+    return data.decode("utf-8", "replace")
+
+
+def extension_lines(ext, indent, notices=None, raw_value=None):
+    # the value of one extension, as openssl prints it, every line starting with `indent` spaces
+    v = ext.value
+    pad = " " * indent
+    oid = ext.oid.dotted_string
+    if isinstance(v, x509.BasicConstraints):
+        if not v.ca:
+            return [pad + "CA:FALSE"]
+        if v.path_length is None:
+            return [pad + "CA:TRUE"]
+        return [pad + "CA:TRUE, pathlen:" + str(v.path_length)]
+    if isinstance(v, x509.SubjectKeyIdentifier):
+        return [pad + hex_join(v.digest, True)]
+    if isinstance(v, x509.AuthorityKeyIdentifier):
+        lines = []
+        if v.key_identifier is not None:
+            if v.authority_cert_issuer is not None or v.authority_cert_serial_number is not None:
+                lines.append(pad + "keyid:" + hex_join(v.key_identifier, True))
+            else:
+                lines.append(pad + hex_join(v.key_identifier, True))
+        if v.authority_cert_issuer is not None:
+            for i in range(len(v.authority_cert_issuer)):
+                lines.append(pad + general_name_text(v.authority_cert_issuer[i]))
+        if v.authority_cert_serial_number is not None:
+            n = v.authority_cert_serial_number
+            lines.append(pad + "serial:" + hex_join(n.to_bytes(max(1, (n.bit_length() + 7) // 8), "big"), True))
+        return lines
+    if isinstance(v, x509.KeyUsage):
+        names = []
+        if v.digital_signature:
+            names.append("Digital Signature")
+        if v.content_commitment:
+            names.append("Non Repudiation")
+        if v.key_encipherment:
+            names.append("Key Encipherment")
+        if v.data_encipherment:
+            names.append("Data Encipherment")
+        if v.key_agreement:
+            names.append("Key Agreement")
+        if v.key_cert_sign:
+            names.append("Certificate Sign")
+        if v.crl_sign:
+            names.append("CRL Sign")
+        if v.key_agreement and v.encipher_only:
+            names.append("Encipher Only")
+        if v.key_agreement and v.decipher_only:
+            names.append("Decipher Only")
+        return [pad + ", ".join(names)]
+    if isinstance(v, x509.ExtendedKeyUsage):
+        names = []
+        usages = list(v)
+        for i in range(len(usages)):
+            dotted = usages[i].dotted_string
+            if dotted in EKU_NAMES:
+                names.append(EKU_NAMES[dotted])
+            else:
+                names.append(dotted)
+        return [pad + ", ".join(names)]
+    if isinstance(v, (x509.SubjectAlternativeName, x509.IssuerAlternativeName)):
+        names = []
+        items = list(v)
+        for i in range(len(items)):
+            names.append(general_name_text(items[i]))
+        return [pad + ", ".join(names)]
+    if isinstance(v, x509.CertificatePolicies):
+        lines = []
+        policies = list(v)
+        for i in range(len(policies)):
+            p = policies[i]
+            if p.policy_identifier.dotted_string == "2.5.29.32.0":
+                lines.append(pad + "Policy: X509v3 Any Policy")
+            else:
+                lines.append(pad + "Policy: " + p.policy_identifier.dotted_string)
+            if p.policy_qualifiers is not None:
+                for j in range(len(p.policy_qualifiers)):
+                    q = p.policy_qualifiers[j]
+                    if isinstance(q, str):
+                        lines.append(pad + "  CPS: " + q)
+                    else:
+                        raw = {"organization": None, "explicit": None}
+                        if notices is not None and len(notices) > 0:
+                            raw = notices.pop(0)
+                        lines.append(pad + "  User Notice:")
+                        if q.notice_reference is not None:
+                            organization = q.notice_reference.organization
+                            if raw["organization"] is not None:
+                                organization = c_string(raw["organization"])
+                            lines.append(pad + "    Organization: " + organization)
+                            numbers = []
+                            for k in range(len(q.notice_reference.notice_numbers)):
+                                numbers.append(str(q.notice_reference.notice_numbers[k]))
+                            lines.append(pad + "    Number" + ("s" if len(numbers) > 1 else "") + ": " + ", ".join(numbers))
+                        if q.explicit_text is not None:
+                            text = q.explicit_text
+                            if raw["explicit"] is not None:
+                                text = c_string(raw["explicit"])
+                            lines.append(pad + "    Explicit Text: " + text)
+        return lines
+    if isinstance(v, x509.CRLDistributionPoints):
+        lines = []
+        points = list(v)
+        for i in range(len(points)):
+            p = points[i]
+            if p.full_name is not None:
+                lines.append(pad + "Full Name:")
+                for j in range(len(p.full_name)):
+                    lines.append(pad + "  " + general_name_text(p.full_name[j]))
+            if p.crl_issuer is not None:
+                lines.append(pad + "CRL Issuer:")
+                for j in range(len(p.crl_issuer)):
+                    lines.append(pad + "  " + general_name_text(p.crl_issuer[j]))
+        return lines
+    if isinstance(v, x509.AuthorityInformationAccess):
+        lines = []
+        items = list(v)
+        for i in range(len(items)):
+            method = items[i].access_method.dotted_string
+            if method == "1.3.6.1.5.5.7.48.1":
+                label = "OCSP"
+            elif method == "1.3.6.1.5.5.7.48.2":
+                label = "CA Issuers"
+            else:
+                label = method
+            lines.append(pad + label + " - " + general_name_text(items[i].access_location))
+        return lines
+    if isinstance(v, x509.PrecertificateSignedCertificateTimestamps):
+        return sct_lines(v)
+    if isinstance(v, x509.NameConstraints):
+        lines = []
+        if v.permitted_subtrees is not None:
+            lines.append(pad + "Permitted:")
+            for i in range(len(v.permitted_subtrees)):
+                lines.append(pad + "  " + name_constraint_text(v.permitted_subtrees[i]))
+        if v.excluded_subtrees is not None:
+            lines.append(pad + "Excluded:")
+            for i in range(len(v.excluded_subtrees)):
+                lines.append(pad + "  " + name_constraint_text(v.excluded_subtrees[i]))
+        return lines
+    if isinstance(v, x509.PolicyConstraints):
+        parts = []
+        if v.require_explicit_policy is not None:
+            parts.append("Require Explicit Policy:" + str(v.require_explicit_policy))
+        if v.inhibit_policy_mapping is not None:
+            parts.append("Inhibit Policy Mapping:" + str(v.inhibit_policy_mapping))
+        return [pad + ", ".join(parts)]
+    if isinstance(v, x509.InhibitAnyPolicy):
+        return [pad + str(v.skip_certs)]
+    if isinstance(v, x509.TLSFeature):
+        names = []
+        items = list(v)
+        for i in range(len(items)):
+            if items[i].value == 5:
+                names.append("status_request")
+            else:
+                names.append(str(items[i].value))
+        return [pad + ", ".join(names)]
+    if isinstance(v, x509.PrecertPoison):
+        return [pad + "NULL"]
+    # an extension that openssl cannot read: its bytes, unprintable ones as "."
+    if raw_value is None:
+        raw_value = v.value
+    return [pad + printable(raw_value)]
+
+
+def public_key_lines(cert):
+    key = cert.public_key()
+    lines = []
+    if isinstance(key, rsa.RSAPublicKey):
+        n = key.public_numbers().n
+        e = key.public_numbers().e
+        modulus = n.to_bytes((n.bit_length() + 8) // 8, "big")     # a leading 00 when the top bit is set
+        lines.append(" " * 12 + "Public Key Algorithm: rsaEncryption")
+        lines.append(" " * 16 + "Public-Key: (%d bit)" % key.key_size)
+        lines.append(" " * 16 + "Modulus:")
+        lines = lines + hex_lines(modulus, 15, 20, False)
+        lines.append(" " * 16 + "Exponent: %d (0x%x)" % (e, e))
+    elif isinstance(key, ec.EllipticCurvePublicKey):
+        point = key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        lines.append(" " * 12 + "Public Key Algorithm: id-ecPublicKey")
+        lines.append(" " * 16 + "Public-Key: (%d bit)" % key.curve.key_size)
+        lines.append(" " * 16 + "pub:")
+        lines = lines + hex_lines(point, 15, 20, False)
+        names = CURVES.get(key.curve.name, (key.curve.name, None))
+        lines.append(" " * 16 + "ASN1 OID: " + names[0])
+        if names[1] is not None:
+            lines.append(" " * 16 + "NIST CURVE: " + names[1])
+    elif isinstance(key, (ed25519.Ed25519PublicKey, ed448.Ed448PublicKey)):
+        if isinstance(key, ed25519.Ed25519PublicKey):
+            label = "ED25519"
+        else:
+            label = "ED448"
+        raw = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        lines.append(" " * 12 + "Public Key Algorithm: " + label)
+        lines.append(" " * 16 + label + " Public-Key:")
+        lines.append(" " * 16 + "pub:")
+        lines = lines + hex_lines(raw, 15, 20, False)
+    else:
+        lines.append(" " * 12 + "Public Key Algorithm: unknown")
+    return lines
+
+
+def signature_name(cert):
+    dotted = cert.signature_algorithm_oid.dotted_string
+    if dotted in SIGNATURE_NAMES:
+        return SIGNATURE_NAMES[dotted]
+    return dotted
+
+
+def text_lines(cert):
+    lines = ["Certificate:", "    Data:"]
+    lines.append("        Version: %d (0x%x)" % (cert.version.value + 1, cert.version.value))
+    serial = cert.serial_number
+    if serial >= 0 and serial < 2 ** 63:
+        lines.append("        Serial Number: %d (0x%x)" % (serial, serial))
+    else:
+        lines.append("        Serial Number:")
+        lines.append(" " * 12 + hex_join(abs(serial).to_bytes(max(1, (abs(serial).bit_length() + 7) // 8), "big"), False))
+    lines.append("        Signature Algorithm: " + signature_name(cert))
+    lines.append("        Issuer: " + name_text(cert.issuer))
+    lines.append("        Validity")
+    lines.append("            Not Before: " + date_text(not_before(cert)))
+    lines.append("            Not After : " + date_text(not_after(cert)))
+    lines.append("        Subject: " + name_text(cert.subject))
+    lines.append("        Subject Public Key Info:")
+    lines = lines + public_key_lines(cert)
+    exts = list(cert.extensions)
+    if len(exts) > 0:
+        lines.append("        X509v3 extensions:")
+        notices = user_notices(cert)
+        raws = raw_extension_values(cert)
+        for i in range(len(exts)):
+            lines.append(" " * 12 + extension_name(exts[i]) + ": " + ("critical" if exts[i].critical else ""))
+            lines = lines + extension_lines(exts[i], 16, notices, raws[i])
+    lines.append("    Signature Algorithm: " + signature_name(cert))
+    lines.append("    Signature Value:")
+    lines = lines + hex_lines(cert.signature, 18, 8, False)
+    return lines
+
+
+def extension_name(ext):
+    dotted = ext.oid.dotted_string
+    if dotted in EXTENSION_NAMES:
+        return EXTENSION_NAMES[dotted]
+    return dotted
+
+
+# ===================================================================================================
+# x509
+# ===================================================================================================
+
+def x509_command(args):
+    # without field options: what `openssl x509 -in FILE -noout -text` prints
+    filename = None
+    wanted = []                                         # the fields, in the order they were given
+    pem_too = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "-in" and i + 1 < len(args):
+            filename = args[i + 1]
+            i = i + 2
+        elif a in ("-text", "-subject", "-issuer", "-startdate", "-enddate", "-dates", "-serial", "-fingerprint"):
+            wanted.append(a)
+            i = i + 1
+        elif a == "-ext" and i + 1 < len(args):
+            wanted.append("-ext " + args[i + 1])
+            i = i + 2
+        elif a == "-noout":                             # always so here, unless -pem
+            i = i + 1
+        elif a == "-pem":                               # print the PEM block too, as openssl without -noout
+            pem_too = True
+            i = i + 1
+        else:
+            print("x509: Unknown option: " + a)
+            print(USAGE)
+            sys.exit(1)
+    if filename is None:
+        print("x509: give the file: -in 0.pem")
+        sys.exit(1)
+    if len(wanted) == 0:
+        wanted.append("-text")
+
+    cert = read_certificates(filename)[0]               # like openssl: the first certificate in the file
+    for i in range(len(wanted)):
+        w = wanted[i]
+        if w == "-text":
+            lines = text_lines(cert)
+            for j in range(len(lines)):
+                print(lines[j])
+        elif w == "-subject":
+            print("subject=" + name_text(cert.subject))
+        elif w == "-issuer":
+            print("issuer=" + name_text(cert.issuer))
+        elif w == "-startdate":
+            print("notBefore=" + date_text(not_before(cert)))
+        elif w == "-enddate":
+            print("notAfter=" + date_text(not_after(cert)))
+        elif w == "-dates":
+            print("notBefore=" + date_text(not_before(cert)))
+            print("notAfter=" + date_text(not_after(cert)))
+        elif w == "-serial":
+            n = cert.serial_number
+            print("serial=" + hex_join(n.to_bytes(max(1, (n.bit_length() + 7) // 8), "big"), True).replace(":", ""))
+        elif w == "-fingerprint":
+            print("SHA1 Fingerprint=" + hex_join(cert.fingerprint(hashes.SHA1()), True))
+        else:
+            names = w[len("-ext "):].split(",")
+            oids = []
+            for j in range(len(names)):
+                if names[j] not in EXTENSION_SHORT:
+                    print("Invalid extension name " + names[j])
+                    sys.exit(1)
+                oids.append(EXTENSION_SHORT[names[j]])
+            exts = list(cert.extensions)
+            found = 0
+            for j in range(len(exts)):
+                if exts[j].oid.dotted_string in oids:
+                    found = found + 1
+                    print(extension_name(exts[j]) + ": " + ("critical" if exts[j].critical else ""))
+                    lines = extension_lines(exts[j], 4, user_notices(cert), raw_extension_values(cert)[j])
+                    for k in range(len(lines)):
+                        print(lines[k])
+            if found == 0:
+                print("No extensions in certificate")
+    if pem_too:
+        sys.stdout.write(pem(cert))
+
+
+# ===================================================================================================
+# s_client: connect, print what openssl prints about the certificates, save them as 0.pem, 1.pem, ...
+# ===================================================================================================
 
 def s_client(args):
+    # what `openssl s_client -connect HOST:443 -showcerts` prints, without the details of the TLS
+    # handshake that are not about certificates; it also saves the certificates and quits by itself
     target = None
     i = 0
     while i < len(args):
         if args[i] == "-connect" and i + 1 < len(args):
             target = args[i + 1]
             i = i + 2
-        elif args[i] == "-showcerts":                           # openssl needs it; here always on
+        elif args[i] == "-showcerts":                   # always on here
             i = i + 1
-        elif args[i] == "-servername" and i + 1 < len(args):    # openssl needs it; here the name from -connect
+        elif args[i] == "-servername" and i + 1 < len(args):     # here always the name from -connect
             i = i + 2
         else:
             print("s_client: Unknown option: " + args[i])
             print(USAGE)
             sys.exit(1)
     if target is None:
-        print("s_client: give the website: -connect www.python.org:443")
+        print("s_client: give the website: -connect www.nhs.uk:443")
         sys.exit(1)
     if target.startswith("https://"):
         target = target[len("https://"):]
@@ -240,254 +990,89 @@ def s_client(args):
         port = 443
 
     try:
-        certs = server_chain(host, port)
-    except (OSError, ssl.SSLError) as e:
-        print("connect:errno: could not connect to " + host + ":" + str(port) + " (" + str(e) + ")")
+        sock = socket.create_connection((host, port), timeout=10)
+    except OSError as e:
+        print("connect:errno=%s" % getattr(e, "errno", ""))
         sys.exit(1)
+    print("CONNECTED(%08X)" % sock.fileno())
+    sys.stdout.flush()
 
-    print("CONNECTED to " + host + ":" + str(port))
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE                # the chain is checked below, as openssl does it
+    try:
+        conn = context.wrap_socket(sock, server_hostname=host)
+    except (OSError, ssl.SSLError) as e:
+        print("error: %s" % e)
+        sys.exit(1)
+    if hasattr(conn, "get_unverified_chain"):            # Python 3.13 and newer
+        raw_chain = conn.get_unverified_chain()
+    elif hasattr(conn._sslobj, "get_unverified_chain"):  # Python 3.10 to 3.12
+        raw_chain = conn._sslobj.get_unverified_chain()
+    else:
+        print("simpleSSL s_client needs Python 3.10 or newer")
+        sys.exit(1)
+    sent = []
+    for i in range(len(raw_chain)):
+        item = raw_chain[i]
+        if not isinstance(item, bytes):
+            item = item.public_bytes(ssl._ssl.ENCODING_DER)
+        sent.append(x509.load_der_x509_certificate(item))
+    version = conn.version()
+    cipher_name = conn.cipher()[0]
+    conn.close()
+
+    # 1. the check of the chain with the roots of this computer, line by line as openssl prints it
+    chain, events, code = check_chain(sent[0], sent[1:], system_roots())
+    for i in range(len(events)):
+        depth, number = events[i]
+        print("depth=%d %s" % (depth, name_text(chain[depth].subject)))
+        if number != 0:
+            print("verify error:num=%d:%s" % (number, ERRORS[number]))
+        print("verify return:1")
+
+    # 2. the certificates the server sent; each one is also saved as 0.pem, 1.pem, ...
     print("---")
     print("Certificate chain")
-    for i in range(len(certs)):
-        filename = str(i) + ".pem"
-        with open(filename, "wb") as f:
-            f.write(certs[i].public_bytes(serialization.Encoding.PEM))
-        print("%2d s:%s" % (i, name_text(certs[i].subject)))
-        print("   i:%s" % name_text(certs[i].issuer))
-        print("   saved as " + filename)
+    for i in range(len(sent)):
+        c = sent[i]
+        key = c.public_key()
+        if isinstance(key, rsa.RSAPublicKey):
+            key_name = "rsaEncryption, %d (bit)" % key.key_size
+        elif isinstance(key, ec.EllipticCurvePublicKey):
+            key_name = "id-ecPublicKey, %d (bit)" % key.curve.key_size
+        else:
+            key_name = signature_name(c)
+        sigalg = signature_name(c)
+        if sigalg.endswith("WithRSAEncryption"):
+            sigalg = "RSA-" + sigalg[:-len("WithRSAEncryption")].upper()
+        print("%2d s:%s" % (i, name_text(c.subject)))
+        print("   i:%s" % name_text(c.issuer))
+        print("   a:PKEY: %s; sigalg: %s" % (key_name, sigalg))
+        print("   v:NotBefore: %s; NotAfter: %s" % (date_text(not_before(c)), date_text(not_after(c))))
+        sys.stdout.write(pem(c))
+        with open(str(i) + ".pem", "w") as f:
+            f.write(pem(c))
+
+    # 3. the summary
     print("---")
-    print("The server sent %d certificates." % len(certs))
-    # an old file from an earlier run would be confusing
-    if os.path.exists(str(len(certs)) + ".pem"):
-        print("Note: %d.pem is left over from an earlier run; this server did not send it." % len(certs))
-
-
-# ---------------------------------------------------------------------------------------------------
-# x509: print a certificate
-# ---------------------------------------------------------------------------------------------------
-
-def key_text(key):
-    if isinstance(key, rsa.RSAPublicKey):
-        return "rsaEncryption, %d bit" % key.key_size
-    if isinstance(key, ec.EllipticCurvePublicKey):
-        return "id-ecPublicKey, %d bit, curve %s" % (key.curve.key_size, key.curve.name)
-    if isinstance(key, ed25519.Ed25519PublicKey):
-        return "ED25519"
-    if isinstance(key, ed448.Ed448PublicKey):
-        return "ED448"
-    if isinstance(key, dsa.DSAPublicKey):
-        return "dsaEncryption, %d bit" % key.key_size
-    return "unknown"
-
-
-def hex_colons(data):
-    parts = []
-    for i in range(len(data)):
-        parts.append("%02X" % data[i])
-    return ":".join(parts)
-
-
-def extension_text(ext):
-    v = ext.value
-    if isinstance(v, x509.BasicConstraints):
-        if not v.ca:
-            return "CA:FALSE"
-        if v.path_length is None:
-            return "CA:TRUE"
-        return "CA:TRUE, pathlen:" + str(v.path_length)
-    if isinstance(v, x509.SubjectAlternativeName):
-        names = v.get_values_for_type(x509.DNSName)
-        parts = []
-        for i in range(len(names)):
-            parts.append("DNS:" + names[i])
-        return ", ".join(parts)
-    if isinstance(v, x509.SubjectKeyIdentifier):
-        return hex_colons(v.digest)
-    if isinstance(v, x509.AuthorityKeyIdentifier) and v.key_identifier is not None:
-        return hex_colons(v.key_identifier)
-    if isinstance(v, x509.ExtendedKeyUsage):
-        parts = []
-        usages = list(v)
-        for i in range(len(usages)):
-            parts.append(usages[i]._name)
-        return ", ".join(parts)
-    if isinstance(v, x509.KeyUsage):
-        parts = []
-        flags = ["digital_signature", "content_commitment", "key_encipherment", "data_encipherment",
-                 "key_agreement", "key_cert_sign", "crl_sign"]
-        for i in range(len(flags)):
-            if getattr(v, flags[i]):
-                parts.append(flags[i])
-        return ", ".join(parts)
-    return "(not shown by simpleSSL)"
-
-
-def x509_command(args):
-    filename = None
-    text = False
-    i = 0
-    while i < len(args):
-        if args[i] == "-in" and i + 1 < len(args):
-            filename = args[i + 1]
-            i = i + 2
-        elif args[i] == "-text":
-            text = True
-            i = i + 1
-        elif args[i] == "-noout":                              # openssl needs it; here never any PEM output
-            i = i + 1
-        else:
-            print("x509: Unknown option: " + args[i])
-            print(USAGE)
-            sys.exit(1)
-    if filename is None:
-        print("x509: give the file: -in 0.pem")
-        sys.exit(1)
-
-    cert = read_certificates(filename)[0]                      # like openssl: the first certificate in the file
-    if not text:
-        print("subject=" + name_text(cert.subject))
-        print("issuer=" + name_text(cert.issuer))
-        print("notAfter=" + date_text(not_after(cert)))
-        print(ca_text(cert))
-        return
-
-    print("Certificate:")
-    print("    Version: %d" % (cert.version.value + 1))
-    serial_length = (cert.serial_number.bit_length() + 7) // 8
-    if serial_length == 0:
-        serial_length = 1
-    print("    Serial Number: " + hex_colons(cert.serial_number.to_bytes(serial_length, "big")))
-    print("    Signature Algorithm: " + cert.signature_algorithm_oid._name)
-    print("    Issuer: " + name_text(cert.issuer))
-    print("    Validity")
-    print("        Not Before: " + date_text(not_before(cert)))
-    print("        Not After : " + date_text(not_after(cert)))
-    print("    Subject: " + name_text(cert.subject))
-    print("    Public Key: " + key_text(cert.public_key()))
-    print("    Extensions:")
-    exts = list(cert.extensions)
-    for i in range(len(exts)):
-        name = exts[i].oid._name
-        if exts[i].critical:
-            name = name + " (critical)"
-        print("        " + name + ": " + extension_text(exts[i]))
-
-
-# ---------------------------------------------------------------------------------------------------
-# verify: build the chain from the certificate up to a trusted root and check it
-# ---------------------------------------------------------------------------------------------------
-
-def fail(filename, cert, number, depth, message):
-    # the three lines that openssl prints when a check fails
-    print(name_text(cert.subject))
-    print("error %d at %d depth lookup: %s" % (number, depth, message))
-    print("error " + filename + ": verification failed")
-    sys.exit(2)
-
-
-def verify(args):
-    ca_files = []
-    untrusted_files = []
-    target = None
-    i = 0
-    while i < len(args):
-        if args[i] == "-CAfile" and i + 1 < len(args):
-            ca_files.append(args[i + 1])
-            i = i + 2
-        elif args[i] == "-untrusted" and i + 1 < len(args):
-            untrusted_files.append(args[i + 1])
-            i = i + 2
-        elif args[i].startswith("-"):
-            print("verify: Unknown option: " + args[i])
-            print(USAGE)
-            sys.exit(1)
-        else:
-            target = args[i]
-            i = i + 1
-    if target is None:
-        print("verify: give the certificate to check: verify -untrusted 1.pem 0.pem")
-        sys.exit(1)
-
-    # whom we trust: only the -CAfile files, or else the roots of this computer
-    trusted = []
-    if len(ca_files) > 0:
-        for i in range(len(ca_files)):
-            certs = read_certificates(ca_files[i])
-            for j in range(len(certs)):
-                trusted.append(certs[j])
+    print("Server certificate")
+    print("subject=" + name_text(sent[0].subject))
+    print("issuer=" + name_text(sent[0].issuer))
+    print("---")
+    if code == 0:
+        print("Verification: OK")
     else:
-        trusted = system_roots()
-
-    # helpers to build the chain: not trusted on their own
-    untrusted = []
-    for i in range(len(untrusted_files)):
-        certs = read_certificates(untrusted_files[i])
-        for j in range(len(certs)):
-            untrusted.append(certs[j])
-
-    # 1. build the chain: from the certificate up, one issuer at a time
-    chain = [read_certificates(target)[0]]
-    anchored = False                                            # did we reach a trusted certificate?
-    while len(chain) < 10:
-        current = chain[-1]
-        depth = len(chain) - 1
-
-        # is the current certificate itself trusted? (a root given on its own)
-        is_trusted = False
-        for j in range(len(trusted)):
-            if same(trusted[j], current):
-                is_trusted = True
-        if is_trusted:
-            anchored = True
-            break
-
-        if self_signed(current):
-            if depth == 0:
-                fail(target, current, 18, depth, "self-signed certificate")
-            fail(target, current, 19, depth, "self-signed certificate in certificate chain")
-
-        # look for the issuer: first among the trusted certificates, then among the helpers
-        parent = None
-        wrong_key = False
-        candidates = trusted + untrusted
-        for j in range(len(candidates)):
-            if parent is None and candidates[j].subject == current.issuer and not same(candidates[j], current):
-                try:
-                    current.verify_directly_issued_by(candidates[j])
-                    parent = candidates[j]
-                except (ValueError, TypeError, InvalidSignature):
-                    wrong_key = True                            # the right name, but not the key that signed
-        if parent is None:
-            if wrong_key:
-                fail(target, current, 7, depth, "certificate signature failure")
-            fail(target, current, 20, depth, "unable to get local issuer certificate")
-        chain.append(parent)
-
-    if not anchored:
-        fail(target, chain[-1], 20, len(chain) - 1, "unable to get local issuer certificate")
-
-    # 2. the trusted end must be a root: a certificate that signed itself
-    if not self_signed(chain[-1]):
-        fail(target, chain[-1], 2, len(chain) - 1, "unable to get issuer certificate")
-
-    # 3. every certificate above the first one must be a CA
-    for d in range(1, len(chain)):
-        ca, pathlen, found = basic_constraints(chain[d])
-        if not ca:
-            fail(target, chain[d], 24, d, "invalid CA certificate")
-
-    # 4. the dates: from the root down, like openssl
-    now = datetime.datetime.now(datetime.timezone.utc)
-    for d in range(len(chain) - 1, -1, -1):
-        if now < not_before(chain[d]):
-            fail(target, chain[d], 9, d, "certificate is not yet valid")
-        if now > not_after(chain[d]):
-            fail(target, chain[d], 10, d, "certificate has expired")
-
-    print(target + ": OK")
+        print("Verification error: " + ERRORS[code])
+    print("---")
+    print("New, %s, Cipher is %s" % (version, cipher_name))
+    print("Verify return code: %d (%s)" % (code, "ok" if code == 0 else ERRORS[code]))
+    print("---")
+    print("DONE")
 
 
-# ---------------------------------------------------------------------------------------------------
+
+# ===================================================================================================
 
 def main():
     if len(sys.argv) < 2:

@@ -1,7 +1,8 @@
 # simpleSSL: a small openssl for this course
 
 `simpleSSL.py` is a simplified copy of the program `openssl`, made for teaching. It knows only three commands
-of openssl, each with a few options, and prints its results in the same form as openssl. Once you know
+of openssl and needs fewer options; what it prints looks like what openssl prints (a few lines that do not
+matter for certificates are left out). Once you know
 `simpleSSL.py`, you can read and use `openssl` too.
 
 It is not a tool for real work: for that, use `openssl`.
@@ -23,27 +24,52 @@ python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
 python3 simpleSSL.py s_client -connect www.nhs.uk:443
 ```
 
-Connects to the website (`:443`, the port of HTTPS, may be left out) and saves every certificate the server
-sends, in the order the server sent them, as `0.pem`, `1.pem`, ... in the current folder. It overwrites the
-files of an earlier run.
+The same as `openssl s_client -connect www.nhs.uk:443 -showcerts`: connects to the website (`:443`, the port of
+HTTPS, may be left out), checks the chain with the roots of this computer and prints the certificates the
+server sent. It also saves them, in the order the server sent them, as `0.pem`, `1.pem`, ... in the current
+folder (it overwrites the files of an earlier run), and it quits by itself. The PEM blocks are shortened here:
 
 ```
-CONNECTED to www.nhs.uk:443
+CONNECTED(00000003)
+depth=2 C = US, O = DigiCert Inc, OU = www.digicert.com, CN = DigiCert Global Root G2
+verify return:1
+depth=1 C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+verify return:1
+depth=0 C = GB, L = London, O = NHS England, CN = www.nhs.uk
+verify return:1
 ---
 Certificate chain
  0 s:C = GB, L = London, O = NHS England, CN = www.nhs.uk
    i:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
-   saved as 0.pem
+   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Jul 13 00:00:00 2026 GMT; NotAfter: Jan 27 23:59:59 2027 GMT
+-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----
  1 s:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
    i:C = US, O = DigiCert Inc, OU = www.digicert.com, CN = DigiCert Global Root G2
-   saved as 1.pem
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Mar 30 00:00:00 2021 GMT; NotAfter: Mar 29 23:59:59 2031 GMT
+-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----
 ---
-The server sent 2 certificates.
+Server certificate
+subject=C = GB, L = London, O = NHS England, CN = www.nhs.uk
+issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+---
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 0 (ok)
+---
+DONE
 ```
 
-`s:` is the subject (who the certificate is for), `i:` the issuer (who signed it).
-
-It checks nothing: to check the chain, use `verify`.
+- `depth=...`: the check of the chain, from the root (the highest depth) down to the website (`depth=0`).
+  When a check fails, a line `verify error:num=20:unable to get local issuer certificate` follows.
+- `s:` the subject (who the certificate is for), `i:` the issuer (who signed it), `a:` its key and signature
+  algorithm, `v:` its dates.
 
 ### `x509`: read a certificate
 
@@ -51,17 +77,33 @@ It checks nothing: to check the chain, use `verify`.
 python3 simpleSSL.py x509 -in 0.pem
 ```
 
+The same as `openssl x509 -in 0.pem -noout -text`: the whole certificate in words, about 100 lines (version,
+serial number, issuer, validity, subject, public key, extensions, signature).
+
+With options, only the fields you name, in the order you name them, as `openssl x509 -noout` with the same
+options:
+
+```
+python3 simpleSSL.py x509 -in 0.pem -subject -issuer -enddate -ext basicConstraints
+```
+
 ```
 subject=C = GB, L = London, O = NHS England, CN = www.nhs.uk
 issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
 notAfter=Jan 27 23:59:59 2027 GMT
-CA:FALSE
+X509v3 Basic Constraints: critical
+    CA:FALSE
 ```
 
 | option | meaning |
 |---|---|
 | `-in file` | the certificate to read: PEM, or DER (for example a `.cer` file from Windows). If the file holds several certificates, only the first one is read, as in openssl. |
-| `-text` | print more: serial number, both dates, the public key, the extensions |
+| `-text` | the whole certificate (the default) |
+| `-subject`, `-issuer` | who the certificate is for, who signed it |
+| `-startdate`, `-enddate`, `-dates` | `notBefore`, `notAfter`, both |
+| `-serial`, `-fingerprint` | the serial number, the SHA-1 fingerprint |
+| `-ext name,name` | these extensions, e.g. `basicConstraints`, `keyUsage`, `extendedKeyUsage`, `subjectAltName`, `authorityInfoAccess`, `crlDistributionPoints`, `certificatePolicies`, `subjectKeyIdentifier`, `authorityKeyIdentifier`, `ct_precert_scts` |
+| `-pem` | also print the PEM block (openssl does it unless `-noout`) |
 
 `CA:TRUE` means that the certificate may sign other certificates; `pathlen:0` means that only end certificates
 may stand below it, no other CA (Lecture 9).
@@ -114,36 +156,45 @@ The exit code is 0 for OK and 2 for an error, as in openssl.
 
 | | openssl | simpleSSL |
 |---|---|---|
-| `s_client` | prints the certificates (with `-showcerts`); to save them, you cut the PEM blocks out yourself | saves `0.pem`, `1.pem`, ... by itself |
-| `s_client` | checks the chain at once (lines `depth=...`, `Verification: OK`) | checks nothing; that is the job of `verify` |
+| `s_client` | needs `-showcerts` to print every certificate | always prints every certificate |
+| `s_client` | prints the PEM blocks; to save them, you copy them into files yourself | also saves `0.pem`, `1.pem`, ... |
 | `s_client` | waits for your input after connecting; quit with `Q` and Enter | quits by itself |
-| `s_client` | needs the port: `-connect host:443` | the port 443 may be left out |
-| `x509` | prints the PEM block too, unless `-noout`; the fields with `-subject -issuer -enddate -ext basicConstraints` | prints those four fields by default; `-noout` is accepted and changes nothing |
+| `s_client` | prints more about the TLS connection (the key exchange, the signature of the server, the session) | leaves that out: it is not about certificates (Lecture 11) |
+| `s_client` | the lines `depth=...` go to the error output and may come before `CONNECTED` | all on the normal output, after `CONNECTED` |
+| `x509` | without options prints only the PEM block; `-noout` leaves it out | without options prints the whole certificate (`-noout -text`); `-pem` adds the PEM block |
 | `verify -CAfile` | adds the file to the roots of the computer | trusts only the file |
-| `verify` | `-no-CAfile -no-CApath -no-CAstore`: forget the roots of the computer | not needed: give `-CAfile` instead |
+| `verify` | `-no-CAfile -no-CApath -no-CAstore`: forget the roots of the computer | the same; with `-CAfile` not needed |
 
-`-showcerts` and `-servername` of openssl are accepted by `s_client` and change nothing, so a command copied
-from openssl works.
+`-showcerts` and `-servername` (`s_client`) and `-noout` (`x509`) are accepted and change nothing, so a
+command copied from openssl works.
 
 The same commands in openssl:
 
 ```
 openssl s_client -connect www.nhs.uk:443 -showcerts
+openssl x509 -in 0.pem -noout -text
 openssl x509 -in 0.pem -noout -subject -issuer -enddate -ext basicConstraints
 openssl verify -untrusted 1.pem 0.pem
 openssl verify -no-CAfile -no-CApath -no-CAstore -CAfile root.pem -untrusted 1.pem 0.pem
 ```
 
-The output of `simpleSSL.py verify` was compared with `openssl verify` (OpenSSL 3.0.13) on 30 November 2026
-on 8 websites, 6 checks each (chains of 2, 3 and 4 certificates), and on an expired and a self-signed
-certificate: the same lines every time.
+Compared with OpenSSL 3.0.13 on 30 November 2026:
+
+- `x509 -in FILE`: the same lines as `openssl x509 -in FILE -noout -text` for 222 certificates (the roots of
+  Ubuntu 24.04 and the chains of 39 websites); the field options on a sample of them.
+- `verify`: the same lines on 8 websites, 6 checks each (chains of 2, 3 and 4 certificates), and on an expired
+  and a self-signed certificate.
+- `s_client`: every line it prints is also in the output of `openssl s_client -showcerts` for 16 websites,
+  among them an expired, a self-signed and an incomplete chain, and the lines `depth=...` come in the same
+  order. Only for servers with TLS 1.2 openssl indents `Verify return code` (inside a block about the session
+  that simpleSSL leaves out).
 
 ## The roots of this computer
 
-Without `-CAfile`, `verify` uses the roots that Python finds on this computer: on Windows the list of the system,
+Without `-CAfile`, `verify` (and `s_client`) use the roots that Python finds on this computer: on Windows the list of the system,
 on Linux the file of the system (on Ubuntu `/etc/ssl/certs/ca-certificates.crt`), on macOS the file of your
 Python or, if it has none, the keychain of the system. Only certificates that signed themselves count as roots.
 
 Windows downloads some roots from Microsoft only when a program needs them for the first time. If `verify`
-says `error 20` at the last depth on Windows, although the website opens in your browser, that root is not
+(or `s_client`) says `error 20` at the last depth on Windows, although the website opens in your browser, that root is not
 on your computer yet: give it with `-CAfile` instead.

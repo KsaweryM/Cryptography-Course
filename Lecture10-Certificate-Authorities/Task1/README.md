@@ -26,25 +26,58 @@ choice: its server may send three or four certificates; the end of "Check your a
 python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
 ```
 
-`s_client` connects to the website as a browser does, on port 443 (HTTPS), and saves every certificate that
-the server sends:
+`s_client` connects to the website as a browser does, on port 443 (HTTPS). It prints what `openssl s_client`
+prints (the PEM blocks are shortened here):
 
 ```
-CONNECTED to www.nhs.uk:443
+CONNECTED(00000003)
+depth=2 C = US, O = DigiCert Inc, OU = www.digicert.com, CN = DigiCert Global Root G2
+verify return:1
+depth=1 C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+verify return:1
+depth=0 C = GB, L = London, O = NHS England, CN = www.nhs.uk
+verify return:1
 ---
 Certificate chain
  0 s:C = GB, L = London, O = NHS England, CN = www.nhs.uk
    i:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
-   saved as 0.pem
+   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Jul 13 00:00:00 2026 GMT; NotAfter: Jan 27 23:59:59 2027 GMT
+-----BEGIN CERTIFICATE-----
+MIIGJzCCBQ+gAwIBAgIQCTHd/koqN3+EYHDKxIrqIDANBgkqhkiG9w0BAQsFADBZ
+...
+-----END CERTIFICATE-----
  1 s:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
    i:C = US, O = DigiCert Inc, OU = www.digicert.com, CN = DigiCert Global Root G2
-   saved as 1.pem
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Mar 30 00:00:00 2021 GMT; NotAfter: Mar 29 23:59:59 2031 GMT
+-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----
 ---
-The server sent 2 certificates.
+Server certificate
+subject=C = GB, L = London, O = NHS England, CN = www.nhs.uk
+issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+---
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 0 (ok)
+---
+DONE
 ```
 
-`s:` is the subject (who the certificate is for), `i:` is the issuer (who signed it). Each certificate is now
-a file in PEM form (Lecture 9): `0.pem`, `1.pem`.
+- The lines `depth=...` show how your computer checked the chain. `depth` counts the steps up from the
+  website: `depth=0` is the website itself, `depth=1` the CA that signed it, `depth=2` the CA that signed that
+  one. `verify return:1` means that this certificate passed.
+- `Certificate chain` shows what the **server sent**: for each certificate `s:` the subject (who it is for),
+  `i:` the issuer (who signed it), `a:` its key and signature algorithm, `v:` its dates, then the certificate
+  itself in PEM form (Lecture 9).
+- `simpleSSL.py` also saves each of these certificates in this folder: `0.pem`, `1.pem`, ... (`openssl` only
+  prints them).
+- `Verification: OK`: the whole chain holds.
+
+**Answer:** How many names are in the lines `depth=...`, and how many certificates did the server send?
 
 ### 2. Read the certificates
 
@@ -53,16 +86,32 @@ python3 ../simpleSSL/simpleSSL.py x509 -in 0.pem
 python3 ../simpleSSL/simpleSSL.py x509 -in 1.pem
 ```
 
+`x509` prints the whole certificate, as `openssl x509 -text` does: about 100 lines. You need only four
+fields; they are marked here, the rest is shortened:
+
 ```
-subject=C = GB, L = London, O = NHS England, CN = www.nhs.uk
-issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
-notAfter=Jan 27 23:59:59 2027 GMT
-CA:FALSE
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        ...
+        Issuer: C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1      <- who signed it
+        Validity
+            Not Before: Jul 13 00:00:00 2026 GMT
+            Not After : Jan 27 23:59:59 2027 GMT                                               <- valid until
+        Subject: C = GB, L = London, O = NHS England, CN = www.nhs.uk                          <- who it is for
+        Subject Public Key Info:
+        ...
+        X509v3 extensions:
+            ...
+            X509v3 Basic Constraints: critical
+                CA:FALSE                                                                       <- may it sign certificates?
+            ...
 ```
 
-- `subject`: who the certificate is for; `issuer`: who signed it.
-- `notAfter`: the last day it is valid.
-- `CA:TRUE` or `CA:FALSE`: may this certificate sign other certificates? (Lecture 9)
+`CA:TRUE` means that the certificate may sign other certificates; `CA:FALSE` that it may not (Lecture 9).
+
+To print only these four fields:
+`python3 ../simpleSSL/simpleSSL.py x509 -in 0.pem -subject -issuer -enddate -ext basicConstraints`.
 
 Fill in the first two rows of the table. A name has several parts; write only its `CN`.
 
@@ -77,8 +126,8 @@ signed `1.pem`: is that certificate among your files?
 
 ### 3. Find the root on your computer
 
-The server did not send the root. It does not need to: your computer already has it. The system and every
-browser come with a list of trusted roots. Find the issuer of `1.pem` on the list of Chrome; it is the same on
+The server did not send the root: in step 1 it is only a name in the line `depth=2`. It does not need to send
+it, because your computer already has it: the system and every browser come with a list of trusted roots. Find the issuer of `1.pem` on the list of Chrome; it is the same on
 Windows, macOS and Linux:
 
 1. Type `chrome://certificate-manager` in the address bar and press Enter.
@@ -157,6 +206,9 @@ you check: 0 is that certificate itself, 1 its issuer, 2 the issuer of the issue
 
 For `www.nhs.uk` on 30 November 2026. Other websites give other names; the pattern is the same.
 
+**Step 1.** Three names in the lines `depth=...`, but only two certificates from the server: the root
+DigiCert Global Root G2 (`depth=2`) was not sent. Your computer took it from its own list to check the chain.
+
 **Step 2 and 3.**
 
 | file | subject (CN) | issuer (CN) | CA? | valid until |
@@ -204,9 +256,10 @@ same steps are:
 
 ```
 openssl s_client -connect www.nhs.uk:443 -showcerts
-openssl x509 -in 0.pem -noout -subject -issuer -enddate -ext basicConstraints
+openssl x509 -in 0.pem -noout -text
 openssl verify -untrusted 1.pem 0.pem
 ```
 
 `openssl s_client` does not save files: it prints the PEM blocks, and you copy them into `0.pem` and `1.pem`
-yourself. It also checks the chain at once and waits for your input: quit with `Q` and Enter.
+yourself. It waits for your input after connecting: quit with `Q` and Enter. It also prints more about the
+TLS connection (Lecture 11).
