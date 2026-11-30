@@ -2,7 +2,7 @@
 
 ![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
 
-Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. Everything runs on your computer: Bob's web server on 127.0.0.1 serves the folder `webroot/`, and the toy CA believes that `bob.example` is that server.
+Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge: the token check of the slides "How the CA checks bob.example") and get a 90-day certificate. Everything runs on your computer: Bob's web server on 127.0.0.1 serves the folder `webroot/`, and the toy CA believes that `bob.example` is that server.
 
 ## Steps
 

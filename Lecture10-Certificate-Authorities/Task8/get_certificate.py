@@ -36,8 +36,9 @@ if path is None or key_auth is None:
     print("not done yet: step 3")
 else:
     os.makedirs(os.path.dirname(path), exist_ok=True)           # make the folders on the way, if missing
-    with open(path, "w") as f:
-        f.write(key_auth)
+    f = open(path, "w")
+    f.write(key_auth)
+    f.close()
     print("3. file written")
 
 # TODO step 4: ask the CA to validate the order
@@ -69,8 +70,9 @@ else:
     names = ["bob.pem", "toy-ca.pem", "toy-root.pem"]
     certs = [cert, ca.cert, ca.root]
     for k in range(len(names)):
-        with open(names[k], "wb") as f:
-            f.write(certs[k].public_bytes(serialization.Encoding.PEM))
+        f = open(names[k], "wb")
+        f.write(certs[k].public_bytes(serialization.Encoding.PEM))
+        f.close()
     print("   saved: bob.pem, toy-ca.pem (the CA), toy-root.pem (its root)")
 
 # ---------------------------------------------------------------------------------------------------
@@ -86,6 +88,7 @@ if order2 is None or attacker_auth is None:
     print("not done yet: step 6")
 else:
     path2 = os.path.join("webroot", ".well-known", "acme-challenge", order2.token)
-    with open(path2, "w") as f:
-        f.write(attacker_auth)
+    f = open(path2, "w")
+    f.write(attacker_auth)
+    f.close()
     print("6. another account's thumbprint: the CA says:", ca.validate(order2).split(":")[0])

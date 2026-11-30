@@ -14,13 +14,15 @@ carol_csr = None
 
 # Ready (step 1): save Carol's CSR as carol.csr, then load the four CSRs, Carol's first
 if carol_csr is not None:
-    with open("carol.csr", "wb") as f:
-        f.write(carol_csr.public_bytes(serialization.Encoding.PEM))
+    f = open("carol.csr", "wb")
+    f.write(carol_csr.public_bytes(serialization.Encoding.PEM))
+    f.close()
 names = ["carol.csr", "bob.csr", "bob-changed.csr", "attacker.csr"]
 csrs = [carol_csr]
 for k in range(1, len(names)):
-    with open(names[k], "rb") as f:
-        csrs.append(x509.load_pem_x509_csr(f.read()))       # the bytes of a PEM file -> a CSR object
+    f = open(names[k], "rb")
+    csrs.append(x509.load_pem_x509_csr(f.read()))       # the bytes of a PEM file -> a CSR object
+    f.close()
 
 # Ready: what each CSR asks for
 for k in range(len(csrs)):

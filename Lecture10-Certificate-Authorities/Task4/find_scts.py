@@ -9,12 +9,14 @@ from ct_logs import LOGS, sct_time
 files = ["coventry.pem", "python-org.pem", "my-shop.pem"]
 
 for i in range(len(files)):
-    # Ready (step 2): load the certificate, print its names and how many days it is valid
-    with open(files[i], "rb") as f:
-        cert = x509.load_pem_x509_certificate(f.read())
+    # Ready (step 2): load the certificate, print its names, how many days it is valid and its notBefore
+    f = open(files[i], "rb")
+    cert = x509.load_pem_x509_certificate(f.read())
+    f.close()
     days = (cert.not_valid_after - cert.not_valid_before).total_seconds() / 86400
     print(files[i], ":", cert.subject.rfc4514_string(), "issued by", cert.issuer.rfc4514_string())
     print("  valid for", round(days), "days")
+    print("  notBefore", cert.not_valid_before, "UTC")
 
     # TODO step 3: the SCTs of this certificate; an empty list [] if it has none
     scts = None

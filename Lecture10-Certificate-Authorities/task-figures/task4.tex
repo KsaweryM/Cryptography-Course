@@ -10,6 +10,7 @@
   }
   \foreach \k in {0,1,2} \node[hw, minimum width=2.6cm, font=\small] (l\k) at ({3.5*\k+1.7},2.6) {\faBook\ CT log};
   \foreach \k in {0,1} \foreach \j in {0,1,2} \draw[nLine, thick, dashed] (l\j.south) -- (c\k h.north);
-  \node[note, anchor=north] at (5.2,-2.4) {\badge{3}\ how many SCTs \quad \badge{4}\ which logs signed them \quad \badge{5}\ 90 days or 397 days: how many?};
+  \node[note, anchor=north, align=center] at (5.2,-2.4) {\badge{3}\ how many SCTs \quad \badge{4}\ which logs signed them\\[4pt]
+    \badge{5}\ 90 days or 397 days: how many? \quad the SCT times: before or after notBefore?};
 \end{tikzpicture}
 \end{document}

@@ -25,8 +25,9 @@ else:
 
 for i in range(len(files)):
     # Ready (step 1): load the certificate and count its days as the Baseline Requirements do
-    with open("certs/" + files[i], "rb") as f:
-        cert = x509.load_pem_x509_certificate(f.read())
+    f = open("certs/" + files[i], "rb")
+    cert = x509.load_pem_x509_certificate(f.read())
+    f.close()
     days = validity_days(cert)
 
     # TODO step 3: the limit on the day the certificate was issued, and is days allowed?
