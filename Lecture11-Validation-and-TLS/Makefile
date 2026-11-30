@@ -1,4 +1,4 @@
-# Builds Lecture 11 (Validation, Revocation and Certificates in TLS).
+# Builds Lecture 11 (Validation and Certificates in TLS).
 #
 #   make           build the slides
 #   make slides    the same
@@ -11,7 +11,7 @@
 LATEXMK   := latexmk
 LATEXOPTS := -pdf -interaction=nonstopmode -halt-on-error -file-line-error
 
-NAME   := Lecture_11_Validation_Revocation_and_Certificates_in_TLS
+NAME   := Lecture_11_Validation_and_Certificates_in_TLS
 SLIDES := $(NAME).pdf
 BUILD  := build
 

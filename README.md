@@ -27,7 +27,7 @@ Author: **Ksawery Możdżyński**
 | **8** | Digital Signatures | Why a hash or a MAC does not prove who wrote a message, and how a signature does. RSA signatures, hash-and-sign, Ed25519 and ECDSA, and what a signature guarantees. |
 | **9** | Why PKI and the X.509 Certificate | How Mallory swaps a public key and how a certificate stops her. The X.509 format field by field, its encodings and a real certificate. |
 | **10** | Certificate Authorities and the Certificate Lifecycle | Chains of trust, the root key in an HSM and who puts a root on the list. The life of a certificate: the CSR and validation, Certificate Transparency, revocation (CRL and OCSP), expiry and automation with ACME. |
-| **11** | Validation, Revocation and Certificates in TLS | How a browser checks a chain, step by step. Certificates in the TLS 1.3 handshake, mutual TLS and pinning. |
+| **11** | Validation and Certificates in TLS | How a browser checks a chain, step by step. Certificates in the TLS 1.3 handshake, mutual TLS and pinning. |
 
 ---
 
@@ -66,7 +66,7 @@ Ready-to-use presentation slides are available in the [`builded_presentation/`](
 - [Lecture 8: Digital Signatures](builded_presentation/Lecture_8_Digital_Signatures.pdf)
 - [Lecture 9: Why PKI and the X.509 Certificate](builded_presentation/Lecture_9_Why_PKI_and_the_X.509_Certificate.pdf)
 - [Lecture 10: Certificate Authorities and the Certificate Lifecycle](builded_presentation/Lecture_10_Certificate_Authorities_and_the_Certificate_Lifecycle.pdf)
-- [Lecture 11: Validation, Revocation and Certificates in TLS](builded_presentation/Lecture_11_Validation_Revocation_and_Certificates_in_TLS.pdf)
+- [Lecture 11: Validation and Certificates in TLS](builded_presentation/Lecture_11_Validation_and_Certificates_in_TLS.pdf)
 
 ---
 

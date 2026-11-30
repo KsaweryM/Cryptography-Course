@@ -1493,7 +1493,6 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
       $n$ entries: $\log_2 n$ hashes; a billion entries: 30.
   \end{columns}
   \vspace{0.1cm}
-  \curious{hash/\#7}
   \keymsg{A proof is the neighbour on every level: Alice hashes her way up and must reach the signed root.}
   \say{Dowód obecności (inclusion proof). Alice ma certyfikat Boba i podpisany korzeń. Log wysyła jej trzy skróty (turkusowe): na każdym poziomie skrót sąsiada na ścieżce. Alice liczy sama: skrót certyfikatu, potem rodzica z sąsiadem i tak do góry. Jeśli wyjdzie podpisany korzeń, certyfikat jest w logu. Dla n wpisów dowód ma log2 n skrótów: dla miliarda wpisów 30 skrótów, około 1 KB, zamiast całego logu. Symulator z linku (krok 7) pokazuje to na drzewie transakcji z wykładu 6.}
 \end{frame}
