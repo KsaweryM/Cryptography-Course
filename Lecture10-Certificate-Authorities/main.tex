@@ -843,7 +843,7 @@ error 79 at 1 depth lookup: (*\nok*) @invalid CA certificate@
   {\centering\small The eight stages of the life of a certificate: each has its slide, with its stage in orange.\par}
   \vspace{0.15cm}
   \keymsg{A certificate is made, checked, issued, published and used; it is renewed, and in the end it expires, unless it is revoked first.}
-  \say{Ten rysunek prowadzi przez resztę wykładu: każdy z ośmiu etapów ma swój slajd z podświetlonym kółkiem (mówię ,,etap'', bo ,,krok'' zostawiamy dla kroków w seriach slajdów). Etapy 1 do 4 to ta sekcja, etap 5 to Certificate Transparency, etap 6 (używanie) otwiera sekcję o odwołaniu, a gałąź revoke nad nim to odwołanie przed końcem ważności: sekcja Revocation. Etapy 7 i 8 to sekcja Expiry and automation (najpierw 8, wygaśnięcie, na końcu 7, odnowienie). Szczegóły tego, jak przeglądarka sprawdza certyfikat przy każdym połączeniu, to wykład 11.}
+  \say{Ten rysunek prowadzi przez resztę wykładu: każdy z ośmiu etapów ma swój slajd z podświetlonym kółkiem (mówię ,,etap'', bo ,,krok'' zostawiamy dla kroków w seriach slajdów). Etapy 1 do 4 to ta sekcja, etap 5 to Certificate Transparency, etap 6 (używanie) otwiera sekcję o odwołaniu, a gałąź revoke nad nim to odwołanie przed końcem ważności: sekcja Revocation. Etapy 7 i 8 to sekcja Expiry and automation (najpierw 8, wygaśnięcie, a 7, odnowienie, zaraz po ACME, bo odnowienie to te same kroki ACME). Szczegóły tego, jak przeglądarka sprawdza certyfikat przy każdym połączeniu, to wykład 11.}
 \end{frame}
 
 \begin{frame}{Stage 1: the key pair}
@@ -1345,8 +1345,9 @@ the same key: @False@
       \stepbox{\ok\ The log cannot deny it}{if the certificate never appears in the log, the signed SCT proves that the log broke its promise.}
   \end{columns}
   \vfill
-  \keymsg{With a valid SCT, the certificate is in the log, or the SCT proves that the log cheated.}
-  \say{Dwie własności z podpisu. Nikt nie podrobi SCT, bo przeglądarka ma listę logów z ich kluczami publicznymi i sprawdza podpis; podpis pasuje tylko wtedy, gdy zrobił go klucz prywatny logu (podpisy znamy z wykładu 9). A log nie może się wyprzeć: jeśli certyfikat nie pojawi się w logu w obiecanym czasie, podpisane SCT jest dowodem, że log złamał obietnicę, i log wypada z listy zaufanych logów.}
+  \keymsg{With a valid SCT, the certificate is in the log, or the SCT proves that the log cheated.\\
+    But somebody must notice that the entry is missing: how, later in this section.}
+  \say{Dwie własności z podpisu. Nikt nie podrobi SCT, bo przeglądarka ma listę logów z ich kluczami publicznymi i sprawdza podpis; podpis pasuje tylko wtedy, gdy zrobił go klucz prywatny logu (podpisy znamy z wykładu 9). A log nie może się wyprzeć: jeśli certyfikat nie pojawi się w logu w obiecanym czasie, podpisane SCT jest dowodem, że log złamał obietnicę, i log wypada z listy zaufanych logów. Ale to działa tylko wtedy, gdy ktoś zauważy, że wpisu brakuje; jak to sprawdzić, zobaczymy po zadaniu 4 (An SCT is only a promise i drzewo Merkle).}
 \end{frame}
 
 \begin{frame}{Certificate Transparency, step 3: the SCTs go into the certificate}
@@ -1719,13 +1720,13 @@ the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log
         \node[font=\small\bfseries, text=nInk, anchor=west] at ([xshift=0.15cm]NR.east) {today: 10 entries, signed root};
       \end{tikzpicture}}
     \column{0.43\textwidth}
-      \stepbox{Monitors keep every signed root}{each STH, with its number of entries}
-      \stepbox{Today's tree contains yesterday's}{a few hashes prove it (a consistency proof)}
+      \stepbox{Monitors keep every signed root}{yesterday's root, today's root, \ldots}
+      \stepbox{Today's tree contains yesterday's}{a few hashes are enough to check it}
       \probbox{An entry removed, or another list for Bob}{the signed roots no longer fit together: everybody who kept them sees the lie}
   \end{columns}
   \vfill
   \keymsg{The log server signs its roots, and others keep them: it can only add entries, never take one away unnoticed.}
-  \say{Teraz cała sztuczka logu. Korzeń zależy od każdego wpisu. Serwer logu co jakiś czas publikuje nowe STH (podpisany korzeń z liczbą wpisów), a monitory i przeglądarki te podpisane korzenie zapisują. Ten sam log co na dwóch poprzednich slajdach: wczoraj 8 wpisów i podpisany korzeń 8, dziś 10 wpisów i podpisany korzeń 10. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać (consistency proof). Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali.}
+  \say{Teraz cała sztuczka logu. Korzeń zależy od każdego wpisu. Serwer logu co jakiś czas publikuje nowe STH (podpisany korzeń z liczbą wpisów), a monitory i przeglądarki te podpisane korzenie zapisują. Ten sam log co na dwóch poprzednich slajdach: wczoraj 8 wpisów i podpisany korzeń 8, dziś 10 wpisów i podpisany korzeń 10. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać (nazwa dla ciekawych: consistency proof, dowód spójności; na slajdzie jej nie ma). Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali.}
 \end{frame}
 
 \begin{frame}{Bob's monitor in practice}
@@ -2163,10 +2164,9 @@ fake_crl.pem  @REJECT the list: bad signature@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small The signature is real (step 1 passes); only the freshness check (step 2) sees that 12 Nov is over.\\
-    \textcolor{gray}{A \textbf{nonce} (RFC 8954) would tie the answer to one question; big responders send none.}\end{center}
+  \begin{center}\small The signature is real (step 1 passes); only the freshness check (step 2) sees that 12 Nov is over.\end{center}
   \keymsg{A signed answer can be old: without step 2 a revoked certificate looks good.}
-  \say{Atakujący z kluczem Carol nagrał 5 listopada prawdziwą, podpisaną odpowiedź good, zanim CA odwołał certyfikat. 15 listopada blokuje pytanie Alice i odsyła starą odpowiedź. Podpis jest prawdziwy, więc krok 1 przechodzi; stara odpowiedź good jest tak samo groźna jak stara lista z zadania 6. Zatrzymuje ją tylko krok 2: Next Update 12 listopada już minął. Nonce to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 7.}
+  \say{Atakujący z kluczem Carol nagrał 5 listopada prawdziwą, podpisaną odpowiedź good, zanim CA odwołał certyfikat. 15 listopada blokuje pytanie Alice i odsyła starą odpowiedź. Podpis jest prawdziwy, więc krok 1 przechodzi; stara odpowiedź good jest tak samo groźna jak stara lista z zadania 6. Zatrzymuje ją tylko krok 2: Next Update 12 listopada już minął. Gdyby ktoś pytał (na slajdzie tego nie ma): nonce (RFC 8954) to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 7.}
 \end{frame}
 
 \samedot
@@ -2560,9 +2560,9 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
 \begin{frame}{ACME, step 3: the answer (http-01)}
   \begin{center}\acmepic{3}\end{center}
   \vfill
-  \begin{center}\small In the file: \textbf{key authorization} $=$ token $+$ \texttt{"."} $+$ \textbf{thumbprint} of Bob's account key\\
+  \begin{center}\small \textbf{Key authorization} $=$ token $+$ \texttt{"."} $+$ \textbf{thumbprint} (the SHA-256 hash of Bob's account public key)\\
     \scriptsize\texttt{\hl{S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI}.ZBiPuY0ddMd4NCRxqcgOX7N4UIwK6twfMMNL2tHLPjg}\end{center}
-  \keymsg{The same token check as in validation; the thumbprint makes a stolen token useless.}
+  \keymsg{The same token check as in validation, but the answer also names Bob's account: a stolen token is useless.}
   \say{Krok 3 to ten sam token co w kroku 3 walidacji (How the CA checks bob.example), tylko w pliku leży key authorization: token, kropka i odcisk (thumbprint) klucza konta, czyli SHA-256 klucza publicznego konta zapisanego jako JWK (RFC 7638), w base64url. CA sprawdzi, czy odcisk należy do konta, które złożyło zamówienie: atakujący, który podejrzał token Boba, odpowie ze swojego konta i dostanie invalid (zadanie 8, krok 6). Gdyby ktoś pytał: wyzwanie dns-01 wpisuje skrót key authorization do rekordu TXT \_acme-challenge.bob.example i w Let's Encrypt to jedyny sposób na certyfikat z gwiazdką *.bob.example; trzecia metoda, tls-alpn-01 (RFC 8737), odpowiada na porcie 443. Od 15 stycznia 2026 Let's Encrypt wystawia też certyfikaty na publiczne adresy IP, tylko 6-dniowe (160 godzin) i tylko przez http-01 albo tls-alpn-01, bo adres IP nie ma rekordów DNS.}
 \end{frame}
 
@@ -2615,6 +2615,27 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \vfill
   \keymsg{Five steps, no person: a certificate in seconds.}
   \say{Token za każdym razem jest inny. Zły plik albo odcisk cudzego klucza konta (atakującego) daje invalid, a zamówienie zostaje nieważne: trzeba złożyć nowe. Certbot robi dokładnie te kroki, tylko przez sieć. Zapytać salę, co dał krok 6 i dlaczego.}
+\end{frame}
+
+\begin{frame}{Stage 7: renewal}
+  \begin{center}\scalebox{0.65}{\lifebar{7}}\end{center}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[x=0.13cm]
+      \fill[AccentOrange!15] (60,-0.4) rectangle (90,0.4);
+      \draw[nInk, very thick] (0,0) -- (90,0);
+      \foreach \d in {0,30,60,90} {\draw[nInk, thick] (\d,-0.15) -- (\d,0.15); \node[font=\scriptsize, text=nInk, below=4pt] at (\d,-0.15) {day \d};}
+      \node[font=\small, text=nInk] at (30,0.7) {in use};
+      \node[font=\small\bfseries, text=AccentOrange] at (75,0.7) {renew here};
+      \node[font=\small, text=nInk, anchor=west] at (91,0) {\faIcon{hourglass-end}\ expires};
+      \draw[annot, -{Stealth}] (60,-1.3) -- (60,-0.45);
+      \node[font=\scriptsize, text=nInk, anchor=north] at (60,-1.3) {Let's Encrypt: renew every 60 days, with a third of the time left};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\begin{minipage}{0.6\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}\end{minipage}\end{center}
+  \keymsg{With short validity, renewal must be automatic and early, with time left to fix a failure.}
+  \say{Etap 7 życia certyfikatu, zaraz po zadaniu 8. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME, które studenci właśnie przeszli. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne. Na koniec sekcji jeszcze słaby punkt http-01: zapomniany rekord DNS.}
 \end{frame}
 
 % source: https://learn.microsoft.com/en-us/azure/security/fundamentals/subdomain-takeover (read 29 Nov 2026: a DNS record
@@ -2729,27 +2750,6 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \end{columns}
   \keymsg{Delete the DNS record before you give the address back; the CT logs tell you if you forgot.}
   \say{Kolejność ma znaczenie: najpierw rekord DNS, dopiero potem adres. Odwrotnie powstaje okno, w którym nazwa Boba wskazuje na adres, który może dostać ktoś inny. Warto też co jakiś czas przejrzeć rekordy DNS i usunąć te, które wskazują na adresy, których już nie mamy. Jeśli mimo to ktoś dostanie certyfikat, monitor CT Boba (slajdy Certificate Transparency, step 5 i Bob's monitor in practice) pokaże certyfikat, o który Bob nie prosił. Zastrzeżenie: atakujący z tym adresem i tak serwuje swoją stronę pod nazwą Boba po HTTP; certyfikat daje mu tylko kłódkę. Dodatkowa obrona, gdyby ktoś pytał: rekord CAA z parametrem accounturi (RFC 8657) pozwala wydawać certyfikaty tylko jednemu kontu ACME; Let's Encrypt to obsługuje. Wtedy atakujący z własnym kontem nie dostanie certyfikatu, nawet jeśli przejdzie http-01.}
-\end{frame}
-
-\begin{frame}{Stage 7: renewal}
-  \begin{center}\scalebox{0.65}{\lifebar{7}}\end{center}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[x=0.13cm]
-      \fill[AccentOrange!15] (60,-0.4) rectangle (90,0.4);
-      \draw[nInk, very thick] (0,0) -- (90,0);
-      \foreach \d in {0,30,60,90} {\draw[nInk, thick] (\d,-0.15) -- (\d,0.15); \node[font=\scriptsize, text=nInk, below=4pt] at (\d,-0.15) {day \d};}
-      \node[font=\small, text=nInk] at (30,0.7) {in use};
-      \node[font=\small\bfseries, text=AccentOrange] at (75,0.7) {renew here};
-      \node[font=\small, text=nInk, anchor=west] at (91,0) {\faIcon{hourglass-end}\ expires};
-      \draw[annot, -{Stealth}] (60,-1.3) -- (60,-0.45);
-      \node[font=\scriptsize, text=nInk, anchor=north] at (60,-1.3) {Let's Encrypt: renew every 60 days, with a third of the time left};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\begin{minipage}{0.6\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}\end{minipage}\end{center}
-  \keymsg{With short validity, renewal must be automatic and early, with time left to fix a failure.}
-  \say{Na koniec etap 7 życia certyfikatu. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne.}
 \end{frame}
 
 % ======================================================================
