@@ -1,78 +1,75 @@
-# Task 4: check four CSRs
+# Task 4: find the SCTs
 
-![Bob sends bob.csr (bob.example, Bob's key, signed by Bob's key). On the way it becomes bob-changed.csr (bad.example, Bob's key, Bob's old signature). The attacker sends attacker.csr (bob.example, the attacker's key, signed by the attacker's key). You, the CA: is the signature valid?](figure.svg)
+![Three certificates, coventry.pem (90 days), python-org.pem (397 days) and my-shop.pem (our own, never logged, 90 days), each with SCTs: ?. Above them three CT logs. Steps: 2 how many SCTs, 3 which logs signed them, 4 how many for 90 and for 397 days.](figure.svg)
 
-You play the CA. Check the signatures of four certificate signing requests (CSRs) and see what a valid one proves:
-
-- `carol.csr`: a new customer, Carol; you make it in step 2;
-- `bob.csr`: Bob's request for `bob.example`;
-- `bob-changed.csr`: the same request, changed by the attacker on the way (`bob.example` became `bad.example`);
-- `attacker.csr`: the attacker's own request for `bob.example`, with the attacker's key.
+Read the Signed Certificate Timestamps (SCTs: a CT log's signed promise to publish the certificate) inside three certificates: `coventry.pem` and `python-org.pem`, real ones saved on 15 November 2026, and `my-shop.pem`, made by us and never logged.
 
 ## Steps
 
-Open `check_csrs.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
+Open `find_scts.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
 
-**Step 1. Read what is ready.** The starter loads the CSR files and prints what each one asks for:
-
-```python
-csrs.append(x509.load_pem_x509_csr(f.read()))    # the bytes of a PEM file -> a CSR object
-```
-
-Run the file: you see the name of each CSR, e.g. `bob.csr : CN=bob.example ['bob.example']`, then `not done yet` for the steps below.
-
-**Step 2. Carol's CSR: `carol_key` and `carol_csr`.** Carol makes her key pair (as in Task 3) and a CSR for `carol.example`. A CSR is built like a certificate, but it has only the name and the key, and Carol signs it herself:
+**Step 1. Read what is ready.** The starter loads each certificate and prints its names and how many days it is valid:
 
 ```python
-carol_key = ec.generate_private_key(ec.SECP256R1())
-builder = x509.CertificateSigningRequestBuilder()                     # an empty CSR
-builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "carol.example")]))
-builder = builder.add_extension(x509.SubjectAlternativeName([x509.DNSName("carol.example")]), critical=False)
-carol_csr = builder.sign(carol_key, hashes.SHA256())                  # Carol signs; her public key goes inside
+cert = x509.load_pem_x509_certificate(f.read())     # the bytes of a PEM file -> a certificate object
 ```
 
-Run the file: `carol.csr : CN=carol.example ['carol.example']`. The file `carol.csr` is saved next to the others.
+Run the file: `coventry.pem` is valid for 90 days, `python-org.pem` for 397 days, `my-shop.pem` for 90 days.
 
-**Step 3. Is the signature valid: `valid`.** A CSR checks its own signature with the public key inside it, in one property (no brackets: it is a value, not a call):
+**Step 2. The SCTs: `scts`.** The SCTs sit in an extension of the certificate. You get them like any extension (Lecture 9), by its type:
 
 ```python
-valid = csrs[k].is_signature_valid
+scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
 ```
 
-Run the file. Which CSR fails?
-
-**Step 4. The same key: `same_key`.** The file prints the first bytes of the public key in `bob.csr` and in `attacker.csr`. Are the two keys the same? Compare the two key objects with `==`:
+`scts` is then used like a list: `len(scts)` is the number of SCTs. A certificate that was never logged has no such extension, and the call raises the error `x509.ExtensionNotFound`. Catch it and use an empty list:
 
 ```python
-same_key = csrs[1].public_key() == csrs[3].public_key()
+try:
+    scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
+except x509.ExtensionNotFound:      # no SCT extension in this certificate
+    scts = []
 ```
 
-**Step 5. Think.** The attacker's CSR has a valid signature and asks for Bob's name. What does a valid CSR prove, and what must the CA still check before it issues a certificate?
+Run the file: `SCTs: 2`, `SCTs: 3` and `SCTs: 0`.
+
+![The certificate coventry.pem with its extensions: Key Usage, Extended Key Usage, Basic Constraints, Subject Alternative Name, Certificate Policies and the SCTs, which hold two SCTs: DigiCert Sphinx2027h1 and Let's Encrypt Willow2027h1.](scts.svg)
+
+**Step 3. Which log signed it: `log_name`.** An SCT carries the ID of the log that signed it, `scts[k].log_id`. The ready dictionary `LOGS` (in `ct_logs.py`, copied from Google's list of logs) turns the ID, written in hex, into the log's name:
+
+```python
+log_name = LOGS[scts[k].log_id.hex().upper()]       # e.g. "DigiCert Sphinx2027h1"
+```
+
+Run the file: every SCT is printed with its log and the time the log signed it.
+
+**Step 4. Think.** How many SCTs does a certificate valid for 90 days have, and one valid for 397 days? Compare with the rule on the slide "Browsers require SCTs". Would a browser accept `my-shop.pem` as a public certificate?
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-carol.csr : CN=carol.example ['carol.example']
-bob.csr : CN=bob.example ['bob.example']
-bob-changed.csr : CN=bad.example ['bad.example']
-attacker.csr : CN=bob.example ['bob.example']
+coventry.pem : CN=www.coventry.ac.uk issued by CN=WE1,O=Google Trust Services,C=US
+  valid for 90 days
+  SCTs: 2
+    DigiCert Sphinx2027h1 at 2026-10-13 03:29:17.226000 UTC
+    Let's Encrypt Willow2027h1 at 2026-10-13 03:29:17.654000 UTC
 
-carol.csr signature valid: True
-bob.csr signature valid: True
-bob-changed.csr signature valid: False
-attacker.csr signature valid: True
+python-org.pem : CN=www.python.org issued by CN=GlobalSign Atlas R3 DV TLS CA 2025 Q4,O=GlobalSign nv-sa,C=BE
+  valid for 397 days
+  SCTs: 3
+    Sectigo Elephant2027h1 at 2026-01-13 13:03:48.338000 UTC
+    Cloudflare Nimbus2027 at 2026-01-13 13:03:48.312000 UTC
+    Let's Encrypt Sycamore2027h1 at 2026-01-13 13:03:49.186000 UTC
 
-key in bob.csr:      048f75c67b428d7a ...
-key in attacker.csr: 04d68b5e2671558e ...
-the same key: False
+my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
+  valid for 90 days
+  SCTs: 0
 ```
 
-- The changed request fails: any change on the way breaks the signature.
-- The attacker's request for Bob's name is valid, only with another key: the attacker signed it with their own private key.
-- A CSR proves that the sender holds the private key of the key inside, not that the name is theirs. The CA must check the name (step 3 of the life of a certificate: DV, OV or EV) before it issues anything.
-
-*Optional*, in a terminal: `openssl req -in carol.csr -noout -text -verify` shows Carol's CSR and checks its signature.
+- 90 days: 2 SCTs; 397 days: 3 SCTs. Browsers ask for 2 SCTs when a certificate lives up to 180 days and 3 when it lives longer.
+- The SCTs come from logs of different companies (DigiCert, Let's Encrypt, Sectigo, Cloudflare): one log alone is not enough.
+- Our own certificate has no SCT: no browser would accept it as a public certificate.
 
 </details>
 
@@ -82,5 +79,5 @@ With cryptography 41 or newer, in a terminal opened in this folder:
 
 ```
 pip install cryptography
-python3 check_csrs.py
+python3 find_scts.py
 ```

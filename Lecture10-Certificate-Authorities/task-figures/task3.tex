@@ -1,19 +1,19 @@
-% Task 3: build Trusty Root CA, Trusty Issuing CA 1 and a leaf for bob.example, then Alice's browser checks them.
+% Task 3: three CSRs (and Carol's, made by the student). CHECKED: Task3/solution/check_csrs.py (bob True, bob-changed False, attacker True).
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
 
-  \cert{rt}{0,0}{sRoot}{4.6cm}{Trusty Root CA}{self-signed\\CA:TRUE\\20 years}
-  \cert{in}{5.6,0}{sBrown}{4.6cm}{Trusty Issuing CA 1}{signed by the root\\CA:TRUE\\5 years}
-  \cert{lf}{11.2,0}{sTeal}{4.6cm}{bob.example}{signed by Trusty\\Issuing CA 1\\CA:FALSE\\90 days}
-  \draw[sig] (rt.east) -- node[above, font=\small] {signs} (in.west);
-  \draw[sig] (in.east) -- node[above, font=\small] {signs} (lf.west);
-  \foreach \x/\n in {0/1, 5.6/2, 11.2/3} \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.6cm] at (\x-2.3,0.05) {\n};
-  \node[hwmain, minimum width=4.6cm, minimum height=1.4cm, align=center, font=\small\bfseries] (tls) at (5.6,-3.6) {\faGlobe\ Alice's browser\\trusts only Trusty Root CA};
-  \draw[data] (lf.south) |- node[pos=0.25, right, font=\small, align=left] {leaf + intermediate,\\or leaf only} (tls.east);
-  \draw[data, dashed] (rt.south) |- node[pos=0.75, above, font=\small] {in its trust store} (tls.west);
-  \node[note, anchor=north] at (tls.south) {\badge{5}\ OK, or why not?};
+  \person{bob}{0,0}{sTeal}{Bob}
+  \attackernode{mal}{0,-3.6}
+  \cert{c1}{4.6,1.1}{sTeal}{5.4cm}{bob.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} Bob's key\\signed by Bob's key}
+  \cert{c2}{12.2,1.1}{sPink}{5.4cm}{bob-changed.csr}{\textbf{Subject:} \textcolor{sPinkText}{\textbf{bad}}.example\\\textbf{Key:} Bob's key\\signature: Bob's, as it was}
+  \cert{c3}{4.6,-2.5}{sPink}{5.4cm}{attacker.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} the attacker's key\\signed by the attacker's key}
+  \draw[sig] (bob.east) -- (c1h.west |- bob.east);
+  \draw[sig] (c1.east) -- node[above, font=\small] {bytes changed} node[below, font=\small] {on the way} (c2.west);
+  \draw[sig] (mal.east) -- (c3h.west |- mal.east);
+  \node[hwmain, minimum width=3.6cm, minimum height=2.0cm, align=center, font=\small] (ca) at (12.2,-3.1) {\Large\faLandmark\\[2pt]\textbf{you: the CA}\\signature valid?};
+  \draw[data, dashed] (c3.east) -- (ca.west |- c3.east);
 \end{tikzpicture}
 \end{document}

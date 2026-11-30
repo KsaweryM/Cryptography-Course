@@ -1,16 +1,19 @@
-% Task 2: the real chain of www.coventry.ac.uk (saved 15 Nov 2026). CHECKED: openssl x509 on the three certificates of coventry-chain.pem.
+% Task 2: build Trusty Root CA, Trusty Issuing CA 1 and a leaf for bob.example, then Alice's browser checks them.
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
 
-  \cert{lf}{14.8,0}{sTeal}{6.2cm}{certificate 0: the website}{\textbf{Subject:} www.coventry.ac.uk\\\textbf{Issuer:} WE1\\\textbf{Valid:} 2026-10-13 .. 2027-01-11\\\textbf{Key:} EC P-256}
-  \cert{we}{7.4,0}{sBrown}{6.2cm}{certificate 1: intermediate}{\textbf{Subject:} WE1 (Google)\\\textbf{Issuer:} GTS Root R4\\\textbf{Valid:} 2023-12-13 .. 2029-02-20\\\textbf{Key:} EC P-256}
-  \cert{rt}{0,0}{sRoot}{6.2cm}{certificate 2: the root}{\textbf{Subject:} GTS Root R4\\\textbf{Issuer:} GTS Root R4 (itself)\\\textbf{Valid:} 2016-06-22 .. 2036-06-22\\\textbf{Key:} EC P-384}
-  \draw[sig] (we.east) -- node[above, font=\Large\bfseries, text=AccentOrange] {?} (lf.west);
-  \draw[sig] (rt.east) -- node[above, font=\Large\bfseries, text=AccentOrange] {?} (we.west);
-  \node[note, anchor=north] at (7.4,-3.2) {\badge{3}\ same names? \qquad \badge{4}\ did the one above sign it? \qquad \badge{5}\ does the root sign itself? the leaf sign WE1?};
-  \node[note, anchor=south, font=\small\bfseries] at (7.4,0.9) {\faFile*[regular]\ coventry-chain.pem: three certificates in one file};
+  \cert{rt}{0,0}{sRoot}{4.6cm}{Trusty Root CA}{self-signed\\CA:TRUE\\20 years}
+  \cert{in}{5.6,0}{sBrown}{4.6cm}{Trusty Issuing CA 1}{signed by the root\\CA:TRUE\\5 years}
+  \cert{lf}{11.2,0}{sTeal}{4.6cm}{bob.example}{signed by Trusty\\Issuing CA 1\\CA:FALSE\\90 days}
+  \draw[sig] (rt.east) -- node[above, font=\small] {signs} (in.west);
+  \draw[sig] (in.east) -- node[above, font=\small] {signs} (lf.west);
+  \foreach \x/\n in {0/1, 5.6/2, 11.2/3} \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.6cm] at (\x-2.3,0.05) {\n};
+  \node[hwmain, minimum width=4.6cm, minimum height=1.4cm, align=center, font=\small\bfseries] (tls) at (5.6,-3.6) {\faGlobe\ Alice's browser\\trusts only Trusty Root CA};
+  \draw[data] (lf.south) |- node[pos=0.25, right, font=\small, align=left] {leaf + intermediate,\\or leaf only} (tls.east);
+  \draw[data, dashed] (rt.south) |- node[pos=0.75, above, font=\small] {in its trust store} (tls.west);
+  \node[note, anchor=north] at (tls.south) {\badge{5}\ OK, or why not?};
 \end{tikzpicture}
 \end{document}

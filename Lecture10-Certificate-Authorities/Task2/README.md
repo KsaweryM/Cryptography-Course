@@ -1,140 +1,100 @@
-# Task 2: check a chain in Python
+# Task 2: build your own PKI
 
-![Three certificate cards from left to right, all three in the one file coventry-chain.pem: the root (GTS Root R4, issued by itself, valid 2016-06-22 to 2036-06-22, EC P-384), the intermediate (WE1 of Google, issued by GTS Root R4, valid 2023-12-13 to 2029-02-20, EC P-256) and the website (www.coventry.ac.uk, issued by WE1, valid 2026-10-13 to 2027-01-11, EC P-256). Arrows with question marks: did the certificate above sign the next one?](figure.svg)
+![Three certificates to make: 1 Trusty Root CA (self-signed, CA:TRUE, 20 years), 2 Trusty Issuing CA 1 (signed by the root, CA:TRUE, 5 years), 3 bob.example (signed by Trusty Issuing CA 1, CA:FALSE, 90 days). Alice's browser, which trusts only Trusty Root CA, receives the leaf and the intermediate: OK, or why not?](figure.svg)
 
-`coventry-chain.pem` holds the whole chain of www.coventry.ac.uk in one PEM file (Lecture 9): the website's certificate, WE1 and the root GTS Root R4. Read it in Python and check, link by link, that the names and the signatures fit together.
-
-Two more files are ready for step 5: `github-chain.pem`, the real chain of github.com (saved on 29 November 2026), and `fake-chain.pem`, a chain the attacker made.
+Make a root CA, an intermediate CA and a leaf certificate for `bob.example`, then let a browser that trusts only your root check them.
 
 ## Steps
 
-Open `follow_chain.py` next to this README. You fill in the four `None`s; everything else is ready.
+Open `build_pki.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step: it saves the certificates it has and prints `not done yet` for the rest.
 
-**Step 1. Read what is ready.** The starter reads the file and turns it into a list of certificates with the library `cryptography`:
-
-```python
-with open(filename, "rb") as f:                          # "rb": read the file as bytes
-    chain = x509.load_pem_x509_certificates(f.read())    # every PEM block -> one certificate object
-```
-
-`chain[0]` is the website's certificate, `chain[1]` the intermediate, `chain[-1]` (the last one) the root. Run the program: it prints the three certificates with their subject, issuer and dates, then `not done yet` for the steps below.
-
-**Step 2. Do the names fit: `names_fit`.** A certificate names its issuer; the next certificate up must have that name as its subject. Compare the two names with `==`, as you compared names in Lecture 9:
+**Step 1. Read what is ready.** The root `Trusty Root CA` is a worked example at the top of the file: every line has a comment. A certificate is built field by field and then signed:
 
 ```python
-names_fit = chain[i].issuer == chain[i + 1].subject
+builder = builder.subject_name(root_name)              # who the certificate is for
+builder = builder.issuer_name(root_name)               # who signs it: self-signed, so the root itself
+builder = builder.public_key(root_key.public_key())    # the public key it certifies
+...
+root = builder.sign(root_key, hashes.SHA256())         # the root's own PRIVATE key signs
 ```
 
-Run the program: `issuer of 0 == subject of 1 : True`, and the same for 1 and 2.
-
-**Step 3. Did the one above sign it: `signed`.** The library checks a link in one call. It is written on the child, with the parent in brackets:
+Below it, the function `make_certificate` does the same steps for any other certificate. You only tell it what matters:
 
 ```python
-chain[i].verify_directly_issued_by(chain[i + 1])    # child.verify_directly_issued_by(parent)
+make_certificate(name, issuer, public_key, signing_key, days, ca)
 ```
 
-It checks the issuer name and the signature on the child with the public key of the parent. It returns nothing; if something does not fit, it raises an error (`ValueError` for the names, `InvalidSignature` for the signature). Catch both, as in Lecture 9:
+- `name`: who the certificate is for, e.g. `"Trusty Issuing CA 1"`;
+- `issuer`: the certificate of the one who signs, e.g. `root`;
+- `public_key`: the public key that goes into the certificate;
+- `signing_key`: the **private** key that signs it;
+- `days`: how long it is valid; `ca`: `True` for a CA, `False` for a website.
+
+Run the file: `root.pem` is printed with `CA: True`.
+
+**Step 2. A key for the intermediate: `inter_key`.** Every CA needs its own key pair, made the same way as the root's:
 
 ```python
-try:
-    chain[i].verify_directly_issued_by(chain[i + 1])
-    signed = True
-except (ValueError, InvalidSignature):
-    signed = False
+inter_key = ec.generate_private_key(ec.SECP256R1())
 ```
 
-Run the program: `1 signed 0 : True` and `2 signed 1 : True`.
-
-![The parent chain[1] (WE1, with WE1's public key) checks the signature of the child chain[0] (www.coventry.ac.uk, signed with WE1's private key): chain[0].verify_directly_issued_by(chain[1]).](verify.svg)
-
-**Step 4. Two more links: `root_signed_root` and `leaf_signed_inter`.** The same `try` / `except` as in step 3, with other certificates:
-
-- `root_signed_root`: the child is the root, the parent is the root too (`chain[-1]` and `chain[-1]`).
-- `leaf_signed_inter`: the child is the intermediate, the parent is the website's certificate (`chain[1]` and `chain[0]`): the wrong way round.
-
-**Step 5. Two more chains.** At the top of `follow_chain.py` change the line
+**Step 3. The intermediate's certificate: `inter`.** The intermediate is `Trusty Issuing CA 1`, a CA, valid 5 years, and its issuer is the root:
 
 ```python
-filename = "coventry-chain.pem"
+inter = make_certificate("Trusty Issuing CA 1", issuer=root, public_key=inter_key.public_key(),
+                         signing_key=..., days=5 * 365, ca=True)
 ```
 
-to `filename = "github-chain.pem"` and run the program. Then change it to `filename = "fake-chain.pem"` and run it again.
+Which private key signs it, `inter_key` or `root_key`? Put it in place of `...`. Run the file: `intermediate.pem` is printed with `CA: True`, and `root signed inter: True`.
 
-![The real chain: GTS Root R4 signed WE1, WE1 signed www.coventry.ac.uk. The fake chain: the same names, but the middle "WE1" has the attacker's key; GTS Root R4 never signed it, and it did not sign www.coventry.ac.uk. The names fit, the signatures do not.](fake-chain.svg)
+**Step 4. The leaf: `leaf_key` and `leaf`.** Do steps 2 and 3 again for Bob's website. What is different from the intermediate:
 
-**Step 6. Think.**
-- In `fake-chain.pem` all the names fit. Why is the chain still wrong, and which check catches it?
-- The root signed itself: why does that prove nothing?
+| | intermediate | leaf |
+|---|---|---|
+| `name` | `"Trusty Issuing CA 1"` | `"bob.example"` |
+| `issuer` | `root` | `inter` |
+| `public_key` | `inter_key.public_key()` | `leaf_key.public_key()` |
+| `signing_key` | the root's | the intermediate's |
+| `days` | `5 * 365` | `90` |
+| `ca` | `True` | `False` |
+
+Run the file: `leaf.pem` with `CA: False`, and `inter signed leaf: True`.
+
+**Step 5. Let the browser check: `answer_both` and `answer_leaf`.** `browser_check` (in `cert_ready.py`) plays a client that trusts only `root`. A server sends its chain, the leaf first:
+
+```python
+answer_both = browser_check(leaf_key, [leaf, inter], root, "bob.example")   # the leaf and the intermediate
+answer_leaf = browser_check(leaf_key, [leaf], root, "bob.example")          # the leaf alone
+```
+
+It returns `"OK"` or why not. Does the client accept the leaf alone?
+
+**Step 6. Finished early? The leaf signs a certificate: `fake`.** Bob's leaf has a private key, so it can sign anything, also a certificate for `bank.example`. Make it with `make_certificate`: the name `"bank.example"`, the issuer `leaf`, the public key `fake_key.public_key()` (`fake_key` is ready), signed with `leaf_key`, 90 days, not a CA. The file then lets the browser check it.
+
+**Step 7. Think.**
+- Why does a certificate carry the signature of its issuer's key, not of its own key?
+- Why must a server send the intermediate too?
+- In step 6 the signature is correct. Which field of which certificate stops the client?
 
 <details>
 <summary>Check your answer</summary>
 
 ```
-3 certificates in coventry-chain.pem
-0 subject: CN=www.coventry.ac.uk
-  issuer:  CN=WE1,O=Google Trust Services,C=US
-  valid:   2026-10-13 to 2027-01-11
-1 subject: CN=WE1,O=Google Trust Services,C=US
-  issuer:  CN=GTS Root R4,O=Google Trust Services LLC,C=US
-  valid:   2023-12-13 to 2029-02-20
-2 subject: CN=GTS Root R4,O=Google Trust Services LLC,C=US
-  issuer:  CN=GTS Root R4,O=Google Trust Services LLC,C=US
-  valid:   2016-06-22 to 2036-06-22
-
-issuer of 0 == subject of 1 : True
-issuer of 1 == subject of 2 : True
-1 signed 0 : True
-2 signed 1 : True
-the root signed itself: True
-the leaf signed the intermediate: False
+root.pem : CN=Trusty Root CA <- CN=Trusty Root CA | CA: True
+intermediate.pem : CN=Trusty Issuing CA 1 <- CN=Trusty Root CA | CA: True
+leaf.pem : CN=bob.example <- CN=Trusty Issuing CA 1 | CA: False
+inter signed leaf: True
+root signed inter: True
+root signed root:  True
+browser, leaf + intermediate: OK
+browser, leaf only:           unable to get local issuer certificate
+leaf signed bank.example: True
+browser, bank.example signed by the leaf: invalid CA certificate
 ```
 
-- Both links hold: the names match and each certificate is signed by the one above it.
-- The website's certificate did not sign the intermediate: a chain works in one direction only, from the root down.
-
-Step 5, `github-chain.pem` (saved on 29 November 2026): another CA, Sectigo, and the same pattern.
-
-```
-3 certificates in github-chain.pem
-0 subject: CN=github.com
-  issuer:  CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB
-  valid:   2026-10-30 to 2027-01-27
-1 subject: CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB
-  issuer:  CN=Sectigo Public Server Authentication Root E46,O=Sectigo Limited,C=GB
-  valid:   2021-03-22 to 2036-03-21
-2 subject: CN=Sectigo Public Server Authentication Root E46,O=Sectigo Limited,C=GB
-  issuer:  CN=Sectigo Public Server Authentication Root E46,O=Sectigo Limited,C=GB
-  valid:   2021-03-22 to 2046-03-21
-
-issuer of 0 == subject of 1 : True
-issuer of 1 == subject of 2 : True
-1 signed 0 : True
-2 signed 1 : True
-the root signed itself: True
-the leaf signed the intermediate: False
-```
-
-Step 5, `fake-chain.pem`:
-
-```
-3 certificates in fake-chain.pem
-0 subject: CN=www.coventry.ac.uk
-  issuer:  CN=WE1,O=Google Trust Services,C=US
-  ...
-1 subject: CN=WE1,O=Google Trust Services,C=US
-  issuer:  CN=GTS Root R4,O=Google Trust Services LLC,C=US
-  ...
-issuer of 0 == subject of 1 : True
-issuer of 1 == subject of 2 : True
-1 signed 0 : False
-2 signed 1 : False
-the root signed itself: True
-the leaf signed the intermediate: False
-```
-
-- Step 6: the attacker made their own "WE1": the same name, but the attacker's key, signed by the attacker. Names are just text that anybody can write, so `names_fit` is `True` everywhere.
-- The signatures give it away: the real certificate of Coventry was signed with the key of the real WE1, not with the attacker's key (`1 signed 0 : False`), and GTS Root R4 never signed the fake WE1 (`2 signed 1 : False`). Only the signature check binds the links together.
-- Step 6: anybody can sign their own certificate, so the root's signature proves nothing; the trust in the root comes from the trust store (Task 1).
+- Step 3: the root signs the intermediate, `signing_key=root_key`. With `inter_key` the intermediate would sign itself: `root signed inter: False`, and the browser would reject the chain.
+- Step 5: with the intermediate the client accepts the chain. Without it the client cannot find its way to the root: a server must always send its intermediate certificates.
+- Step 6: the signature is correct, but the leaf has `CA:FALSE` (Lecture 9): its key must not sign certificates, so the client rejects the chain. The leaf cannot change `CA:FALSE` to `CA:TRUE`: that would break the signature of Trusty Issuing CA 1 on it.
 
 </details>
 
@@ -144,5 +104,5 @@ With cryptography 41 or newer, in a terminal opened in this folder:
 
 ```
 pip install cryptography
-python3 follow_chain.py
+python3 build_pki.py
 ```

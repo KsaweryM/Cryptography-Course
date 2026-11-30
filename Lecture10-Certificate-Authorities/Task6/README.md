@@ -1,94 +1,71 @@
-# Task 6: get a certificate by ACME
+# Task 6: is this validity allowed?
 
-![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
+![A time line of the limits: 825 days from 1 March 2018, 398 days from 1 September 2020, 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. For each of the 8 certificates in certs/: is the number of days valid within the limit on the day it was issued?](figure.svg)
 
-Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. Everything runs on your computer: Bob's web server on 127.0.0.1 serves the folder `webroot/`, and the toy CA believes that `bob.example` is that server.
+Check the 8 certificates in `certs/` against the limit in force on the day each was issued. `coventry.pem` and `python-org.pem` are real; the other six were made for this task, some dated in the future.
+
+| Issued on or after | At most |
+|---|---|
+| 1 March 2018 | 825 days |
+| 1 September 2020 | 398 days |
+| 15 March 2026 | 200 days |
+| 15 March 2027 | 100 days |
+| 15 March 2029 | 47 days |
 
 ## Steps
 
-Open `get_certificate.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
+Open `check_validity.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
 
-**Step 1. An account and an order: `account_key` and `order`.** At the top, Bob's web server and the CA `ca` are already started. An ACME account is just a key pair: the CA knows Bob by his account key. With it Bob orders a certificate for `bob.example`, and the CA answers with a random **token**:
-
-```python
-account_key = ec.generate_private_key(ec.SECP256R1())
-order = ca.new_order("bob.example", account_key)
-```
-
-Run the file: `1. token: ...`.
-
-![Step 1: get_certificate.py sends new_order("bob.example", account key) to the toy CA, which answers with a token.](step1.svg)
-
-**Step 2. The answer to the challenge: `key_auth`.** The answer (the "key authorization") is the token, a dot, and the thumbprint (a hash) of Bob's account key. The function `thumbprint` is ready:
+**Step 1. Read what is ready.** The starter loads each certificate and counts how many days it is valid:
 
 ```python
-key_auth = order.token + "." + thumbprint(account_key)
+days = validity_days(cert)      # ready, from cert_ready.py
 ```
 
-![Step 2: key authorization = token + "." + thumbprint(account key).](step2.svg)
+`validity_days` counts as the rules of the CA/Browser Forum do: from `notBefore` to `notAfter`, both ends included, and a started day counts as a whole day. Run the file: every certificate says `not done yet`.
 
-**Step 3. Where the answer goes: `path`.** The CA will download `http://bob.example/.well-known/acme-challenge/<token>`. On Bob's server that is this file in `webroot/`:
+**Step 2. The limit for a date: `max_days(issued)`.** Write the table above as `if` statements, the **newest** date first: the first rule that fits gives the answer. Dates compare with `>=` like numbers. The first two rules:
 
 ```python
-path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
+if issued >= datetime.datetime(2029, 3, 15):
+    return 47
+if issued >= datetime.datetime(2027, 3, 15):
+    return 100
 ```
 
-Run the file: `3. file written`. The ready code wrote `key_auth` into that file.
+Add the other three rules the same way, and at the end `return None` (no limit before 1 March 2018). Run the file: the first line says `limit for a certificate issued on 1 April 2026: 200`.
 
-![Step 3: the file webroot/.well-known/acme-challenge/<token>.](step3.svg)
-
-**Step 4. Ask the CA to check: `answer`.**
+**Step 3. Is the certificate allowed: `limit` and `allowed`.** The limit is the one on the day the certificate was issued, its `notBefore`:
 
 ```python
-answer = ca.validate(order)
+limit = max_days(cert.not_valid_before)
+allowed = days <= limit
 ```
 
-Run the file. You see the CA download the file and the web server answer `200` (found), then `4. the CA says: valid`.
+Run the file: every certificate gets `OK` or `TOO LONG`.
 
-![Step 4: validate(order): the CA downloads http://bob.example/.well-known/acme-challenge/<token>.](step4.svg)
-
-**Step 5. The certificate: `cert`.** The website's own key and its CSR are ready (made as in Task 4). Send the CSR for the valid order:
-
-```python
-cert = ca.finalize(order, csr)
-```
-
-Run the file: a certificate for `bob.example`, valid 90 days.
-
-![Step 5: finalize(order, CSR) gives a certificate for 90 days.](step5.svg)
-
-**Step 6. The attacker: `attacker_auth`.** The attacker saw Bob's token, but has their own account key, `attacker_key` (ready), and writes their answer for a new order `order2`:
-
-```python
-attacker_auth = order2.token + "." + thumbprint(attacker_key)
-```
-
-Run the file. What does the CA say, and why?
-
-![Step 6: the attacker writes order2.token + "." + thumbprint(attacker_key); the CA says invalid.](step6.svg)
+**Step 4. Think.**
+- `python-org.pem` and `api-2026.pem` both live almost 400 days. Why is one OK and the other TOO LONG?
+- `mail-2027.pem` runs from 1 April 2027 09:00:00 to 10 July 2027 09:00:00, exactly 100 times 24 hours. Why is it TOO LONG?
 
 <details>
 <summary>Check your answer</summary>
 
-The token and the thumbprint are new in every run:
-
 ```
-1. token: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
-2. key authorization: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4.slhvS6K8ltQqEtcnhWpOzNESU991XTxbw6j3zKaus5c
-3. file written
-   [CA] downloads http://bob.example/.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
-   [web server] GET /.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4 -> 200
-4. the CA says: valid
-5. subject: CN=bob.example  issuer: CN=Toy ACME CA R1
-   valid: 2026-11-29 to 2027-02-27
-   [CA] downloads http://bob.example/.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo
-   [web server] GET /.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo -> 200
-6. another account's thumbprint: the CA says: invalid
+limit for a certificate issued on 1 April 2026: 200
+coventry.pem    2026-10-13   91 days, limit 200 : OK
+python-org.pem  2026-01-13  397 days, limit 398 : OK
+shop-2019.pem   2019-05-01  731 days, limit 825 : OK
+shop-2021.pem   2021-03-01  731 days, limit 398 : TOO LONG
+api-2026.pem    2026-04-01  398 days, limit 200 : TOO LONG
+blog-2026.pem   2026-11-01  200 days, limit 200 : OK
+mail-2027.pem   2027-04-01  101 days, limit 100 : TOO LONG
+vpn-2029.pem    2029-06-01   91 days, limit  47 : TOO LONG
 ```
 
-- The CA found the right text on Bob's web server, so it signed the CSR. Only someone who controls the website can put that file there; certbot does the same steps over the internet.
-- Step 6: the CA expects the thumbprint of the account that ordered, so the attacker's answer is `invalid`. A copied token is worth nothing on another account.
-- Simplified: real ACME also signs every request with the account key and uses HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
+- `python-org.pem` lives exactly 397 days and was issued in January 2026, before the limit dropped to 200 days: OK. The same validity issued in April 2026 (`api-2026.pem`) is too long.
+- `mail-2027.pem`: 100 times 24 hours plus the last second is more than 100 days: too long.
+- Coventry counts as 91 days: it is almost one hour longer than 90 days. Task 4 showed 90 because it rounded the difference; the CA/Browser Forum counts both ends (one second is added) and every started day as a whole day, so the extra hour makes day 91. In 2029 even 90 days will be too long.
 
 </details>
 
@@ -98,5 +75,5 @@ With cryptography 41 or newer, in a terminal opened in this folder:
 
 ```
 pip install cryptography
-python3 get_certificate.py
+python3 check_validity.py
 ```

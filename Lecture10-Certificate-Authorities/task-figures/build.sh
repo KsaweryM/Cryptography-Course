@@ -2,6 +2,7 @@
 # Rebuilds the figures of the Lecture 10 tasks.
 #   ./build.sh          all figures
 #   ./build.sh 2 3      only task2.tex and task3.tex
+# task1-chrome1.tex and task1-chrome2.tex (Task1/chrome1.svg, chrome2.svg) and task4-ext.tex are built by hand.
 # taskN.tex -> build/taskN.pdf (pdflatex) -> ../TaskN/figure.svg (pdftocairo)
 # taskNb.tex, if there is one, becomes ../TaskN/figure2.svg.
 # A PNG preview of every figure goes to build/ (to look at it, not for git).

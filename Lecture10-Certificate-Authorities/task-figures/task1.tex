@@ -1,28 +1,30 @@
-% Task 1: the chain of a website in the browser, and its root in the lists of the system and of the browser.
-%   CHECKED: the chain of www.coventry.ac.uk (Task2/*.pem); /etc/ssl/certs on Ubuntu 24.04 holds GTS_Root_R4.pem
+% Task 1: what the server sends (0.pem, 1.pem) and the root that is missing, found in the Chrome Root Store.
+%   CHECKED: simpleSSL.py s_client -connect www.nhs.uk:443 on 30 Nov 2026 (2 certificates);
+%   DigiCert Global Root G2 is in the Chrome Root Store of Chrome 154 (chrome://certificate-manager/crscerts)
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
-  % the chain in the browser
-  \node[container, minimum width=5.6cm, minimum height=6.4cm] (br) at (0,-0.6) {};
-  \node[font=\small\bfseries, text=nInk, anchor=south] at (br.north) {\faGlobe\ the chain of a website};
-  \node[fill=sRoot, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (r) at (0,1.6) {\faCertificate\ root};
-  \node[fill=sBrown, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (i) at (0,-0.4) {\faCertificate\ intermediate};
-  \node[fill=sTeal, text=white, rounded corners=3pt, minimum width=4.4cm, minimum height=0.9cm, font=\small\bfseries] (l) at (0,-2.4) {\faCertificate\ the website};
-  \draw[sig] (r) -- node[right, note] {signs} (i);
-  \draw[sig] (i) -- node[right, note] {signs} (l);
-  % the two lists
-  \foreach \t/\y/\n in {{\faDesktop\ the list of your system}/2.0/s, {\faGlobe\ the list of your browser}/-2.6/b} {
-    \node[container, minimum width=7.6cm, minimum height=2.7cm] (\n) at (10.2,\y) {};
-    \node[font=\small\bfseries, text=nInk, anchor=south] at (\n.north) {\t};
-    \foreach \r in {0,1} \foreach \c in {0,...,6} {
-      \node[fill=sRoot, text=white, rounded corners=2pt, minimum width=0.75cm, minimum height=0.7cm, font=\small]
-        at ({7.5+0.9*\c},{\y+0.5-1.0*\r}) {\faCertificate};
-    }
-    \node[circle, draw=AccentOrange, line width=1.6pt, minimum size=1.05cm] (\n q) at (9.3,\y-0.5) {};
-    \draw[sig, AccentOrange, line width=1.4pt] (r.east) to[out=0, in=180] node[pos=0.55, fill=white, font=\small\bfseries, text=AccentOrange, inner sep=2pt] {here?} (\n q.west);
+  % what the server sent
+  \node[container, minimum width=7.4cm, minimum height=8.9cm] (srv) at (0,-1.55) {};
+  \node[font=\small\bfseries, text=nInk, anchor=south] at (srv.north) {\faServer\ what the server sends};
+  \node[draw=sRoot, dashed, very thick, rounded corners=3pt, minimum width=6.6cm, minimum height=1.9cm, text=sRoot,
+    font=\small, align=center] (miss) at (0,1.65) {\textbf{\Large ?}\\who signed 1.pem?\\(not sent)};
+  \cert{in}{0,-0.05}{sBrown}{6.6cm}{1.pem: an intermediate CA}{\textbf{subject:} DigiCert Global G2 TLS\\ \quad RSA SHA256 2020 CA1\\\textbf{issuer:} DigiCert Global Root G2}
+  \cert{lf}{0,-3.35}{sTeal}{6.6cm}{0.pem: the website}{\textbf{subject:} www.nhs.uk\\\textbf{issuer:} DigiCert Global G2 TLS\\ \quad RSA SHA256 2020 CA1}
+  \draw[sig] (miss.south) -- node[right, note] {signs?} (inh.north);
+  \draw[sig] (in.south) -- node[right, note] {signs} (lfh.north);
+  % your computer
+  \node[container, minimum width=7.2cm, minimum height=5.2cm] (pc) at (9.6,0.3) {};
+  \node[font=\small\bfseries, text=nInk, anchor=south] at (pc.north) {\faDesktop\ your computer: Chrome Root Store};
+  \foreach \r in {0,1} \foreach \c in {0,...,4} {
+    \node[fill=sRoot!35, text=white, rounded corners=2pt, minimum width=0.85cm, minimum height=0.6cm, font=\small]
+      at ({7.8+0.9*\c},{2.2-0.75*\r}) {\faCertificate};
   }
+  \cert{rt}{9.6,0.55}{sRoot}{6.6cm}{DigiCert Global Root G2}{\textbf{subject:} DigiCert Global Root G2\\\textbf{issuer:} DigiCert Global Root G2}
+  \draw[sig, AccentOrange, line width=1.6pt] (rt.west) to[out=180, in=0] node[pos=0.45, above, font=\small\bfseries, text=AccentOrange] {find it} (miss.east);
+  % the steps
+  \node[note, anchor=north, align=left] at (4.8,-6.3) {\badge{1}\ download \quad \badge{2}\ read \quad \badge{3}\ find the root \quad \badge{4}\ verify: OK or error?};
 \end{tikzpicture}
 \end{document}

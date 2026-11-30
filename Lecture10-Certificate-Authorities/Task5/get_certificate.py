@@ -1,4 +1,4 @@
-# Task 6: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
+# Task 5: get a certificate the way Let's Encrypt gives one: ACME with the http-01 challenge.
 # Steps are in README.md. You fill in the None's; everything else is ready.
 import os                                                       # paths and folders
 from cryptography import x509                                  # names, extensions, CSRs
@@ -48,7 +48,7 @@ if answer is None:
 else:
     print("4. the CA says:", answer)
 
-# Ready: the website's own key and its CSR for bob.example, as in Task 4
+# Ready: the website's own key and its CSR for bob.example, as in Task 3
 site_key = ec.generate_private_key(ec.SECP256R1())
 builder = x509.CertificateSigningRequestBuilder()
 builder = builder.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "bob.example")]))

@@ -1,0 +1,35 @@
+% Task 1, step 3: chrome://certificate-manager, Chrome Root Store, Ctrl+F, the eye icon. CHECKED: Chrome 154, 30 Nov 2026
+%   (the page "Certificate Manager": Local certificates, Your certificates, Chrome Root Store; "Trusted Certificates"; Export)
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=13.6cm, minimum height=6.9cm, anchor=north west] at (0,0) {};
+  \node[draw=nLine, thick, fill=nFill, rounded corners=10pt, minimum width=7.0cm, minimum height=0.75cm, anchor=west] at (0.3,-0.55) {};
+  \node[row] at (0.55,-0.55) {chrome://certificate-manager};
+  \node[draw=nLine, thick, fill=white, rounded corners=3pt, minimum width=4.8cm, minimum height=0.7cm, anchor=east] (find) at (13.3,-0.55) {};
+  \node[row, font=\small] at ($(find.west)+(0.15,0)$) {DigiCert Global Root G2};
+  \draw[hot] ($(find.south west)+(-0.05,-0.05)$) rectangle ($(find.north east)+(0.05,0.05)$);
+  \node[row, font=\scriptsize, text=AccentOrange] at ($(find.south west)+(0,-0.3)$) {Ctrl+F (Mac: Cmd+F)};
+  \node[row, font=\normalsize\bfseries] at (0.3,-1.6) {Certificate Manager};
+  \node[row] at (0.5,-2.4) {Local certificates};
+  \node[row] at (0.5,-3.0) {Your certificates};
+  \node[row, font=\small\bfseries, text=aRead] (crs) at (0.5,-3.6) {Chrome Root Store};
+  \draw[hot] ($(crs.south west)+(-0.05,-0.03)$) rectangle ($(crs.north east)+(0.05,0.03)$);
+  \node[row, font=\normalsize] at (4.9,-1.6) {Chrome Root Store};
+  \node[row] at (4.9,-2.3) {Trusted Certificates};
+  \node[draw=aRead, rounded corners=8pt, text=aRead, font=\scriptsize] at (12.6,-2.3) {Export};
+  \foreach \n/\y in {Actalis Authentication Root CA/-2.95, Amazon Root CA 3/-3.55, {\ldots}/-4.15} {
+    \node[row] at (5.05,\y) {\n};
+    \node[font=\small, text=nInk] at (12.8,\y) {\faEye[regular]};
+  }
+  \fill[aRead!12] (4.9,-4.5) rectangle (13.3,-5.15);
+  \node[row, font=\small\bfseries] at (5.05,-4.82) {DigiCert Global Root G2};
+  \node[fill=nFill, font=\scriptsize\ttfamily, text=gray, minimum width=1.9cm] at (11.35,-4.82) {CB3CCBB7\ldots};
+  \node[font=\small, text=nInk] (eye) at (12.8,-4.82) {\faEye[regular]};
+  \draw[hot] ($(eye)+(-0.3,-0.27)$) rectangle ($(eye)+(0.3,0.27)$);
+  \node[row] at (5.05,-5.5) {\ldots};
+\end{tikzpicture}
+\end{document}

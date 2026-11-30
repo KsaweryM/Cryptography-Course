@@ -1,4 +1,4 @@
-# A toy ACME certificate authority and a tiny web server for Task 6. Treat it as a black box.
+# A toy ACME certificate authority and a tiny web server for Task 5. Treat it as a black box.
 #
 # Simplified: real ACME (RFC 8555) sends every request to the CA over HTTPS as JSON signed with the
 # account key (JWS). Here the requests are plain Python calls. The http-01 challenge itself is real:

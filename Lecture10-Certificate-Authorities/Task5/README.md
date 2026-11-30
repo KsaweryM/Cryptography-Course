@@ -1,75 +1,94 @@
-# Task 5: find the SCTs
+# Task 5: get a certificate by ACME
 
-![Three certificates, coventry.pem (90 days), python-org.pem (397 days) and my-shop.pem (our own, never logged, 90 days), each with SCTs: ?. Above them three CT logs. Steps: 2 how many SCTs, 3 which logs signed them, 4 how many for 90 and for 397 days.](figure.svg)
+![A sequence between get_certificate.py (Bob) and ToyCA. 1 new_order for bob.example with an account key; the CA answers with a token. 2 key authorization = token + "." + thumbprint(account key). 3 the file webroot/.well-known/acme-challenge/<token>. 4 validate(order): the CA downloads the file. 5 finalize(order, CSR) gives a certificate for 90 days.](figure.svg)
 
-Read the Signed Certificate Timestamps (SCTs: a CT log's signed promise to publish the certificate) inside three certificates: `coventry.pem` and `python-org.pem`, real ones saved on 15 November 2026, and `my-shop.pem`, made by us and never logged.
+Prove to a toy ACME CA that you control `bob.example` (the http-01 challenge) and get a 90-day certificate. Everything runs on your computer: Bob's web server on 127.0.0.1 serves the folder `webroot/`, and the toy CA believes that `bob.example` is that server.
 
 ## Steps
 
-Open `find_scts.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
+Open `get_certificate.py` next to this README. You fill in the `None`s; everything else is ready. Run the file after every step.
 
-**Step 1. Read what is ready.** The starter loads each certificate and prints its names and how many days it is valid:
-
-```python
-cert = x509.load_pem_x509_certificate(f.read())     # the bytes of a PEM file -> a certificate object
-```
-
-Run the file: `coventry.pem` is valid for 90 days, `python-org.pem` for 397 days, `my-shop.pem` for 90 days.
-
-**Step 2. The SCTs: `scts`.** The SCTs sit in an extension of the certificate. You get them like any extension (Lecture 9), by its type:
+**Step 1. An account and an order: `account_key` and `order`.** At the top, Bob's web server and the CA `ca` are already started. An ACME account is just a key pair: the CA knows Bob by his account key. With it Bob orders a certificate for `bob.example`, and the CA answers with a random **token**:
 
 ```python
-scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
+account_key = ec.generate_private_key(ec.SECP256R1())
+order = ca.new_order("bob.example", account_key)
 ```
 
-`scts` is then used like a list: `len(scts)` is the number of SCTs. A certificate that was never logged has no such extension, and the call raises the error `x509.ExtensionNotFound`. Catch it and use an empty list:
+Run the file: `1. token: ...`.
+
+![Step 1: get_certificate.py sends new_order("bob.example", account key) to the toy CA, which answers with a token.](step1.svg)
+
+**Step 2. The answer to the challenge: `key_auth`.** The answer (the "key authorization") is the token, a dot, and the thumbprint (a hash) of Bob's account key. The function `thumbprint` is ready:
 
 ```python
-try:
-    scts = cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value
-except x509.ExtensionNotFound:      # no SCT extension in this certificate
-    scts = []
+key_auth = order.token + "." + thumbprint(account_key)
 ```
 
-Run the file: `SCTs: 2`, `SCTs: 3` and `SCTs: 0`.
+![Step 2: key authorization = token + "." + thumbprint(account key).](step2.svg)
 
-![The certificate coventry.pem with its extensions: Key Usage, Extended Key Usage, Basic Constraints, Subject Alternative Name, Certificate Policies and the SCTs, which hold two SCTs: DigiCert Sphinx2027h1 and Let's Encrypt Willow2027h1.](scts.svg)
-
-**Step 3. Which log signed it: `log_name`.** An SCT carries the ID of the log that signed it, `scts[k].log_id`. The ready dictionary `LOGS` (in `ct_logs.py`, copied from Google's list of logs) turns the ID, written in hex, into the log's name:
+**Step 3. Where the answer goes: `path`.** The CA will download `http://bob.example/.well-known/acme-challenge/<token>`. On Bob's server that is this file in `webroot/`:
 
 ```python
-log_name = LOGS[scts[k].log_id.hex().upper()]       # e.g. "DigiCert Sphinx2027h1"
+path = os.path.join("webroot", ".well-known", "acme-challenge", order.token)
 ```
 
-Run the file: every SCT is printed with its log and the time the log signed it.
+Run the file: `3. file written`. The ready code wrote `key_auth` into that file.
 
-**Step 4. Think.** How many SCTs does a certificate valid for 90 days have, and one valid for 397 days? Compare with the rule on the slide "Browsers require SCTs". Would a browser accept `my-shop.pem` as a public certificate?
+![Step 3: the file webroot/.well-known/acme-challenge/<token>.](step3.svg)
+
+**Step 4. Ask the CA to check: `answer`.**
+
+```python
+answer = ca.validate(order)
+```
+
+Run the file. You see the CA download the file and the web server answer `200` (found), then `4. the CA says: valid`.
+
+![Step 4: validate(order): the CA downloads http://bob.example/.well-known/acme-challenge/<token>.](step4.svg)
+
+**Step 5. The certificate: `cert`.** The website's own key and its CSR are ready (made as in Task 3). Send the CSR for the valid order:
+
+```python
+cert = ca.finalize(order, csr)
+```
+
+Run the file: a certificate for `bob.example`, valid 90 days.
+
+![Step 5: finalize(order, CSR) gives a certificate for 90 days.](step5.svg)
+
+**Step 6. The attacker: `attacker_auth`.** The attacker saw Bob's token, but has their own account key, `attacker_key` (ready), and writes their answer for a new order `order2`:
+
+```python
+attacker_auth = order2.token + "." + thumbprint(attacker_key)
+```
+
+Run the file. What does the CA say, and why?
+
+![Step 6: the attacker writes order2.token + "." + thumbprint(attacker_key); the CA says invalid.](step6.svg)
 
 <details>
 <summary>Check your answer</summary>
 
+The token and the thumbprint are new in every run:
+
 ```
-coventry.pem : CN=www.coventry.ac.uk issued by CN=WE1,O=Google Trust Services,C=US
-  valid for 90 days
-  SCTs: 2
-    DigiCert Sphinx2027h1 at 2026-10-13 03:29:17.226000 UTC
-    Let's Encrypt Willow2027h1 at 2026-10-13 03:29:17.654000 UTC
-
-python-org.pem : CN=www.python.org issued by CN=GlobalSign Atlas R3 DV TLS CA 2025 Q4,O=GlobalSign nv-sa,C=BE
-  valid for 397 days
-  SCTs: 3
-    Sectigo Elephant2027h1 at 2026-01-13 13:03:48.338000 UTC
-    Cloudflare Nimbus2027 at 2026-01-13 13:03:48.312000 UTC
-    Let's Encrypt Sycamore2027h1 at 2026-01-13 13:03:49.186000 UTC
-
-my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
-  valid for 90 days
-  SCTs: 0
+1. token: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
+2. key authorization: 5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4.slhvS6K8ltQqEtcnhWpOzNESU991XTxbw6j3zKaus5c
+3. file written
+   [CA] downloads http://bob.example/.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4
+   [web server] GET /.well-known/acme-challenge/5nrOoxMeHEjrTeov9A3vGOU7ZCJ0NL7jlVeQ7QwSRa4 -> 200
+4. the CA says: valid
+5. subject: CN=bob.example  issuer: CN=Toy ACME CA R1
+   valid: 2026-11-29 to 2027-02-27
+   [CA] downloads http://bob.example/.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo
+   [web server] GET /.well-known/acme-challenge/0TK_wwHkU6I_wjMyFdXnIUB6LDQbw2dGNkSWmvujjBo -> 200
+6. another account's thumbprint: the CA says: invalid
 ```
 
-- 90 days: 2 SCTs; 397 days: 3 SCTs. Browsers ask for 2 SCTs when a certificate lives up to 180 days and 3 when it lives longer.
-- The SCTs come from logs of different companies (DigiCert, Let's Encrypt, Sectigo, Cloudflare): one log alone is not enough.
-- Our own certificate has no SCT: no browser would accept it as a public certificate.
+- The CA found the right text on Bob's web server, so it signed the CSR. Only someone who controls the website can put that file there; certbot does the same steps over the internet.
+- Step 6: the CA expects the thumbprint of the account that ordered, so the attacker's answer is `invalid`. A copied token is worth nothing on another account.
+- Simplified: real ACME also signs every request with the account key and uses HTTPS; the http-01 challenge and the thumbprint are real (RFC 8555, RFC 7638).
 
 </details>
 
@@ -79,5 +98,5 @@ With cryptography 41 or newer, in a terminal opened in this folder:
 
 ```
 pip install cryptography
-python3 find_scts.py
+python3 get_certificate.py
 ```

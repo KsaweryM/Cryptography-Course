@@ -1,4 +1,4 @@
-# Ready helpers for Task 5. Treat this file as a black box: you only need the names listed here.
+# Ready helpers for Task 4. Treat this file as a black box: you only need the names listed here.
 #
 #   LOGS          the Certificate Transparency logs that Chrome knows: log ID (hex, upper case) -> the name of the log
 #   sct_time(sct) the time of an SCT, in UTC (without a time zone, like cert.not_valid_before);

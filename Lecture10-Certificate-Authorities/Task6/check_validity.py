@@ -1,4 +1,4 @@
-# Task 7: is this validity allowed? Check certificates against the CA/Browser Forum limits.
+# Task 6: is this validity allowed? Check certificates against the CA/Browser Forum limits.
 # certs/ holds 8 certificates: coventry.pem and python-org.pem are real (saved on 15 November 2026),
 #   the other six were made for this task (some are dated in the future).
 # Steps are in README.md. You fill in the None's; everything else is ready.

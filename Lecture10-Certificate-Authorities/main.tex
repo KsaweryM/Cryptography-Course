@@ -527,80 +527,72 @@
   \say{Zaufanie do roota nie pochodzi z podpisu, tylko z tego, że jest w magazynie zaufania Alice: na liście rootów, którą dostała z systemem albo z przeglądarką. To ten sam mechanizm co instalacja test\_server.crt na laptopach firmy Boba (wykład 9). Pełna walidacja ma więcej kroków (daty, nazwa, odwołanie): to wykład 11.}
 \end{frame}
 
-\begin{frame}{Task 1: from a website to a root on your computer}
+\begin{frame}{Task 1: the chain of a website}
   \vfill
-  \taskgoal{follow the chain of a website up to its root, then find that root on your own computer.}
-  \taskready{a browser; Windows, macOS or Linux.}
+  \taskgoal{download the chain of a website, find the root it did not send, then check the chain and break it.}
+  \taskready{\texttt{simpleSSL.py}: a small openssl for this course (folder \texttt{simpleSSL}); Chrome.}
   \vfill
-  \opentask{Task1}{about 12 minutes}
+  \opentask{Task1}{about 20 minutes}
   \vfill
-  \say{Około 12 minut, bez kodu, potrzebny internet. README pokazuje kliknięcia w Chrome na obrazkach i ma osobne kroki dla listy rootów w Windowsie, macOS i Linuxie. Firefoksa i Safari nie opisujemy, bo nie były sprawdzone. Przed zadaniem zapytać: czy na komputerze jest jedna lista rootów, czy więcej? Niczego nie zapisują: gotowe łańcuchy są w zadaniu 2. Krok 4 dla chętnych: openssl s\_client -showcerts pokazuje, że serwer wysyła liść i pośredni, a roota nie, bo klient ma go w swoim magazynie. Uwaga na Windows: lista bywa krótka, bo Windows pobiera root od Microsoftu dopiero wtedy, gdy strona go potrzebuje.}
+  \say{Około 20 minut, potrzebny internet. simpleSSL.py leży w folderze simpleSSL tego wykładu: to uproszczony openssl z trzema poleceniami. s\_client zapisuje certyfikaty od serwera jako 0.pem, 1.pem, x509 drukuje cztery pola (subject, issuer, notAfter, CA), verify sprawdza łańcuch i drukuje te same komunikaty co openssl verify. Przed zadaniem zapytać salę: ile certyfikatów przyśle serwer? Czy przyśle roota? Studenci wybierają stronę z listy w README (sprawdzona 30 listopada: serwery wysyłają dwa certyfikaty) albo własną; własna może dać trzy albo cztery pliki (root podpisany przez starszy root dla starych urządzeń albo dwa pośrednie CA), README wyjaśnia to na końcu. Roota szukają w Chrome Root Store (chrome://certificate-manager), bo ta lista wygląda tak samo w Windowsie, macOS i Linuxie; lista systemu jest krokiem dla chętnych, a w Windowsie może nie mieć wszystkich rootów, bo Windows pobiera je od Microsoftu dopiero wtedy, gdy są potrzebne. Kto ma openssl, może go użyć: ramka na końcu README.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 1: what we saw}
-  % CHECKED: Ubuntu 24.04, ca-certificates 20260816, 29 Nov 2026; the chain of www.coventry.ac.uk from Task2/*.pem;
-  %   Chrome 154 (chrome://certificate-manager, Chrome Root Store), Edge 112+ and Chrome 105+ ship their own lists
-  %   (learn.microsoft.com/deployedge/microsoft-edge-security-cert-verification, Chrome Root Store FAQ)
-  \begin{columns}[c,onlytextwidth]
-    \column{0.5\textwidth}
+\begin{frame}[fragile]{Task 1: what the server sent}
+  % CHECKED: python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443 and x509 -in 0.pem, 1.pem, 30 Nov 2026
+  %   (Task1/solution/run-nhs.txt); Chrome 154, chrome://certificate-manager, Chrome Root Store: DigiCert Global Root G2,
+  %   Issued To = Issued By, expires 15 Jan 2038
 \begin{termout}
-$ grep -c "BEGIN CERTIFICATE" \
-      /etc/ssl/certs/ca-certificates.crt
-@120@
-$ ls /etc/ssl/certs | grep -i gts
-GTS_Root_R1.pem
-GTS_Root_R3.pem
-@GTS_Root_R4.pem@
+$ python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
+Certificate chain
+ 0 s:C = GB, L = London, O = NHS England, CN = @www.nhs.uk@
+   i:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+   saved as 0.pem
+ 1 s:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+   i:C = US, O = DigiCert Inc, OU = www.digicert.com, CN = @DigiCert Global Root G2@
+   saved as 1.pem
+The server sent 2 certificates.
 \end{termout}
-    {\centering\scriptsize\textcolor{gray}{this laptop: Ubuntu 24.04}\par}
-    \column{0.46\textwidth}
-      \stepbox{The root signs itself}{GTS Root R4 lives 20 years; nobody stands above it.}
-      \vspace{0.1cm}
-      \stepbox{Several lists on one computer}{the system, Chrome, Firefox: each has its own. Windows downloads a root the first time a site needs it.}
-  \end{columns}
-  \vfill
-  \keymsg{A root is trusted because it is on a list: the list of the system or of the browser.}
-  \say{Na tym laptopie system ma 120 rootów, wśród nich GTS Root R4: tu kończy się łańcuch Coventry. Chrome (od wersji 105) i Edge (od 112) mają własne listy dołączone do przeglądarki, Firefox też, więc liczby różnią się od systemowej. Safari korzysta z listy macOS. Kto decyduje, co jest na liście: za chwilę, programy root.}
-\end{frame}
-
-\begin{frame}{Task 2: check a chain in Python}
-  \vfill
-  \taskgoal{read a chain from a PEM file and check, link by link, that it holds together.}
-  \taskready{\texttt{coventry-chain.pem}, \texttt{github-chain.pem}, \texttt{fake-chain.pem}; the library \texttt{cryptography}.}
-  \vfill
-  \opentask{Task2}{about 8 minutes}
-  \vfill
-  \say{Około 8 minut. Wczytanie pliku i wypisanie certyfikatów są gotowe; student uzupełnia cztery zmienne (names_fit, signed, root_signed_root, leaf_signed_inter), a program po każdym kroku pokazuje, co jeszcze zostało. child.verify\_directly\_issued\_by(parent) sprawdza nazwę wystawcy i podpis, czyli kroki 1 i 2 z poprzednich slajdów; gdy coś się nie zgadza, rzuca wyjątek. Łańcuch jest w jednym pliku PEM (bloki z wykładu 9); x509.load\_pem\_x509\_certificates wczytuje wszystkie certyfikaty naraz. W kroku 5 student uruchamia program na prawdziwym łańcuchu github.com (Sectigo) i na fake-chain.pem: atakujący zrobił własne WE1 z tą samą nazwą i swoim kluczem. Przed uruchomieniem zapytać salę: nazwy pasują, czy łańcuch przejdzie? Pliki Coventry pobrałem 15 listopada; liść wygasa w styczniu, ale zadanie działa dalej, bo nie sprawdzamy dat.}
-\end{frame}
-
-\begin{frame}[fragile]{Task 2: what we saw}
-  % CHECKED: Task2/solution/follow_chain.py on coventry-chain.pem and fake-chain.pem (made by Task2/solution/make_fake_chain.py), 29 Nov 2026
+  \vspace{0.1cm}
   \begin{columns}[t,onlytextwidth]
-    \column{0.49\textwidth}
-      {\centering\small\textbf{coventry-chain.pem}\par}
-\begin{termout}
-issuer of 0 == subject of 1 : @True@
-issuer of 1 == subject of 2 : @True@
-1 signed 0 : @True@
-2 signed 1 : @True@
-the root signed itself: True
-the leaf signed the intermediate: False
-\end{termout}
-    \column{0.49\textwidth}
-      {\centering\small\textbf{fake-chain.pem}: the attacker's own ``WE1''\par}
-\begin{termout}
-issuer of 0 == subject of 1 : @True@
-issuer of 1 == subject of 2 : @True@
-1 signed 0 : (*\nok*) @False@
-2 signed 1 : (*\nok*) @False@
-the root signed itself: True
-the leaf signed the intermediate: False
-\end{termout}
+    \column{0.48\textwidth}\stepbox{No root among the files}{in both files the subject differs from the issuer; who signed 1.pem was not sent.}
+    \column{0.48\textwidth}\stepbox{The root is on your computer}{Chrome Root Store: DigiCert Global Root G2, issued to itself, valid to 2038.}
   \end{columns}
   \vfill
-  \begin{center}\small A name is text that anybody can write. The fake ``WE1'' has the right name, but not the key of WE1,\\ and GTS Root R4 never signed it.\end{center}
-  \keymsg{The names say which certificate comes next; only the signatures prove that the chain holds.}
-  \say{Prawdziwy łańcuch: wszystkie ogniwa się zgadzają, liść nie podpisał pośredniego, bo łańcuch działa tylko od roota w dół. Podróbka: atakujący zrobił certyfikat z nazwą WE1 i swoim kluczem i sam go podpisał. Nazwy pasują, bo nazwę może wpisać każdy; podpisy nie, bo prawdziwy certyfikat Coventry podpisał klucz prawdziwego WE1, a GTS Root R4 nie podpisał podróbki. Podpis roota pod sobą samym nic nie dowodzi: zaufanie do roota bierze się z magazynu zaufania. github.com (Sectigo) daje ten sam wzór co Coventry.}
+  \keymsg{The server sends the website and the intermediate CA; the root is already on your computer.}
+  \say{Dwa pliki: strona www.nhs.uk i pośrednie CA DigiCert. Żaden nie jest rootem: root ma subject równy issuer. Kto podpisał 1.pem? DigiCert Global Root G2, a tego certyfikatu serwer nie wysłał. Nie musi: klient ma go na swojej liście. Zapytać salę: dlaczego serwer nie powinien wysyłać roota? Bo root przysłany przez sieć niczego by nie dowodził: certyfikat podpisany sam przez siebie może zrobić każdy. W Chrome Root Store pole Issued To jest takie samo jak Issued By.}
+\end{frame}
+
+\begin{frame}[fragile]{Task 1: breaking the chain}
+  % CHECKED: simpleSSL.py verify on the files of www.nhs.uk, 30 Nov 2026 (Task1/solution/run-nhs.txt);
+  %   openssl verify (OpenSSL 3.0.13) prints the same lines (d with -no-CAfile -no-CApath -no-CAstore)
+  \begin{columns}[c,onlytextwidth]
+    \column{0.58\textwidth}
+\begin{termout}
+a $ verify -untrusted 1.pem 0.pem
+0.pem: @OK@
+
+b $ verify 0.pem
+error 20 at @0@ depth lookup:
+      unable to get local issuer certificate
+
+c $ verify 1.pem
+1.pem: @OK@
+
+d $ verify -CAfile 1.pem 0.pem
+error 2 at @1@ depth lookup:
+      unable to get issuer certificate
+\end{termout}
+    {\centering\scriptsize\textcolor{gray}{\texttt{verify} stands for \texttt{python3 ../simpleSSL/simpleSSL.py verify}}\par}
+    \column{0.38\textwidth}
+      \stepbox{b: no intermediate}{the root did not sign the website: no link from 0.pem to the root.}
+      \vspace{0.1cm}
+      \stepbox{c: the intermediate alone}{the root signed it directly.}
+      \vspace{0.1cm}
+      \stepbox{d: trust the intermediate}{not enough: a chain must end at a root.}
+  \end{columns}
+  \vfill
+  \keymsg{The root signs the intermediate CA, the intermediate CA signs the website.}
+  \say{a: cały łańcuch, root z listy komputera, choć go nie podaliśmy. b: bez pośredniego CA łańcuch urywa się już na stronie (depth 0), bo stronę podpisało pośrednie CA, nie root; dlatego serwer musi wysyłać pośrednie CA. c: samo pośrednie CA przechodzi, bo podpisał je root. d: ufamy tylko pośredniemu CA; łańcuch dochodzi do niego (depth 1), ale ono nie podpisało samo siebie, a łańcuch musi kończyć się rootem. W openssl -CAfile dokłada plik do listy komputera, więc d wymaga jeszcze -no-CAfile -no-CApath -no-CAstore; w simpleSSL -CAfile zastępuje listę.}
 \end{frame}
 
 \begin{frame}{The root key stays offline}
@@ -745,18 +737,18 @@ the leaf signed the intermediate: False
   \say{CA/Browser Forum to wspólne forum urzędów i producentów przeglądarek, istnieje od 2005 roku. Baseline Requirements obowiązują od 2012 roku; wrócą w tym wykładzie przy walidacji domeny i przy limitach ważności. CA publikuje swoje reguły w dokumentach CP i CPS. Audyt robią co roku firmy zewnętrzne według WebTrust albo ETSI. Każdy błąd CA zgłasza programom root. CA, która łamie reguły, wypada z listy: DigiNotar w 2011 roku po włamaniu wystawił fałszywe certyfikaty dla Google i został usunięty z list; Symantec w latach 2017 i 2018 po latach błędów przy wystawianiu stracił zaufanie przeglądarek.}
 \end{frame}
 
-\begin{frame}{Task 3: build your own PKI}
+\begin{frame}{Task 2: build your own PKI}
   \vfill
   \taskgoal{make a root, an intermediate and a leaf for bob.example.}
   \taskready{\texttt{cert\_ready.py}: Alice's browser check; the root is a worked example.}
   \vfill
-  \opentask{Task3}{about 15 minutes}
+  \opentask{Task2}{about 15 minutes}
   \vfill
   \say{Około 15 minut. Root w pliku to gotowy przykład, linia po linii; funkcja make\_certificate robi te same kroki dla innych certyfikatów, więc student podaje tylko to, co ważne: nazwę, wystawcę, klucz publiczny i klucz prywatny, którym się podpisuje. Pośrednie CA w krokach 2 i 3, liść w kroku 4 według tabeli różnic. Najważniejsze pytanie: czyim kluczem podpisać certyfikat pośredniego CA? Odpowiedź: kluczem roota, wystawcy, nie własnym. Krok 6 dla tych, którzy skończą wcześniej: liść podpisuje certyfikat dla bank.example. browser\_check uruchamia w pamięci serwer i klienta TLS, który ufa tylko naszemu rootowi: co robi w środku, zobaczymy na wykładzie 11.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 3: what we saw}
-  % CHECKED: Task3/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, rerun 29 Nov 2026 after the rework with make_certificate (step 6: the leaf signs)
+\begin{frame}[fragile]{Task 2: what we saw}
+  % CHECKED: Task2/solution/build_pki.py, cryptography 41.0.7, OpenSSL 3.0.13, rerun 29 Nov 2026 after the rework with make_certificate (step 6: the leaf signs)
   \vfill
 \begin{termout}
 root.pem : CN=Trusty Root CA <- CN=Trusty Root CA | CA: True
@@ -862,18 +854,18 @@ browser, bank.example signed by the leaf: (*\nok*) @invalid CA certificate@
   \say{Podpis CSR weryfikujemy kluczem z tego samego CSR. To dowód posiadania klucza: nikt nie dostanie certyfikatu na cudzy klucz publiczny, którego prywatnej połowy nie ma. Bez tego atakujący mógłby zgłosić publiczny klucz Boba pod swoją nazwą; podpisy Boba (na przykład pod umową albo w kliencie TLS) wyglądałyby wtedy na podpisy atakującego. Ale nazwę w CSR może wpisać każdy.}
 \end{frame}
 
-\begin{frame}{Task 4: check four CSRs}
+\begin{frame}{Task 3: check four CSRs}
   \vfill
   \taskgoal{play the CA: check four CSRs and see what a valid signature proves.}
   \taskready{three CSR files; the fourth one you make with \texttt{cryptography}.}
   \vfill
-  \opentask{Task4}{about 10 minutes}
+  \opentask{Task3}{about 10 minutes}
   \vfill
   \say{Około 10 minut. Najpierw zapytać: który CSR CA powinna odrzucić? Wczytanie plików i wypisanie nazw są gotowe. Student robi CSR Carol (nowa klientka, carol.example) w kroku 2, sprawdza podpisy jedną właściwością csr.is\_signature\_valid w kroku 3 i porównuje klucze w kroku 4.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 4: what we saw}
-  % CHECKED: Task4/solution/check_csrs.py, rerun 29 Nov 2026 after the rework (the first bytes of the keys, same_key)
+\begin{frame}[fragile]{Task 3: what we saw}
+  % CHECKED: Task3/solution/check_csrs.py, rerun 29 Nov 2026 after the rework (the first bytes of the keys, same_key)
 \begin{termout}
 carol.csr signature valid: True
 bob.csr signature valid: True
@@ -955,10 +947,10 @@ the same key: @False@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small Both signatures are correct: each sender holds the private key of the key inside (Task 4).\\
+  \begin{center}\small Both signatures are correct: each sender holds the private key of the key inside (Task 3).\\
     But anybody can write \texttt{bob.example} into a CSR.\end{center}
   \keymsg{The CSR proves the key, not the domain: before it signs, the CA must check who controls bob.example.}
-  \say{Powtórka z kroku 2 i zadania 4. Podpis CSR dowodzi tylko, że nadawca ma klucz prywatny do klucza w środku. Atakujący też ma swój klucz i też może podpisać CSR dla bob.example: oba podpisy są poprawne. CA nie może więc wierzyć nazwie z CSR. Musi sama sprawdzić, kto kontroluje bob.example: następne trzy slajdy.}
+  \say{Powtórka z kroku 2 i zadania 3. Podpis CSR dowodzi tylko, że nadawca ma klucz prywatny do klucza w środku. Atakujący też ma swój klucz i też może podpisać CSR dla bob.example: oba podpisy są poprawne. CA nie może więc wierzyć nazwie z CSR. Musi sama sprawdzić, kto kontroluje bob.example: następne trzy slajdy.}
 \end{frame}
 
 % the check of a domain, drawn in three steps: \dvpic{k} shows steps 1 to k
@@ -1007,7 +999,7 @@ the same key: @False@
     \column{0.48\textwidth}\probbox{The attacker's CSR for bob.example}{the attacker cannot put the token on Bob's server, so the CA signs nothing.}
   \end{columns}
   \keymsg{The CA trusts the website, not the request: only who controls bob.example can show the token there.}
-  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. To jest DV, w pełni automatycznie. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta sama metoda, zautomatyzowana protokołem ACME, wróci w sekcji Automation and expiry i w zadaniu 6.}
+  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. To jest DV, w pełni automatycznie. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta sama metoda, zautomatyzowana protokołem ACME, wróci w sekcji Automation and expiry i w zadaniu 5.}
 \end{frame}
 
 \begin{frame}{Step 4: the CA issues the certificate}
@@ -1105,8 +1097,8 @@ subject=CN = bob.example
   \vfill
   \begin{center}\small \textbf{CT log}: a public server, run by a company (Google, Cloudflare, DigiCert, Sectigo, Let's Encrypt),\\
     that keeps a list of certificates. Anybody can download the list; entries can only be added.\\[3pt]
-    \textcolor{gray}{RFC 6962 (2013), version 2: RFC 9162 (2021). Why nobody can remove an entry: after Task 5.}\end{center}
-  \say{CT nie zabrania złych certyfikatów, ale sprawia, że każdy jest widoczny. Najpierw użyjemy CT jak czarnej skrzynki (SCT w certyfikatach, zadanie 5), potem zajrzymy do środka: dlaczego log nie może po cichu usunąć wpisu (drzewo Merkle z wykładu 6).}
+    \textcolor{gray}{RFC 6962 (2013), version 2: RFC 9162 (2021). Why nobody can remove an entry: after Task 4.}\end{center}
+  \say{CT nie zabrania złych certyfikatów, ale sprawia, że każdy jest widoczny. Najpierw użyjemy CT jak czarnej skrzynki (SCT w certyfikatach, zadanie 4), potem zajrzymy do środka: dlaczego log nie może po cichu usunąć wpisu (drzewo Merkle z wykładu 6).}
 \end{frame}
 
 % the five steps of CT, drawn as one picture: \ctpic{k} shows steps 1 to k, step k in orange
@@ -1154,7 +1146,7 @@ subject=CN = bob.example
 \end{frame}
 
 \samedot
-% CHECKED 2026-11-29: the SCT extension of Task5/coventry.pem holds 2 SCTs in 252 bytes (python3, cryptography 41)
+% CHECKED 2026-11-29: the SCT extension of Task4/coventry.pem holds 2 SCTs in 252 bytes (python3, cryptography 41)
 \samedot
 \begin{frame}{What an SCT is}
   \vfill
@@ -1176,8 +1168,8 @@ subject=CN = bob.example
   \say{Ważne rozróżnienie. Log CT to serwer w internecie, prowadzony przez firmę: Google, Cloudflare, DigiCert, Sectigo, Let's Encrypt. SCT to nie serwer, tylko mały kawałek danych, około 120 bajtów (dwa SCT w certyfikacie Coventry zajmują razem 252 bajty), który serwer logu podpisuje i odsyła do CA. CA wkłada go do certyfikatu, więc SCT jedzie razem z certyfikatem do każdego klienta. Analogia: poczta to log, pokwitowanie nadania listu to SCT. Na następnym slajdzie: co jest w środku takiego pokwitowania.}
 \end{frame}
 
-% CHECKED 2026-11-29: openssl x509 -in Task5/coventry.pem -noout -text, the first SCT: Log ID 46:A2:39:67:C6:0D:B6:46...,
-%   Timestamp Oct 13 03:29:17.226 2026 GMT, Signature ecdsa-with-SHA256 30:45:02:20:5F:43:06:3C...; the log name from Task5/ct_logs.py
+% CHECKED 2026-11-29: openssl x509 -in Task4/coventry.pem -noout -text, the first SCT: Log ID 46:A2:39:67:C6:0D:B6:46...,
+%   Timestamp Oct 13 03:29:17.226 2026 GMT, Signature ecdsa-with-SHA256 30:45:02:20:5F:43:06:3C...; the log name from Task4/ct_logs.py
 %   (DigiCert Sphinx2027h1). RFC 6962, 3.2: the log signs the timestamp and the (pre)certificate.
 \samedot
 \begin{frame}{What is inside an SCT}
@@ -1203,7 +1195,7 @@ subject=CN = bob.example
     \column{0.48\textwidth}\stepbox{\ok\ The log cannot deny it}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright if the certificate never appears in the log, the signed SCT proves that the log broke its promise.}}
   \end{columns}
   \keymsg{An SCT is the log's signed, dated receipt for one certificate.}
-  \say{Prawdziwe SCT z certyfikatu Coventry. Ma trzy części. Log ID to identyfikator logu (skrót jego klucza publicznego); nazwę, DigiCert Sphinx2027h1, znajdujemy na liście logów, którą publikuje Google: tak samo zrobią studenci w zadaniu 5. Timestamp to chwila, w której log dostał certyfikat. Podpis to podpis logu jego kluczem prywatnym nad tym certyfikatem i tym czasem, jak pieczątka z datą na pokwitowaniu. Z tego wynikają dwie rzeczy. Nikt nie podrobi SCT, bo przeglądarka ma listę logów z ich kluczami publicznymi i sprawdza podpis. A log nie może się wyprzeć: jeśli certyfikat nie pojawi się w logu, podpisane SCT jest dowodem, że log złamał obietnicę, i log wypada z listy zaufanych logów.}
+  \say{Prawdziwe SCT z certyfikatu Coventry. Ma trzy części. Log ID to identyfikator logu (skrót jego klucza publicznego); nazwę, DigiCert Sphinx2027h1, znajdujemy na liście logów, którą publikuje Google: tak samo zrobią studenci w zadaniu 4. Timestamp to chwila, w której log dostał certyfikat. Podpis to podpis logu jego kluczem prywatnym nad tym certyfikatem i tym czasem, jak pieczątka z datą na pokwitowaniu. Z tego wynikają dwie rzeczy. Nikt nie podrobi SCT, bo przeglądarka ma listę logów z ich kluczami publicznymi i sprawdza podpis. A log nie może się wyprzeć: jeśli certyfikat nie pojawi się w logu, podpisane SCT jest dowodem, że log złamał obietnicę, i log wypada z listy zaufanych logów.}
 \end{frame}
 
 \begin{frame}{Certificate Transparency, step 3: the receipts go into the certificate}
@@ -1211,7 +1203,7 @@ subject=CN = bob.example
   \vfill
   \begin{center}\small The CA puts the SCTs into the real certificate, signs it and gives it to Bob.\\
     Bob's server sends it to every client, the SCTs included.\end{center}
-  \say{Krok 3: CA wpisuje SCT do rozszerzenia prawdziwego certyfikatu, podpisuje go i daje Bobowi. Od teraz każdy, kto dostanie certyfikat Boba, dostaje też pokwitowania logów. Te rozszerzenia studenci wyciągną w zadaniu 5.}
+  \say{Krok 3: CA wpisuje SCT do rozszerzenia prawdziwego certyfikatu, podpisuje go i daje Bobowi. Od teraz każdy, kto dostanie certyfikat Boba, dostaje też pokwitowania logów. Te rozszerzenia studenci wyciągną w zadaniu 4.}
 \end{frame}
 
 \samedot
@@ -1252,21 +1244,21 @@ subject=CN = bob.example
   \end{columns}
   \vfill
   \keymsg{No SCTs, no padlock: public CAs must log every certificate.}
-  \say{Bez SCT przeglądarka odrzuca publiczny certyfikat, nawet z poprawnym łańcuchem. Trzeci SCT to zapas: Chrome wymaga, żeby w chwili sprawdzania choć jeden z logów działał, a w dłuższym życiu certyfikatu łatwiej o zamknięty log (powód to nasze wyjaśnienie, polityka podaje tylko liczby). Dlatego CA nie ma wyboru: musi logować wszystko. Przykłady sprawdzimy w zadaniu 5.}
+  \say{Bez SCT przeglądarka odrzuca publiczny certyfikat, nawet z poprawnym łańcuchem. Trzeci SCT to zapas: Chrome wymaga, żeby w chwili sprawdzania choć jeden z logów działał, a w dłuższym życiu certyfikatu łatwiej o zamknięty log (powód to nasze wyjaśnienie, polityka podaje tylko liczby). Dlatego CA nie ma wyboru: musi logować wszystko. Przykłady sprawdzimy w zadaniu 4.}
 \end{frame}
 
-\begin{frame}{Task 5: find the SCTs}
+\begin{frame}{Task 4: find the SCTs}
   \vfill
   \taskgoal{read the SCTs of two real certificates and of one that was never logged.}
   \taskready{\texttt{ct\_logs.py} (log names, SCT times) and three PEM files.}
   \vfill
-  \opentask{Task5}{about 7 minutes}
+  \opentask{Task4}{about 7 minutes}
   \vfill
   \say{Około 7 minut. ct\_logs.py to wycinek listy logów Google z 15 listopada. Regułę 2 i 3 SCT studenci znają ze slajdu; teraz sprawdzą ją na prawdziwych certyfikatach. Przed uruchomieniem: ile SCT ma nasz własny certyfikat my-shop.pem?}
 \end{frame}
 
-\begin{frame}[fragile]{Task 5: what we saw}
-  % CHECKED: Task5/solution/find_scts.py, rerun 29 Nov 2026 after the rework (python-org lines shortened)
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED: Task4/solution/find_scts.py, rerun 29 Nov 2026 after the rework (python-org lines shortened)
 \begin{termout}
 coventry.pem : CN=www.coventry.ac.uk issued by CN=WE1,...
   valid for 90 days
@@ -1450,7 +1442,7 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
 \end{frame}
 
 \begin{frame}{The http-01 challenge}
-  % CHECKED: one run of Task6/solution/get_certificate.py, 19 Nov 2026 (the token is new in every run)
+  % CHECKED: one run of Task5/solution/get_certificate.py, 19 Nov 2026 (the token is new in every run)
   \vfill
   \small
   \begin{tabular}{@{}ll@{}}
@@ -1465,7 +1457,7 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \vfill
   \begin{center}\small Why the thumbprint: it ties the answer to the account that asked.\\ An attacker who sees Bob's token cannot use it for their own account.\end{center}
   \keymsg{Only someone who controls the website can put the file there.}
-  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 6 można to sprawdzić (,,Finished early?'').}
+  \say{Tylko ktoś, kto kontroluje serwer WWW pod tą nazwą, może tam położyć plik. Odcisk klucza konta wiąże odpowiedź z kontem: atakujący nie może przechwycić cudzego tokenu i użyć go na swoim koncie, bo plik Boba zawiera odcisk klucza Boba, a nie jego. W zadaniu 5 można to sprawdzić (,,Finished early?'').}
 \end{frame}
 
 % source: https://learn.microsoft.com/en-us/azure/security/fundamentals/subdomain-takeover (read 29 Nov 2026: a DNS record
@@ -1552,18 +1544,18 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \say{Można pominąć. Od 15 stycznia 2026 Let's Encrypt wystawia każdemu certyfikaty na publiczne adresy IP, IPv4 i IPv6. Tylko w profilu shortlived: 160 godzin, czyli trochę ponad 6 dni, bo adresy IP częściej zmieniają właściciela niż nazwy domen; to ten sam problem, co na slajdzie o zapomnianym rekordzie DNS. Sprawdzenie tylko przez http-01 albo tls-alpn-01; dns-01 odpada, bo adres IP nie ma własnych rekordów DNS, do których dałoby się wpisać TXT. W SAN stoi wtedy IP Address zamiast DNS. Adresy prywatne, jak 192.168.1.1 w domowym routerze, i localhost nigdy nie dostaną certyfikatu od publicznego CA: to tabela certyfikatów samopodpisanych z wykładu 9. Certbot 5.4 albo nowszy umie poprosić o taki certyfikat (EFF, marzec 2026). W praktyce zwykle prościej kupić domenę i skierować ją rekordem A na ten adres.}
 \end{frame}
 
-\begin{frame}{Task 6: get a certificate by ACME}
+\begin{frame}{Task 5: get a certificate by ACME}
   \vfill
   \taskgoal{pass the http-01 challenge of a toy ACME CA and get a 90-day certificate.}
   \taskready{\texttt{acme\_toy.py}: the toy CA and Bob's web server.}
   \vfill
-  \opentask{Task6}{about 12 minutes}
+  \opentask{Task5}{about 12 minutes}
   \vfill
   \say{Około 12 minut. Zabawkowe CA działa na tym samym komputerze, a serwer WWW na 127.0.0.1, więc nie trzeba internetu. Uproszczenie: bez podpisanych żądań i bez HTTPS, ale samo wyzwanie http-01 jest prawdziwe.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 6: what we saw}
-  % CHECKED: Task6/solution/get_certificate.py, 19 Nov 2026
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED: Task5/solution/get_certificate.py, 19 Nov 2026
 \begin{termout}
 1. token: S6JM86BWAylUbeYysS3AGjia1b-Whqge4T6U4SKorQI
 2. key authorization: S6JM86BWAy...4T6U4SKorQI.ZBiPuY0ddMd4NCRxqcgOX7N4UIwK6twfMMNL2tHLPjg
@@ -1663,18 +1655,18 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \say{Najważniejszy powód: odwołanie certyfikatu działa słabo, o tym na wykładzie 11. Krótki certyfikat wygasa sam, zanim ktokolwiek musi go odwoływać. Let's Encrypt idzie dalej: od stycznia 2026 każdy może wziąć certyfikat 6-dniowy, a domyślne 90 dni skraca się do 64 dni w lutym 2027 i do 45 dni w lutym 2028.}
 \end{frame}
 
-\begin{frame}{Task 7: is this validity allowed?}
+\begin{frame}{Task 6: is this validity allowed?}
   \vfill
   \taskgoal{check eight certificates against the limit on the day each was issued.}
   \taskready{\texttt{cert\_ready.py} (\texttt{validity\_days}) and \texttt{certs/}: 8 certificates, 2 of them real.}
   \vfill
-  \opentask{Task7}{about 8 minutes}
+  \opentask{Task6}{about 8 minutes}
   \vfill
   \say{Około 8 minut. Limity są na slajdzie Validity is getting shorter i w README. Student pisze max\_days (dwie pierwsze reguły są w README, trzy dopisuje sam) i porównanie; liczenie dni robi gotowe validity\_days, które liczy jak Baseline Requirements (definicja Validity Period i 6.3.2): od notBefore do notAfter włącznie, czyli różnica plus jedna sekunda, a każda rozpoczęta doba liczy się jako cała.}
 \end{frame}
 
-\begin{frame}[fragile]{Task 7: what we saw}
-  % CHECKED: Task7/solution/check_validity.py, 19 Nov 2026
+\begin{frame}[fragile]{Task 6: what we saw}
+  % CHECKED: Task6/solution/check_validity.py, 19 Nov 2026
 \begin{termout}
 coventry.pem    2026-10-13   91 days, limit 200 : (*\ok*) OK
 python-org.pem  2026-01-13  397 days, limit 398 : (*\ok*) OK

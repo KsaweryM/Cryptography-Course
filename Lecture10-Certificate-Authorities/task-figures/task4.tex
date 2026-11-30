@@ -1,19 +1,15 @@
-% Task 4: three CSRs (and Carol's, made by the student). CHECKED: Task4/solution/check_csrs.py (bob True, bob-changed False, attacker True).
+% Task 4: SCTs in two real certificates and one of our own. CHECKED: Task4/solution/find_scts.py.
 \documentclass[12pt,tikz,border=6pt]{standalone}
 \input{common}
 \begin{document}
 \pagecolor{white}
 \begin{tikzpicture}[>=Stealth]
 
-  \person{bob}{0,0}{sTeal}{Bob}
-  \attackernode{mal}{0,-3.6}
-  \cert{c1}{4.6,1.1}{sTeal}{5.4cm}{bob.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} Bob's key\\signed by Bob's key}
-  \cert{c2}{12.2,1.1}{sPink}{5.4cm}{bob-changed.csr}{\textbf{Subject:} \textcolor{sPinkText}{\textbf{bad}}.example\\\textbf{Key:} Bob's key\\signature: Bob's, as it was}
-  \cert{c3}{4.6,-2.5}{sPink}{5.4cm}{attacker.csr}{\textbf{Subject:} bob.example\\\textbf{Key:} the attacker's key\\signed by the attacker's key}
-  \draw[sig] (bob.east) -- (c1h.west |- bob.east);
-  \draw[sig] (c1.east) -- node[above, font=\small] {bytes changed} node[below, font=\small] {on the way} (c2.west);
-  \draw[sig] (mal.east) -- (c3h.west |- mal.east);
-  \node[hwmain, minimum width=3.6cm, minimum height=2.0cm, align=center, font=\small] (ca) at (12.2,-3.1) {\Large\faLandmark\\[2pt]\textbf{you: the CA}\\signature valid?};
-  \draw[data, dashed] (c3.east) -- (ca.west |- c3.east);
+  \foreach \t/\s [count=\k from 0] in {coventry.pem/{www.coventry.ac.uk\\90 days}, python-org.pem/{www.python.org\\397 days}, my-shop.pem/{our own, never logged\\90 days}} {
+    \cert{c\k}{{5.2*\k},0}{sTeal}{4.4cm}{\t}{\s\\[3pt]\textbf{SCTs:}\ \textcolor{AccentOrange}{\textbf{?}}}
+  }
+  \foreach \k in {0,1,2} \node[hw, minimum width=2.6cm, font=\small] (l\k) at ({3.5*\k+1.7},2.6) {\faBook\ CT log};
+  \foreach \k in {0,1} \foreach \j in {0,1,2} \draw[nLine, thick, dashed] (l\j.south) -- (c\k h.north);
+  \node[note, anchor=north] at (5.2,-2.4) {\badge{2}\ how many SCTs \quad \badge{3}\ which logs signed them \quad \badge{4}\ 90 days or 397 days: how many?};
 \end{tikzpicture}
 \end{document}

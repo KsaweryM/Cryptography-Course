@@ -1,4 +1,4 @@
-# Task 4: play the CA and check certificate signing requests (CSRs).
+# Task 3: play the CA and check certificate signing requests (CSRs).
 #   bob.csr          Bob's request for bob.example
 #   bob-changed.csr  the same request after the attacker changed bytes in it on the way
 #   attacker.csr     the attacker's own request for bob.example, made with the attacker's own key

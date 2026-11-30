@@ -1,4 +1,4 @@
-# Task 3: build your own PKI: a root CA, an intermediate CA and a leaf for bob.example.
+# Task 2: build your own PKI: a root CA, an intermediate CA and a leaf for bob.example.
 # Steps are in README.md. You fill in the None's; everything else is ready.
 import datetime
 from cryptography import x509                                  # certificates, names, extensions
@@ -85,7 +85,7 @@ for k in range(len(certs)):
     is_ca = certs[k].extensions.get_extension_for_class(x509.BasicConstraints).value.ca
     print(names[k], ":", certs[k].subject.rfc4514_string(), "<-", certs[k].issuer.rfc4514_string(), "| CA:", is_ca)
 
-# Ready: check the three links (child, parent), as in Task 2
+# Ready: check the three links (child, parent): did the parent's key sign the child?
 children = [leaf, inter, root]
 parents = [inter, root, root]
 labels = ["inter signed leaf:", "root signed inter:", "root signed root: "]

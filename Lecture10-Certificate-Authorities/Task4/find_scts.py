@@ -1,4 +1,4 @@
-# Task 5: find the Signed Certificate Timestamps (SCTs) in real certificates.
+# Task 4: find the Signed Certificate Timestamps (SCTs) in real certificates.
 #   coventry.pem    the certificate of www.coventry.ac.uk, saved on 15 November 2026
 #   python-org.pem  the certificate of www.python.org, saved on 15 November 2026
 #   my-shop.pem     a certificate made with x509.CertificateBuilder, never sent to a log

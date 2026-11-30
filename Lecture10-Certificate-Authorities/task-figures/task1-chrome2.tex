@@ -1,0 +1,25 @@
+% Task 1, step 3: the window that the eye icon opens, tab General. CHECKED: Chrome 154 (English), DigiCert Global Root G2, 30 Nov 2026
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\input{chrome-style}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}
+  \node[win, minimum width=12.6cm, minimum height=7.3cm, anchor=north west] at (0,0) {};
+  \node[row, font=\small\bfseries] (gen) at (0.3,-0.45) {General};
+  \node[row, font=\small, text=gray] at (2.0,-0.45) {Details};
+  \draw[nLine] (0.1,-0.8) -- (12.5,-0.8);
+  \node[row, font=\small\bfseries] (to) at (0.3,-1.3) {Issued To};
+  \node[row] at (0.7,-1.85) {Common Name (CN)};  \node[row] at (5.6,-1.85) {DigiCert Global Root G2};
+  \node[row] at (0.7,-2.35) {Organization (O)};   \node[row] at (5.6,-2.35) {DigiCert Inc};
+  \node[row] at (0.7,-2.85) {Organizational Unit (OU)}; \node[row] at (5.6,-2.85) {www.digicert.com};
+  \draw[hot] (0.25,-1.05) rectangle (12.3,-3.15);
+  \node[row, font=\small\bfseries] at (0.3,-3.6) {Issued By};
+  \node[row] at (0.7,-4.15) {Common Name (CN)};  \node[row] at (5.6,-4.15) {DigiCert Global Root G2};
+  \node[row] at (0.7,-4.65) {Organization (O)};   \node[row] at (5.6,-4.65) {DigiCert Inc};
+  \node[row] at (0.7,-5.15) {Organizational Unit (OU)}; \node[row] at (5.6,-5.15) {www.digicert.com};
+  \draw[hot] (0.25,-3.35) rectangle (12.3,-5.45);
+  \node[row, font=\small\bfseries] at (0.3,-5.9) {Validity Period};
+  \node[row] at (0.7,-6.45) {Expires On};  \node[row] at (5.6,-6.45) {Friday, January 15, 2038 at 1:00:00 PM};
+\end{tikzpicture}
+\end{document}

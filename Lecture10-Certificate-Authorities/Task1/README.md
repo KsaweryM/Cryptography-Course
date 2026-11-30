@@ -1,139 +1,212 @@
-# Task 1: from a website to a root on your computer
+# Task 1: the chain of a website
 
-![On the left, the chain of a website: a root certificate at the top, an intermediate CA below it, the website's certificate at the bottom. On the right, two lists of root certificates: the list of your system and the list of your browser. An arrow from the root of the chain to each list with the question: is it here?](figure.svg)
+![On the left, what the server of a website sends: 0.pem, the website www.nhs.uk, and above it 1.pem, the intermediate CA DigiCert Global G2 TLS RSA SHA256 2020 CA1, which signed it. Above 1.pem an empty, dashed place with a question mark: who signed 1.pem? It was not sent. On the right, your computer: the Chrome Root Store, a list of roots, among them DigiCert Global Root G2, signed by itself. An arrow from the list to the empty place: find it. At the bottom: 1 download, 2 read, 3 find the root, 4 verify: OK or error?](figure.svg)
 
-Follow the chain of a website up to its root, then find that root in the lists of root certificates on your own computer: the list of the system and the list of the browser. No code; you need the internet.
+Download the chain of certificates of a website, find out which certificate the server did not send, find
+that certificate on your own computer, then check the chain and break it link by link.
+
+You use `simpleSSL.py`, a small copy of the program `openssl` made for this course (folder `simpleSSL` of this
+lecture). Its commands look like the commands of `openssl`, with fewer options. You need the internet, Python 3
+and the library `cryptography`. Run the commands in this folder: in a terminal on Linux and macOS, in cmd or
+PowerShell on Windows.
+
+**Choose a website.** These were checked on 30 November 2026; their servers send two certificates:
+
+`www.nhs.uk`, `www.python.org`, `www.apple.com`, `www.paypal.com`, `www.netflix.com`, `www.reddit.com`,
+`www.nytimes.com`, `www.adobe.com`, `www.barclays.co.uk`
+
+The examples below use `www.nhs.uk`; write your website instead. You may also take a website of your own
+choice: its server may send three or four certificates; the end of "Check your answer" explains why.
 
 ## Steps
 
-### 1. Who signed the website, and who signed that CA
-
-Open `https://www.coventry.ac.uk` in Chrome and its certificate:
-
-**a.** Click the icon left of the address.
-
-![The address bar of Chrome with coventry.ac.uk; the icon left of the address is marked.](chrome1.svg)
-
-**b.** Click **Connection is secure**.
-
-![The menu of the site: coventry.ac.uk, then "Connection is secure" (marked), "Cookies and site data", "Site settings".](chrome2.svg)
-
-**c.** Click **Certificate details**. A window "Certificate Viewer" opens.
-
-![The panel "Security" of coventry.ac.uk: "Connection is secure", then "Certificate details" (marked).](chrome3.svg)
-
-**d.** Open the tab **Details**. Under **Certificate Hierarchy** you see two lines: **WE1** at the top (the CA) and `www.coventry.ac.uk` below it (the website, selected).
-
-![The window "Certificate Viewer: www.coventry.ac.uk" on the tab "Details" (marked). Certificate Hierarchy: WE1 (the CA) at the top, www.coventry.ac.uk (the website) below it, selected. Below: Certificate Fields with Certificate and Extensions, and Field Value.](chrome4.svg)
-
-**e.** With `www.coventry.ac.uk` selected, click **Issuer** in Certificate Fields: its value appears at the bottom, in Field Value. Then click **WE1** in the hierarchy and click its **Issuer** too.
-
-Fill in the table:
-
-| | name | who signed it (Issuer) |
-|---|---|---|
-| the website | `www.coventry.ac.uk` | |
-| its CA | | |
-
-The last answer is the **root**. Chrome does not show the root as a line of the hierarchy, because the server does not send it; you find its name only in the Issuer field of the CA. (The whole chain, the root included, is ready in the file `coventry-chain.pem` of Task 2.)
-
-Now open a website you use every day (a bank, a shop, a news site) and fill in the same table. What is its root called?
-
-### 2. The roots of your system
-
-Find the list of root certificates of your operating system. How many roots are there? Is **GTS Root R4** there? And the root of your website from step 1?
-
-- **Windows**:
-  1. Press Win+R, type `certmgr.msc`, press Enter.
-  2. On the left open **Trusted Root Certification Authorities**, then click **Certificates**.
-  3. The list is sorted by name: scroll to G for GTS Root R4.
-- **macOS**:
-  1. Open **Keychain Access**: press Cmd+Space, type "Keychain Access", press Enter.
-  2. On the left choose **System Roots**; at the top choose **Certificates**.
-  3. Type "GTS" in the search field (top right).
-
-  To count the roots in the terminal:
-
-  ```
-  security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain | grep -c "BEGIN CERTIFICATE"
-  ```
-
-- **Linux** (Ubuntu, Debian): one file holds all the roots, and every root also has its own file in `/etc/ssl/certs`:
-
-  ```
-  grep -c "BEGIN CERTIFICATE" /etc/ssl/certs/ca-certificates.crt
-  ls /etc/ssl/certs | grep -i gts
-  ```
-
-  On Fedora: `trust list --filter=ca-anchors | grep -c "label:"`.
-
-### 3. The roots of your browser
-
-Chrome keeps its own list of roots, the Chrome Root Store. Find it and compare it with the list of step 2.
-
-1. Type `chrome://certificate-manager` in the address bar and press Enter (or: Settings, Privacy and security, Security, Manage certificates).
-2. Open **Chrome Root Store**. How many certificates? Is GTS Root R4 there?
-
-Is the number the same as in step 2?
-
-### 4. Optional: get a chain yourself
-
-Task 2 has ready chains in files. To see what a server sends, in a terminal on Linux or macOS (on Windows: in Git Bash, if `openssl` is installed):
+### 1. Download the chain
 
 ```
-openssl s_client -connect www.python.org:443 -servername www.python.org -showcerts </dev/null
+python3 ../simpleSSL/simpleSSL.py s_client -connect www.nhs.uk:443
 ```
 
-Look for the lines `0 s:` and `1 s:` (s: the subject, i: the issuer) and the PEM blocks below them. How many certificates does the server send? Which one is missing, and where does it come from?
+`s_client` connects to the website as a browser does, on port 443 (HTTPS), and saves every certificate that
+the server sends:
+
+```
+CONNECTED to www.nhs.uk:443
+---
+Certificate chain
+ 0 s:C = GB, L = London, O = NHS England, CN = www.nhs.uk
+   i:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+   saved as 0.pem
+ 1 s:C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+   i:C = US, O = DigiCert Inc, OU = www.digicert.com, CN = DigiCert Global Root G2
+   saved as 1.pem
+---
+The server sent 2 certificates.
+```
+
+`s:` is the subject (who the certificate is for), `i:` is the issuer (who signed it). Each certificate is now
+a file in PEM form (Lecture 9): `0.pem`, `1.pem`.
+
+### 2. Read the certificates
+
+```
+python3 ../simpleSSL/simpleSSL.py x509 -in 0.pem
+python3 ../simpleSSL/simpleSSL.py x509 -in 1.pem
+```
+
+```
+subject=C = GB, L = London, O = NHS England, CN = www.nhs.uk
+issuer=C = US, O = DigiCert Inc, CN = DigiCert Global G2 TLS RSA SHA256 2020 CA1
+notAfter=Jan 27 23:59:59 2027 GMT
+CA:FALSE
+```
+
+- `subject`: who the certificate is for; `issuer`: who signed it.
+- `notAfter`: the last day it is valid.
+- `CA:TRUE` or `CA:FALSE`: may this certificate sign other certificates? (Lecture 9)
+
+Fill in the first two rows of the table. A name has several parts; write only its `CN`.
+
+| file | subject (CN) | issuer (CN) | CA? | valid until |
+|---|---|---|---|---|
+| `0.pem` | | | | |
+| `1.pem` | | | | |
+| the root | | | | |
+
+**Answer:** A root signed itself: its subject and its issuer are the same. Is one of your files a root? Who
+signed `1.pem`: is that certificate among your files?
+
+### 3. Find the root on your computer
+
+The server did not send the root. It does not need to: your computer already has it. The system and every
+browser come with a list of trusted roots. Find the issuer of `1.pem` on the list of Chrome; it is the same on
+Windows, macOS and Linux:
+
+1. Type `chrome://certificate-manager` in the address bar and press Enter.
+2. On the left, click **Chrome Root Store**. You see the list of trusted roots.
+3. Press Ctrl+F (on a Mac: Cmd+F) and type the CN of the issuer of `1.pem`, for example `DigiCert Global Root G2`.
+4. Click the eye icon on the right of its line.
+
+![The page Certificate Manager of Chrome at chrome://certificate-manager: on the left Local certificates, Your certificates and Chrome Root Store (marked); on the right the list Trusted Certificates. The search of the page (Ctrl+F) holds "DigiCert Global Root G2"; its line is found, and the eye icon on the right of it is marked.](chrome1.svg)
+
+A window opens on the tab **General**:
+
+![The tab General of the certificate DigiCert Global Root G2: Issued To and Issued By (both marked) show the same Common Name, Organization and Organizational Unit: DigiCert Global Root G2, DigiCert Inc, www.digicert.com. Below: Validity Period, Expires On Friday, January 15, 2038.](chrome2.svg)
+
+Fill in the third row of the table from this window: **Issued To** is the subject, **Issued By** the issuer.
+**Expires On** gives the last day.
+
+Several roots may have the same CN (there are four called `GlobalSign`). Choose the one whose Organization (O)
+and Organizational Unit (OU) are the same as in the issuer of `1.pem`.
+
+**Optional: the list of your system.** The system keeps its own list:
+
+- **Windows**: press Win+R, type `certmgr.msc`, press Enter; open **Trusted Root Certification Authorities**,
+  then **Certificates**. Windows downloads some roots only when a program
+  needs them for the first time, so this list may be short and your root may be missing: that is normal.
+- **macOS**: open **Keychain Access** (Cmd+Space, type "Keychain Access"); on the left choose **System Roots**,
+  type the name in the search field.
+- **Linux** (Ubuntu, Debian): every root is a file in `/etc/ssl/certs`:
+
+  ```
+  ls /etc/ssl/certs | grep -i digicert
+  ```
+
+Draw the chain: three boxes one above the other, the root at the top, `1.pem` in the middle, `0.pem` at the
+bottom, and an arrow "signs" from each signer to the certificate it signed. Mark the leaf (the website's
+certificate), the intermediate CA and the root.
+
+**Answer:** Who signed the website? Who signed the intermediate CA? Who signed the root?
+
+### 4. Check the chain, then break it
+
+`verify` checks a chain the way a browser does. It starts at the certificate given last and goes up, issuer by
+issuer, checking each signature, until it reaches a root it trusts:
+
+- `-untrusted 1.pem`: use this certificate to build the chain, but do not trust it on its own;
+- `-CAfile 1.pem`: trust only this certificate, as a root;
+- without `-CAfile`, `verify` trusts the roots of your computer.
+
+**Before you run each command, write down your guess: OK, or an error?**
+
+| | command (after `python3 ../simpleSSL/simpleSSL.py`) | what is tested | your guess | result |
+|---|---|---|---|---|
+| a | `verify -untrusted 1.pem 0.pem` | the whole chain, with the roots of your computer | | |
+| b | `verify 0.pem` | the website without the intermediate CA | | |
+| c | `verify 1.pem` | the intermediate CA alone | | |
+| d | `verify -CAfile 1.pem 0.pem` | trust only the intermediate CA | | |
+
+If the chain holds, `verify` prints `0.pem: OK`. If not, it prints three lines:
+
+```
+C = GB, L = London, O = NHS England, CN = www.nhs.uk
+error 20 at 0 depth lookup: unable to get local issuer certificate
+error 0.pem: verification failed
+```
+
+The first line names the certificate where the chain broke. `depth` counts the steps up from the certificate
+you check: 0 is that certificate itself, 1 its issuer, 2 the issuer of the issuer.
+
+**Answer:**
+- In (a) you did not give the root. Where did `verify` find it?
+- Why does (b) fail, although the root is on your computer?
+- Why does (c) pass on its own?
+- In (d) the intermediate CA is trusted. Why is that not enough?
 
 <details>
 <summary>Check your answer</summary>
 
-Step 1, `www.coventry.ac.uk` on 15 November 2026 (you may see newer certificates):
+For `www.nhs.uk` on 30 November 2026. Other websites give other names; the pattern is the same.
 
-| | name | who signed it (Issuer) |
+**Step 2 and 3.**
+
+| file | subject (CN) | issuer (CN) | CA? | valid until |
+|---|---|---|---|---|
+| `0.pem` | www.nhs.uk | DigiCert Global G2 TLS RSA SHA256 2020 CA1 | no | 27 January 2027 |
+| `1.pem` | DigiCert Global G2 TLS RSA SHA256 2020 CA1 | DigiCert Global Root G2 | yes (pathlen:0) | 29 March 2031 |
+| the root | DigiCert Global Root G2 | DigiCert Global Root G2 | yes | 15 January 2038 |
+
+- No file is a root: in both, the subject differs from the issuer. `1.pem` was signed by DigiCert Global
+  Root G2, and the server did not send it.
+- The server does not send the root because the client must already have it: a root that came over the network
+  would prove nothing, since anybody can make a certificate that signs itself.
+- The root signed the intermediate CA, the intermediate CA signed the website. **The root did not sign the
+  website.** The root signed itself; it is trusted because it is on the list, not because of its signature.
+- `pathlen:0` in `1.pem`: only websites may stand below this CA, no other CA (Lecture 9).
+- On Linux, `ls /etc/ssl/certs | grep -i digicert` shows `DigiCert_Global_Root_G2.pem` among others.
+
+**Step 4.**
+
+| | result | why |
 |---|---|---|
-| the website | `www.coventry.ac.uk` | WE1 (Google Trust Services) |
-| its CA | WE1 | **GTS Root R4** |
+| a | `0.pem: OK` | website ← intermediate CA ← DigiCert Global Root G2 from the list of your computer |
+| b | `error 20 at 0 depth lookup: unable to get local issuer certificate` | the website was signed by the intermediate CA, not by the root; without `1.pem` there is no link from the website to the root |
+| c | `1.pem: OK` | the root signed the intermediate CA directly |
+| d | `error 2 at 1 depth lookup: unable to get issuer certificate` | the chain reaches the trusted intermediate CA (depth 1), but it is not a root: a chain must end at a root that signed itself |
 
-- The root GTS Root R4 is not sent by the server: the browser already has it on its list. Steps 2 and 3 show those lists.
-- In WE1's Basic Constraints (Certificate Fields, Extensions) you see that it is a CA with "Maximum number of intermediate CAs: 0": only websites may stand below WE1, no other CA.
-- Common roots of other websites: ISRG Root X1 (Let's Encrypt), GTS Root R1 or R4 (Google), DigiCert Global Root G2, USERTrust RSA (Sectigo), GlobalSign Root CA - R3.
+That is why a server sends the intermediate CA (b) but not the root (a): the client has the root, and only the
+root.
 
-Step 2, on the laptop of the lecture (Ubuntu 24.04, 29 November 2026):
+**What you may see on another website.**
 
-```
-$ grep -c "BEGIN CERTIFICATE" /etc/ssl/certs/ca-certificates.crt
-120
-$ ls /etc/ssl/certs | grep -i gts
-GTS_Root_R1.pem
-GTS_Root_R3.pem
-GTS_Root_R4.pem
-```
-
-- Your number may differ: a list changes with every update.
-- **Windows** may show only a few dozen roots. Windows downloads a root from Microsoft the first time a website needs it. Open `https://www.coventry.ac.uk`, press F5 in `certmgr.msc`, and GTS Root R4 may appear.
-
-Step 3:
-
-- Chrome brings its own list, so the number differs from step 2. Each list is decided by someone else: by Google, Mozilla, Microsoft or Apple (the slide "Who puts a root on the list?").
-- GTS Root R4 is on all of them; that is why `www.coventry.ac.uk` works everywhere.
-- A program trusts a root because it is on its list, not because of its signature: a root signs itself.
-
-Step 4, on 29 November 2026:
-
-```
- 0 s:CN = www.python.org
-   i:C = BE, O = GlobalSign nv-sa, CN = GlobalSign Atlas R3 DV TLS CA 2025 Q4
------BEGIN CERTIFICATE-----
-...
- 1 s:C = BE, O = GlobalSign nv-sa, CN = GlobalSign Atlas R3 DV TLS CA 2025 Q4
-   i:OU = GlobalSign Root CA - R3, O = GlobalSign, CN = GlobalSign
------BEGIN CERTIFICATE-----
-...
-Verify return code: 0 (ok)
-```
-
-- The server sends two certificates: its own and the intermediate. The root is not sent: the client already has it in its trust store (steps 2 and 3).
+- *The server sent 3 or 4 certificates, and no file is a root.* There are two intermediate CAs, or the last
+  file is a newer root signed by an older root, for old devices (a cross-signed root). Give all of them:
+  `verify -untrusted 1.pem -untrusted 2.pem 0.pem`. In Chrome, look for the issuer of `1.pem`; if it is not
+  there, for the issuer of `2.pem`, and so on.
+- *One of the files is a root (subject = issuer).* The server sent the root too. That is harmless: your
+  computer uses its own copy.
 
 </details>
+
+## The same in openssl
+
+`simpleSSL.py` is a simplified `openssl`; the folder `simpleSSL` explains every difference. In `openssl` the
+same steps are:
+
+```
+openssl s_client -connect www.nhs.uk:443 -showcerts
+openssl x509 -in 0.pem -noout -subject -issuer -enddate -ext basicConstraints
+openssl verify -untrusted 1.pem 0.pem
+```
+
+`openssl s_client` does not save files: it prints the PEM blocks, and you copy them into `0.pem` and `1.pem`
+yourself. It also checks the chain at once and waits for your input: quit with `Q` and Enter.
