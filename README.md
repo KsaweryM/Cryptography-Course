@@ -26,11 +26,8 @@ Author: **Ksawery Możdżyński**
 | **7** | Breaking Hashes: Collisions and Passwords | The birthday paradox and real collisions in MD5 and SHA-1. Storing passwords safely: dictionary attacks, salt and bcrypt. |
 | **8** | Digital Signatures | Why a hash or a MAC does not prove who wrote a message, and how a signature does. RSA signatures, hash-and-sign, Ed25519 and ECDSA, and what a signature guarantees. |
 | **9** | Why PKI and the X.509 Certificate | How Mallory swaps a public key and how a certificate stops her. The X.509 format field by field, its encodings and a real certificate. |
-| **10** | Certificate Authorities and the Certificate Lifecycle | Chains of trust, trust stores and who checks the CAs. The life of a certificate from the CSR to Certificate Transparency, ACME and renewal. |
-| **11** | Validation, Revocation and Certificates in TLS | How a browser checks a chain and what revocation can and cannot do. Certificates in the TLS 1.3 handshake, mutual TLS and pinning. |
-
-Lectures 1 to 5 take about 130 to 145 minutes each, Lectures 6 to 8 about 220 minutes each and
-Lectures 9 to 11 about 170 minutes each, tasks included.
+| **10** | Certificate Authorities and the Certificate Lifecycle | Chains of trust, the root key in an HSM and who puts a root on the list. The life of a certificate: the CSR and validation, Certificate Transparency, revocation (CRL and OCSP), expiry and automation with ACME. |
+| **11** | Validation, Revocation and Certificates in TLS | How a browser checks a chain, step by step. Certificates in the TLS 1.3 handshake, mutual TLS and pinning. |
 
 ---
 
@@ -47,7 +44,7 @@ Every task has its own folder `LectureN/TaskK/` with a `README.md` and a starter
 `TODO` lines. A few tasks are on paper and have no folder.
 
 - Lectures 1 to 7: Python 3.8 or newer, **nothing to install**: the tasks use only the standard library.
-- Lectures 8 to 12: Python 3 and one library, `cryptography` (version 41 or newer):
+- Lectures 8 to 11: Python 3 and one library, `cryptography` (version 41 or newer):
   `pip install cryptography`. The tasks work offline, with ready PEM files in the task folders; only
   Lecture 10, Task 1 needs the internet (it downloads the certificates of a website).
 - Each task stands on its own: if one does not work out, the next one still does.
