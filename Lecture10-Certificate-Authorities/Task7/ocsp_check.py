@@ -1,7 +1,5 @@
 # Task 7: ask the CA's OCSP responder about two certificates, then decide like a browser,
-# with soft-fail and with hard-fail. The library calls are described in README.md.
-import warnings
-warnings.filterwarnings("ignore")     # newer versions of cryptography warn about old names of dates; the results are the same
+# with soft-fail and with hard-fail. Steps are in README.md. You fill in the None's; everything else is ready.
 import datetime
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
@@ -30,7 +28,7 @@ for k in range(len(cases)):
     f.close()
     responder.attacker = cases[k][1]
 
-    # TODO 1: the OCSP request about cert, as DER bytes
+    # Step 1: the OCSP request about cert, as DER bytes
     request_bytes = None
 
     # Ready: send the request and read the answer; response is None when no answer comes back
@@ -41,27 +39,27 @@ for k in range(len(cases)):
         except ConnectionError:
             response = None
 
-    # TODO 2: (only if response is not None) did the CA sign the answer? True or False
+    # Step 2: (only if response is not None) did the CA sign the answer? True or False
     signature_ok = None
 
-    # TODO 3: (only if response is not None) is the answer still fresh: now before its Next Update?
+    # Step 3: (only if response is not None) is the answer still fresh: now before its Next Update?
     fresh = None
 
-    # TODO 4: status: "GOOD", "REVOKED" or "UNKNOWN" from an answer that is signed and fresh;
-    #         "no answer" if there is no response, or it is not signed by the CA, or it is too old
+    # Step 4: status: "no answer" if there is no response, "bad signature" if the CA did not sign it,
+    #         "too old" if it is not fresh; otherwise what the answer says: "GOOD", "REVOKED" or "UNKNOWN"
     status = None
 
-    # TODO 5: the decision of a browser with soft-fail and with hard-fail: "accept" or "reject"
+    # Step 5: the decision of a browser with soft-fail and with hard-fail: "accept" or "reject"
     soft = None
     hard = None
 
     # Ready: print the result
     label = "%-14s %-31s" % (cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value, notes[cases[k][1]])
     if request_bytes is None:
-        print(label, "not done yet: TODO 1")
+        print(label, "not done yet: step 1")
     elif status is None:
-        print(label, "not done yet: TODO 2 to 4")
+        print(label, "not done yet: steps 2 to 4")
     elif soft is None or hard is None:
-        print(label, "answer: %-9s not done yet: TODO 5" % status)
+        print(label, "answer: %-13s not done yet: step 5" % status)
     else:
-        print(label, "answer: %-9s soft-fail: %-6s  hard-fail: %s" % (status, soft, hard))
+        print(label, "answer: %-13s soft-fail: %-6s  hard-fail: %s" % (status, soft, hard))

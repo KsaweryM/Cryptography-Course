@@ -264,7 +264,8 @@
   keepspaces=true, showstringspaces=false, upquote=true,
   moredelim=[is][\color{AccentOrange}\bfseries]{@}{@}, escapeinside={(*}{*)}}
 \lstnewenvironment{termout}[1][]{\lstset{style=term,#1}}{}
-% the eight steps of the life of a certificate; \lifebar{k} marks step k (0: none)
+% the eight steps of the life of a certificate and the branch "revoke" above step 6 (use);
+%   \lifebar{k} marks step k (0: none, 9: revoke); the branch is drawn only for k = 0, 6 and 9, to keep the other steps low
 \newcommand{\lifebar}[1]{%
   \begin{tikzpicture}
     \foreach \ic/\t [count=\k] in {\faKey/key pair, \faFile*/request, \faSearch/validation, \faStamp/issue,
@@ -279,6 +280,19 @@
       \fi
     }
     \foreach \k [evaluate=\k as \n using int(\k+1)] in {1,...,7} \draw[flow, thick] (s\k) -- (s\n);
+    % revoke: a branch above use, it ends the life before expire
+    \ifnum#1=0 \def\lbbranch{1}\else\ifnum#1=6 \def\lbbranch{1}\else\ifnum#1=9 \def\lbbranch{1}\else\def\lbbranch{0}\fi\fi\fi
+    \ifnum\lbbranch=1
+    \ifnum#1=9
+      \node[circle, draw=AccentOrange, line width=1.6pt, fill=AccentOrange!12, text=nInk, minimum size=0.75cm,
+        font=\normalsize] (rv) at ({1.75*5},1.25) {\faBan};
+      \node[font=\scriptsize\bfseries, text=AccentOrange, right=0.05cm of rv] {revoke};
+    \else
+      \node[circle, draw=nLine, thick, fill=nFill, text=nInk, minimum size=0.75cm, font=\normalsize] (rv) at ({1.75*5},1.25) {\faBan};
+      \node[font=\scriptsize, text=nInk, right=0.05cm of rv] {revoke};
+    \fi
+    \draw[flow, thick, dashed] (s6) -- (rv);
+    \fi
   \end{tikzpicture}}
 
 % ---------- Merkle trees of a CT log ----------
@@ -568,7 +582,7 @@ Verification: OK
   \vspace{0.1cm}
   \begin{columns}[t,onlytextwidth]
     \column{0.48\textwidth}\stepbox{3 names, 2 certificates}{the root DigiCert Global Root G2 (depth 2) was checked, but not sent.}
-    \column{0.48\textwidth}\stepbox{The root is on your computer}{Chrome Root Store: DigiCert Global Root G2, issued to itself, valid to 2038.}
+    \column{0.48\textwidth}\stepbox{The root is on your computer}{Chrome Root Store (the list of roots Chrome trusts; who decides: in a moment): DigiCert Global Root G2, issued to itself, valid to 2038.}
   \end{columns}
   \vfill
   \keymsg{The server sends the website and the intermediate CA; the root is already on your computer.}
@@ -597,11 +611,11 @@ error 2 at @1@ depth lookup:
 \end{termout}
     {\centering\scriptsize\textcolor{gray}{\texttt{verify} stands for \texttt{python3 ../simpleSSL/simpleSSL.py verify}}\par}
     \column{0.38\textwidth}
-      \stepbox{b: no intermediate}{the root did not sign the website: no link from 0.pem to the root.}
+      \stepbox{b: no intermediate}{no link from 0.pem to the root}
       \vspace{0.1cm}
-      \stepbox{c: the intermediate alone}{the root signed it directly.}
+      \stepbox{c: the intermediate alone}{the root signed it}
       \vspace{0.1cm}
-      \stepbox{d: trust the intermediate}{not enough: a chain must end at a root.}
+      \stepbox{d: trust the intermediate}{not enough: a chain ends at a root}
   \end{columns}
   \vfill
   \keymsg{The root signs the intermediate CA, the intermediate CA signs the website.}
@@ -626,18 +640,18 @@ error 2 at @1@ depth lookup:
       \stepbox{Used a few times a year}{to sign a new intermediate, such as WE1 of Google,\\ or to declare an old one invalid (section Revocation)}
       \stepbox{Key ceremony}{several people, none alone; a written script, step by step;\\video recording and an auditor}
       \vspace{0.1cm}
-      % CHECKED: openssl x509 on /etc/ssl/certs/ISRG_Root_X1.pem and GTS_Root_R4.pem (Ubuntu 24.04)
+      % CHECKED: openssl x509 on /etc/ssl/certs/DigiCert_Global_Root_G2.pem and GTS_Root_R4.pem (Ubuntu 24.04)
       {\footnotesize
       \begin{tabular}{@{}lll@{}}
         \toprule
         Root & Valid & Key\\ \midrule
-        ISRG Root X1 & 2015-06-04 .. 2035-06-04 & RSA 4096\\
-        GTS Root R4 & 2016-06-22 .. 2036-06-22 & EC P-384\\ \bottomrule
+        DigiCert Global Root G2 & 2013 .. 2038 & RSA 2048\\
+        GTS Root R4 & 2016 .. 2036 & EC P-384\\ \bottomrule
       \end{tabular}}
   \end{columns}
   \vfill
   \keymsg{The root key never touches the network.}
-  \say{Klucz roota żyje w HSM, który nie jest podłączony do sieci, w sejfie. Używa się go rzadko: żeby podpisać nowe pośrednie CA, takie jak WE1 Google, albo żeby unieważnić stare. Ceremonia: kilka osób, każda ma tylko część dostępu, wszystko nagrane i sprawdzone przez audytora. ISRG to organizacja non-profit, która prowadzi Let's Encrypt. Root żyje 20 lat, więc musi przetrwać dwie dekady bez wycieku. Czym jest HSM: następny slajd.}
+  \say{Klucz roota żyje w HSM, który nie jest podłączony do sieci, w sejfie. Używa się go rzadko: żeby podpisać nowe pośrednie CA, takie jak WE1 Google, albo żeby unieważnić stare. Ceremonia: kilka osób, każda ma tylko część dostępu, wszystko nagrane i sprawdzone przez audytora. W tabeli dwa rooty, które już znamy: DigiCert Global Root G2 z zadania 1 (www.nhs.uk) i GTS Root R4 z łańcucha Coventry. Root żyje 20 do 25 lat, więc musi przetrwać dwie dekady bez wycieku. Czym jest HSM: następny slajd.}
 \end{frame}
 
 % CHECKED 2026-11-29 (read by a fetch agent): Baseline Requirements 2.3.1 (4 Oct 2026), section 6.2.7: the CA protects its
@@ -647,7 +661,7 @@ error 2 at @1@ depth lookup:
   \begin{columns}[c,onlytextwidth]
     \column{0.44\textwidth}
       \centering
-      \scalebox{0.85}{\begin{tikzpicture}[>=Stealth]
+      \scalebox{0.9}{\begin{tikzpicture}[>=Stealth]
         \node[hwmain, minimum width=3.4cm, minimum height=2.6cm] (h) at (0,0) {};
         \node[text=white, font=\small\bfseries, anchor=north] at (h.north) {\faServer\ HSM};
         \keynode{k}{0,-0.15}{\scriptsize private key}
@@ -665,9 +679,9 @@ error 2 at @1@ depth lookup:
   \end{columns}
   \vfill
   \begin{center}\small \textbf{HSM} (hardware security module): from a USB stick to a box in a server rack.\\
-    Public CAs must use a certified one (FIPS 140 Level 3 or Common Criteria EAL 4, Baseline Requirements 6.2.7).\end{center}
+    Public CAs must use a certified one (FIPS 140 Level 3 or Common Criteria EAL 4).\end{center}
   \keymsg{An HSM signs for you but never hands out the key: stealing the server is not enough.}
-  \say{HSM (hardware security module) to osobne urządzenie do przechowywania kluczy i wykonywania operacji na nich. Klucz powstaje w środku i nigdy nie wychodzi w postaci jawnej: serwer CA wysyła dane do podpisu i dostaje z powrotem podpis. Urządzenie jest zaplombowane; próba otwarcia albo przewiercenia kasuje klucze. Do uruchomienia potrzeba kilku osób z kartami, np. 3 z 5, jak w ceremonii klucza. Wielkość: od klucza USB (np. YubiHSM) do skrzynki w szafie serwerowej. Reguły CA/Browser Forum (Baseline Requirements, punkt 6.2.7) wymagają od publicznych CA urządzenia certyfikowanego na FIPS 140 poziom 3 albo Common Criteria EAL 4. Klucze pośrednich CA też siedzą w HSM, ale ten jest podłączony do sieci, bo podpisuje cały dzień.}
+  \say{HSM (hardware security module) to osobne urządzenie do przechowywania kluczy i wykonywania operacji na nich. Klucz powstaje w środku i nigdy nie wychodzi w postaci jawnej: serwer CA wysyła dane do podpisu i dostaje z powrotem podpis. Urządzenie jest zaplombowane; próba otwarcia albo przewiercenia kasuje klucze. Do uruchomienia potrzeba kilku osób z kartami, np. 3 z 5, jak w ceremonii klucza. Wielkość: od klucza USB (np. YubiHSM) do skrzynki w szafie serwerowej. Reguły dla publicznych CA (Baseline Requirements, punkt 6.2.7; czym są, za dwa slajdy) wymagają od nich urządzenia certyfikowanego na FIPS 140 poziom 3 albo Common Criteria EAL 4. Klucze pośrednich CA też siedzą w HSM, ale ten jest podłączony do sieci, bo podpisuje cały dzień.}
 \end{frame}
 
 \begin{frame}{If an intermediate leaks}
@@ -790,32 +804,33 @@ error 79 at 1 depth lookup: (*\nok*) @invalid CA certificate@
   \vfill
   \begin{center}\scalebox{1.1}{\lifebar{0}}\end{center}
   \vfill
-  \keymsg{A certificate is made, checked, issued, published, used, renewed, and in the end it expires.}
-  \say{Ten rysunek prowadzi przez resztę wykładu: każdy krok ma swój slajd z podświetlonym kółkiem. Kroki 1 do 4 to ta sekcja, krok 5 to Certificate Transparency, kroki 7 i 8 to Automation and expiry. Odwołanie przed końcem ważności to osobna sekcja po Certificate Transparency. Krok 6, używanie certyfikatu w TLS, to temat wykładu 11.}
+  \keymsg{A certificate is made, checked, issued, published and used; it is renewed, and in the end it expires, unless it is revoked first.}
+  \say{Ten rysunek prowadzi przez resztę wykładu: każdy krok ma swój slajd z podświetlonym kółkiem. Kroki 1 do 4 to ta sekcja, krok 5 to Certificate Transparency, krok 6 (używanie) otwiera sekcję o odwołaniu, a gałąź revoke nad nim to odwołanie przed końcem ważności: dwie sekcje, Revocation i OCSP. Kroki 7 i 8 to Automation and expiry. Szczegóły tego, jak przeglądarka sprawdza certyfikat przy każdym połączeniu, to wykład 11.}
 \end{frame}
 
 \begin{frame}{Step 1: the key pair}
-  \begin{center}\scalebox{0.65}{\lifebar{1}}\end{center}
+  \begin{center}\scalebox{0.6}{\lifebar{1}}\end{center}
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \node[draw=sTeal, line width=1pt, fill=sTeal!12, rounded corners=4pt, minimum width=4.2cm, minimum height=2.0cm] (srv) at (0,0) {};
+      \node[draw=sTeal, line width=1pt, fill=sTeal!12, rounded corners=4pt, minimum width=4.2cm, minimum height=1.75cm] (srv) at (0,0) {};
       \node[font=\small\bfseries, text=nInk, anchor=north] at (srv.north) {\faServer\ Bob's server};
       \keynode{k}{0,0.1}{private key}
       \node[font=\scriptsize, text=nInk, anchor=south] at (srv.south) {stays here, always};
       \canode{ca}{8.5,0}{sBrown}{Trusty CA}
       \draw[data] (srv.east) to node[above, font=\small] {\faIcon{lock-open}\ only the public key} (ca.west);
-      \node[font=\scriptsize, text=nInk, below=0.55cm of ca, align=center] {never sees the\\private key};
+      \node[font=\scriptsize, text=nInk, right=0.2cm of ca, align=left] {never sees the\\private key};
     \end{tikzpicture}
   \end{center}
   \vfill
   \begin{columns}[t,onlytextwidth]
     \column{0.48\textwidth}\probbox{Bad}{a website that ``generates a key for you'', a key sent by e-mail.}
-    \column{0.48\textwidth}\stepbox{Good}{EC P-256, or RSA with 2048 bits or more, made on the server.}
+    % Baseline Requirements 6.1.5: only RSA (2048 bits or more) and ECDSA on P-256, P-384, P-521; no Ed25519
+    \column{0.48\textwidth}\stepbox{Good}{EC P-256 or RSA (2048 bits or more), made on the server. Not Ed25519: public CAs take only RSA and ECDSA.}
   \end{columns}
   \vspace{-0.1cm}
   \keymsg{Whoever knows the private key is the website.}
-  \say{Klucz prywatny generuje właściciel na swoim serwerze. Kto zna klucz prywatny, ten może podszyć się pod stronę, więc CA też nie powinna go znać.}
+  \say{Klucz prywatny generuje właściciel na swoim serwerze. Kto zna klucz prywatny, ten może podszyć się pod stronę, więc CA też nie powinna go znać. Na wykładzie 9 Bob miał klucz Ed25519; publiczne CA przyjmują tylko RSA i ECDSA (Baseline Requirements 6.1.5), więc do prawdziwego certyfikatu Bob robi klucz P-256.}
 \end{frame}
 
 \begin{frame}{Step 2: the certificate signing request (CSR)}
@@ -897,69 +912,21 @@ the same key: @False@
   \say{Zmiana bajtów w drodze psuje podpis, tak jak w każdym podpisanym dokumencie. Ale CSR atakującego dla nazwy Boba jest całkowicie poprawny: atakujący podpisał go swoim kluczem. Gdyby CA wystawiła certyfikat, atakujący mógłby udawać stronę Boba. Dlatego następny krok: sprawdzić nazwę.}
 \end{frame}
 
-\begin{frame}{Step 3: who is asking? DV, OV, EV}
+\begin{frame}{Step 3: validation. A CSR proves the key, not the domain}
   \begin{center}\scalebox{0.7}{\lifebar{3}}\end{center}
   \vfill
   \begin{center}
-    \small
-    \begin{tabular}{@{}lll@{}}
-      \toprule
-      \textbf{Level} & \textbf{The CA checks} & \textbf{Takes}\\ \midrule
-      \textbf{DV} Domain Validation & control of the domain & seconds\\[3pt]
-      \textbf{OV} Organisation Validation & + the company exists: the register, its address & days\\[3pt]
-      \textbf{EV} Extended Validation & + legal documents, a phone call to a known number & days, weeks\\ \bottomrule
-    \end{tabular}
-  \end{center}
-  \vfill
-  \keymsg{Every level checks the domain; OV and EV also check the company behind it.}
-  \say{Trzy poziomy weryfikacji. DV sprawdza tylko kontrolę nad domeną i jest w pełni automatyczna. OV i EV sprawdza człowiek: rejestr firm, adres, przy EV dokumenty i telefon pod znany numer, więc trwa dni i kosztuje. Na następnym slajdzie: jak te poziomy wyglądają w prawdziwych certyfikatach.}
-\end{frame}
-
-% CHECKED 2026-11-29: openssl s_client -connect <host>:443 -servername <host> | openssl x509 -noout -subject -issuer -ext certificatePolicies:
-%   www.coventry.ac.uk: CN only, Policy 2.23.140.1.2.1 (DV); www.bbc.co.uk: O = BRITISH BROADCASTING CORPORATION, L = London, C = GB,
-%   CN = www.bbc.com, issuer GlobalSign GCC R46 OV TLS CA 2025, Policy 2.23.140.1.2.2 (OV); www.paypal.com: O = "PayPal, Inc.",
-%   L = San Jose, ST = California, C = US, jurisdictionST = Delaware, businessCategory = Private Organization, serialNumber = 3014267,
-%   issuer DigiCert EV RSA CA G2, Policy 2.23.140.1.1 (EV). The policy OIDs are those of the CA/Browser Forum.
-\samedot
-\begin{frame}{DV, OV, EV in practice}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}
-      \cert{d}{0,0}{sTeal}{4.3cm}{www.coventry.ac.uk}{%
-        \textbf{Subject:}\\ \texttt{CN = www.coventry.ac.uk}\\[4pt]
-        \textbf{Policy:} \texttt{2.23.140.1.2.1}}
-      \cert{o}{4.7,0}{sTeal}{4.3cm}{www.bbc.co.uk}{%
-        \textbf{Subject:}\\ \texttt{\hl{O = BRITISH BROADCASTING}}\\ \texttt{\hl{CORPORATION}}\\ \texttt{L = London, C = GB}\\ \texttt{CN = www.bbc.com}\\[4pt]
-        \textbf{Policy:} \texttt{2.23.140.1.2.2}}
-      \cert{e}{9.4,0}{sTeal}{4.3cm}{www.paypal.com}{%
-        \textbf{Subject:}\\ \texttt{\hl{O = PayPal, Inc.}}\\ \texttt{L = San Jose, C = US}\\ \texttt{\hl{registered in Delaware,}}\\ \texttt{\hl{company no. 3014267}}\\ \texttt{CN = www.paypal.com}\\[4pt]
-        \textbf{Policy:} \texttt{2.23.140.1.1}}
-      \foreach \n/\t in {d/{\textbf{DV}: only the domain}, o/{\textbf{OV}: + the company}, e/{\textbf{EV}: + its registration}} {
-        \node[font=\small, text=nInk, anchor=south] at (\n h.north) {\t};
-      }
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{center}\small The level is written in the certificate as a policy number (an OID, Lecture 9). All three are real certificates, saved on 29 November 2026.\end{center}
-  \keymsg{DV names only the domain; OV and EV also name the company that the CA checked.}
-  \say{Trzy prawdziwe certyfikaty z 29 listopada. Coventry ma DV: w podmiocie jest tylko nazwa domeny, jak u większości stron. BBC ma OV: w podmiocie jest nazwa firmy i miasto, sprawdzone przez CA. PayPal ma EV: do tego dane rejestracyjne firmy, stan Delaware i numer w rejestrze (pola jurisdictionST i serialNumber w podmiocie; na slajdzie opisane słowami). Poziom zapisuje się jako identyfikator polityki (OID z wykładu 9) z listy CA/Browser Forum. Od 2019 roku przeglądarki nie pokazują już nazwy firmy z EV na pasku adresu, bo badania pokazały, że ludzie jej nie zauważali. Ciekawostka: certyfikat BBC jest wystawiony na www.bbc.com, a działa na www.bbc.co.uk, bo ta nazwa jest w SAN.}
-\end{frame}
-
-\begin{frame}{A CSR proves the key, not the domain}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
+    \scalebox{0.82}{\begin{tikzpicture}[>=Stealth]
       \cert{b}{0,0}{sTeal}{4.6cm}{CSR from Bob}{\textbf{Subject:} bob.example\\ \textbf{Public key:} Bob's\\ \textbf{Signed by:} Bob \quad \ok}
       \cert{a}{6.2,0}{sPink}{4.6cm}{CSR from the attacker}{\textbf{Subject:} bob.example\\ \textbf{Public key:} the attacker's\\ \textbf{Signed by:} the attacker \quad \ok}
       \canode{ca}{11.6,-0.9}{sBrown}{the CA}
       \node[font=\LARGE\bfseries, text=AccentOrange] at (11.6,0.55) {?};
       \draw[data] (bh.north) to[out=30, in=150] (ca.north west);
       \draw[data] (a.east) -- (ca.west);
-    \end{tikzpicture}
+    \end{tikzpicture}}
   \end{center}
   \vfill
-  \begin{center}\small Both signatures are correct: each sender holds the private key of the key inside (Task 3).\\
-    But anybody can write \texttt{bob.example} into a CSR.\end{center}
+  \begin{center}\small Both signatures are correct (Task 3), but anybody can write \texttt{bob.example} into a CSR.\end{center}
   \keymsg{The CSR proves the key, not the domain: before it signs, the CA must check who controls bob.example.}
   \say{Powtórka z kroku 2 i zadania 3. Podpis CSR dowodzi tylko, że nadawca ma klucz prywatny do klucza w środku. Atakujący też ma swój klucz i też może podpisać CSR dla bob.example: oba podpisy są poprawne. CA nie może więc wierzyć nazwie z CSR. Musi sama sprawdzić, kto kontroluje bob.example: następne trzy slajdy.}
 \end{frame}
@@ -1010,7 +977,54 @@ the same key: @False@
     \column{0.48\textwidth}\probbox{The attacker's CSR for bob.example}{the attacker cannot put the token on Bob's server, so the CA signs nothing.}
   \end{columns}
   \keymsg{The CA trusts the website, not the request: only who controls bob.example can show the token there.}
-  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. To jest DV, w pełni automatycznie. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta sama metoda, zautomatyzowana protokołem ACME, wróci w sekcji Automation and expiry i w zadaniu 8.}
+  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. Tak wygląda sprawdzenie samej domeny, w pełni automatyczne: za chwilę nazwiemy je DV. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta sama metoda, zautomatyzowana protokołem ACME, wróci w sekcji Automation and expiry i w zadaniu 8.}
+\end{frame}
+
+\begin{frame}{Three levels of checking: DV, OV, EV}
+  \vfill
+  \begin{center}
+    \small
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Level} & \textbf{The CA checks} & \textbf{Takes}\\ \midrule
+      \textbf{DV} Domain Validation & control of the domain & seconds\\[3pt]
+      \textbf{OV} Organisation Validation & + the company exists: the register, its address & days\\[3pt]
+      \textbf{EV} Extended Validation & + legal documents, a phone call to a known number & days, weeks\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  \keymsg{Every level checks the domain; OV and EV also check the company behind it.}
+  \say{Trzy poziomy weryfikacji. DV to dokładnie to, co przed chwilą zrobiło CA z tokenem: sprawdza tylko kontrolę nad domeną i jest w pełni automatyczna. OV i EV sprawdza człowiek: rejestr firm, adres, przy EV dokumenty i telefon pod znany numer, więc trwa dni i kosztuje. Na następnym slajdzie: jak te poziomy wyglądają w prawdziwych certyfikatach.}
+\end{frame}
+
+% CHECKED 2026-11-29: openssl s_client -connect <host>:443 -servername <host> | openssl x509 -noout -subject -issuer -ext certificatePolicies:
+%   www.coventry.ac.uk: CN only, Policy 2.23.140.1.2.1 (DV); www.bbc.co.uk: O = BRITISH BROADCASTING CORPORATION, L = London, C = GB,
+%   CN = www.bbc.com, issuer GlobalSign GCC R46 OV TLS CA 2025, Policy 2.23.140.1.2.2 (OV); www.paypal.com: O = "PayPal, Inc.",
+%   L = San Jose, ST = California, C = US, jurisdictionST = Delaware, businessCategory = Private Organization, serialNumber = 3014267,
+%   issuer DigiCert EV RSA CA G2, Policy 2.23.140.1.1 (EV). The policy OIDs are those of the CA/Browser Forum.
+\samedot
+\begin{frame}{DV, OV, EV in practice}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \cert{d}{0,0}{sTeal}{4.3cm}{www.coventry.ac.uk}{%
+        \textbf{Subject:}\\ \texttt{CN = www.coventry.ac.uk}\\[4pt]
+        \textbf{Policy:} \texttt{2.23.140.1.2.1}}
+      \cert{o}{4.7,0}{sTeal}{4.3cm}{www.bbc.co.uk}{%
+        \textbf{Subject:}\\ \texttt{\hl{O = BRITISH BROADCASTING}}\\ \texttt{\hl{CORPORATION}}\\ \texttt{L = London, C = GB}\\ \texttt{CN = www.bbc.com}\\[4pt]
+        \textbf{Policy:} \texttt{2.23.140.1.2.2}}
+      \cert{e}{9.4,0}{sTeal}{4.3cm}{www.paypal.com}{%
+        \textbf{Subject:}\\ \texttt{\hl{O = PayPal, Inc.}}\\ \texttt{L = San Jose, C = US}\\ \texttt{\hl{registered in Delaware,}}\\ \texttt{\hl{company no. 3014267}}\\ \texttt{CN = www.paypal.com}\\[4pt]
+        \textbf{Policy:} \texttt{2.23.140.1.1}}
+      \foreach \n/\t in {d/{\textbf{DV}: only the domain}, o/{\textbf{OV}: + the company}, e/{\textbf{EV}: + its registration}} {
+        \node[font=\small, text=nInk, anchor=south] at (\n h.north) {\t};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\small The level is written in the certificate as a policy number (an OID, Lecture 9). All three are real certificates, saved on 29 November 2026.\end{center}
+  \keymsg{DV names only the domain; OV and EV also name the company that the CA checked.}
+  \say{Trzy prawdziwe certyfikaty z 29 listopada. Coventry ma DV: w podmiocie jest tylko nazwa domeny, jak u większości stron. BBC ma OV: w podmiocie jest nazwa firmy i miasto, sprawdzone przez CA. PayPal ma EV: do tego dane rejestracyjne firmy, stan Delaware i numer w rejestrze (pola jurisdictionST i serialNumber w podmiocie; na slajdzie opisane słowami). Poziom zapisuje się jako identyfikator polityki (OID z wykładu 9) z listy CA/Browser Forum. Od 2019 roku przeglądarki nie pokazują już nazwy firmy z EV na pasku adresu, bo badania pokazały, że ludzie jej nie zauważali. Ciekawostka: certyfikat BBC jest wystawiony na www.bbc.com, a działa na www.bbc.co.uk, bo ta nazwa jest w SAN.}
 \end{frame}
 
 \begin{frame}{Step 4: the CA issues the certificate}
@@ -1086,35 +1100,37 @@ the same key: @False@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\small \textbf{CT log}: a public server, run by a company (Google, Cloudflare, DigiCert, Sectigo, Let's Encrypt),\\
-    that keeps a list of certificates. Anybody can download the list; entries can only be added.\\[3pt]
+  \begin{center}\small \textbf{CT log}: a public server that keeps a list of certificates, run by a company (Google, Cloudflare,\\
+    DigiCert, Sectigo, Let's Encrypt: a free CA). Anybody can download the list; entries can only be added.\\[3pt]
     \textcolor{gray}{RFC 6962 (2013), version 2: RFC 9162 (2021). Why nobody can remove an entry: after Task 4.}\end{center}
   \say{CT nie zabrania złych certyfikatów, ale sprawia, że każdy jest widoczny. Najpierw użyjemy CT jak czarnej skrzynki (SCT w certyfikatach, zadanie 4), potem zajrzymy do środka: dlaczego log nie może po cichu usunąć wpisu (drzewo Merkle, za chwilę).}
 \end{frame}
 
-% the five steps of CT, drawn as one picture: \ctpic{k} shows steps 1 to k, step k in orange
-\newcommand{\cto}[2]{\ifnum#1<#2 0.12\else 1\fi}
-\newcommand{\cts}[2]{\ifnum#1=#2 hlarrow\else data\fi}
+% the five steps of CT, drawn as one picture: \ctpic{k} shows steps 1 to k, step k in orange;
+%   the steps still to come are light grey dashed arrows without labels
+\newcommand{\cto}[2]{\ifnum#1<#2 0\else 1\fi}
+\newcommand{\cts}[2]{\ifnum#1=#2 hlarrow\else\ifnum#1<#2 ctfuture\else data\fi\fi}
+\tikzset{ctfuture/.style={-{Stealth}, thick, nLight, dashed}}
 \newcommand{\ctpic}[1]{%
-  \scalebox{0.72}{\begin{tikzpicture}[>=Stealth]
+  \scalebox{0.74}{\begin{tikzpicture}[>=Stealth]
     \canode{ca}{0,0}{sBrown}{Trusty CA}
     \foreach \y/\n in {1.0/A, -1.0/B} {
       \node[hw, minimum width=2.2cm, font=\small] (log\n) at (6.5,\y) {\faBook\ CT log \n};
     }
     \foreach \n in {A,B} {
-      \draw[\cts{#1}{1}, opacity=\cto{#1}{1}] ([yshift=0.12cm]ca.east) to ([yshift=0.12cm]log\n.west);
-      \draw[\cts{#1}{2}, opacity=\cto{#1}{2}, dashed] ([yshift=-0.12cm]log\n.west) to ([yshift=-0.12cm]ca.east);
+      \draw[\cts{#1}{1}] ([yshift=0.12cm]ca.east) to ([yshift=0.12cm]log\n.west);
+      \draw[\cts{#1}{2}, dashed] ([yshift=-0.12cm]log\n.west) to ([yshift=-0.12cm]ca.east);
     }
-    \node[font=\scriptsize, text=nInk, opacity=\cto{#1}{1}] at (3.4,1.4) {\badge{1} precertificate};
-    \node[font=\scriptsize, text=nInk, opacity=\cto{#1}{2}] at (3.4,-1.4) {\badge{2} SCT};
+    \node[font=\small, text=nInk, opacity=\cto{#1}{1}] at (3.4,1.4) {\badge{1} precertificate};
+    \node[font=\small, text=nInk, opacity=\cto{#1}{2}] at (3.4,-1.4) {\badge{2} SCT};
     \node[hw, minimum width=2.6cm, font=\small] (srv) at (0,-3.0) {\faServer\ Bob's server};
-    \draw[\cts{#1}{3}, opacity=\cto{#1}{3}] (ca.south) to node[left, font=\scriptsize] {\badge{3} certificate + SCTs} (srv.north);
+    \draw[\cts{#1}{3}] (ca.south) to node[left, font=\small, opacity=\cto{#1}{3}] {\badge{3} certificate + SCTs} (srv.north);
     \personnode{al}{6.5,-3.1}{sIndigo}{Alice's browser}
-    \draw[\cts{#1}{4}, opacity=\cto{#1}{4}] (srv.east) to node[above, font=\scriptsize] {\badge{4} checks the SCTs} (al.west);
+    \draw[\cts{#1}{4}] (srv.east) to node[above, font=\small, opacity=\cto{#1}{4}] {\badge{4} checks the SCTs} (al.west);
     \personnode{bob}{11.2,0}{sTeal}{Bob's monitor}
-    \draw[\cts{#1}{5}, opacity=\cto{#1}{5}] (logA.east) -- (bob.west);
-    \draw[\cts{#1}{5}, opacity=\cto{#1}{5}] (logB.east) -- (bob.west);
-    \node[font=\scriptsize, text=nInk, opacity=\cto{#1}{5}, anchor=north] at (11.2,-1.3) {\badge{5} reads the logs};
+    \draw[\cts{#1}{5}] (logA.east) -- (bob.west);
+    \draw[\cts{#1}{5}] (logB.east) -- (bob.west);
+    \node[font=\small, text=nInk, opacity=\cto{#1}{5}, anchor=north] at (11.2,-1.3) {\badge{5} reads the logs};
   \end{tikzpicture}}}
 
 % CHECKED 2026-11-25, read googlechrome.github.io/CertificateTransparency/log_policy.html: "static-ct-api logs must not specify a MMD
@@ -1142,14 +1158,14 @@ the same key: @False@
 \begin{frame}{What an SCT is}
   \vfill
   \begin{center}
-    \begin{tikzpicture}[>=Stealth]
+    \scalebox{1.1}{\begin{tikzpicture}[>=Stealth]
       \node[hw, minimum width=3.0cm, minimum height=1.5cm, font=\small] (log) at (0,0) {{\Large\faServer}\\[2pt]\textbf{CT log}\\\scriptsize a server};
       \node[draw=nInk, thick, fill=white, minimum width=2.6cm, minimum height=1.5cm, font=\small, align=center, rounded corners=2pt] (sct) at (5.2,0)
         {{\Large\faReceipt}\\[2pt]\textbf{SCT}\\\scriptsize about 120 bytes of data};
       \cert{c}{10.4,0.75}{sTeal}{3.0cm}{bob.example}{\ldots\\ \textbf{SCTs:} \faReceipt\ \faReceipt\\ \ldots}
       \draw[data] (log.east) -- node[above, font=\scriptsize] {signs, sends back} (sct.west);
       \draw[data] (sct.east) -- node[above, font=\scriptsize] {goes into} (c.west |- sct.east);
-    \end{tikzpicture}
+    \end{tikzpicture}}
   \end{center}
   \vfill
   \begin{center}\small The log is a server; the SCT is not. It is a small receipt that the log server signs and sends back.\\
@@ -1293,6 +1309,7 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
 \end{frame}
 
 \begin{frame}{First idea: one signed hash of the whole list}
+  \begin{center}\small Recall (Lecture 6): a hash such as SHA-256 is short (32 bytes), and changing any input byte changes it completely.\end{center}
   \vfill
   \begin{center}\renewcommand{\arraystretch}{1.5}
     \begin{tabular}{@{}l@{\qquad}l@{}}
@@ -1305,7 +1322,6 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
     \end{tabular}
   \end{center}
   \vfill
-  \begin{center}\small Recall (Lecture 6): a hash such as SHA-256 is short (32 bytes), and changing any input byte changes it completely.\end{center}
   \keymsg{One signed hash catches any change, but a check of one entry should not need all the others.}
   \say{Pierwsze pomysły. Lista wszystkich wpisów albo wszystkich skrótów jest za długa. Jeden podpisany skrót całej listy wykrywa każdą zmianę, bo skrót zależy od każdego bajtu (wykład 6, SHA-256), ale żeby go przeliczyć, Alice znowu potrzebuje całej listy. Chcemy jednego podpisanego skrótu i krótkiego dowodu dla jednego wpisu. Rozwiązanie: drzewo skrótów.}
 \end{frame}
@@ -1323,9 +1339,9 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \begin{center}\begin{tikzpicture}\mtree{L5,A2,B1,R}{}{cert 0,cert 1,cert 2,cert 3,cert 4,\textcolor{sPinkText}{\textbf{changed}},cert 6,cert 7}\end{tikzpicture}\end{center}
   \vfill
   \begin{center}\small A new leaf hash, so a new parent, \ldots, so a new root (\textcolor{AccentOrange}{\textbf{orange}}).\\
-    To keep the old root, the log would need two different inputs with the same hash: a collision of SHA-256.\end{center}
+    To keep the old root, the log would need another input with the same hash, which nobody can find for SHA-256.\end{center}
   \keymsg{The root depends on every entry: change or remove one and the signed root no longer fits.}
-  \say{Log zmienia albo usuwa wpis 5. Zmienia się skrót liścia, potem jego rodzic, potem następny, aż do korzenia (pomarańczowe). Korzeń, który log wcześniej podpisał, już nie pasuje. Żeby zachować stary korzeń, log musiałby znaleźć inne dane o tym samym skrócie, czyli kolizję SHA-256, a tego nie umiemy.}
+  \say{Log zmienia albo usuwa wpis 5. Zmienia się skrót liścia, potem jego rodzic, potem następny, aż do korzenia (pomarańczowe). Korzeń, który log wcześniej podpisał, już nie pasuje. Żeby zachować stary korzeń, log musiałby znaleźć inne dane o tym samym skrócie co dane już w drzewie (drugi przeciwobraz; to trudniejsze nawet niż kolizja z wykładu 7), a dla SHA-256 nikt tego nie umie.}
 \end{frame}
 
 \samedot
@@ -1352,7 +1368,7 @@ my-shop.pem : CN=my-shop.example issued by CN=my-shop.example
   \vfill
   \opentask{Task5}{about 10 minutes}
   \vfill
-  \say{Około 10 minut, sam Python (hashlib), bez instalowania czegokolwiek. Student liczy liście, potem poziom po poziomie korzeń i porównuje go z podpisanym korzeniem. Potem sprawdza dowód obecności: trzy skróty z informacją, po której stronie stoją. Na końcu ten sam dowód z certyfikatem Mallory nie prowadzi do podpisanego korzenia. Bez bajtów 0x00 i 0x01 z RFC 6962; README o nich wspomina.}
+  \say{Około 10 minut, sam Python (hashlib), bez instalowania czegokolwiek. Student liczy liście, potem poziom po poziomie korzeń i porównuje go z podpisanym korzeniem. Potem sprawdza dowód obecności: trzy skróty z informacją, po której stronie stoją. Na końcu ten sam dowód z certyfikatem atakującego nie prowadzi do podpisanego korzenia. Bez bajtów 0x00 i 0x01 z RFC 6962; README o nich wspomina.}
 \end{frame}
 
 \begin{frame}[fragile]{Task 5: what we saw}
@@ -1363,15 +1379,15 @@ root       : @6391e96aeceb9da1@c7a55f3c2133a178424c95810ee4963c35813817a46bb756
 signed root: @6391e96aeceb9da1@c7a55f3c2133a178424c95810ee4963c35813817a46bb756
 the same   : True
 Bob's certificate, root from the proof: 6391e96aeceb9da1 ... in the log: (*\ok*) @True@
-Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\nok*) @False@
+the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log: (*\nok*) @False@
 \end{termout}
   \vfill
   \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{3 hashes for 8 entries}{a million entries: 20 hashes; a billion: 30.}
-    \column{0.48\textwidth}\stepbox{Mallory's certificate}{another leaf, so another path, so another root: she would need a collision.}
+    \column{0.48\textwidth}\stepbox{3 hashes for 8 entries}{Alice never needs the other certificates of the log.}
+    \column{0.48\textwidth}\probbox{The attacker's certificate}{another leaf, so another path, so another root: it would need another input with the same hash.}
   \end{columns}
   \keymsg{With the signed root and a few hashes, anybody can check one entry of a huge log.}
-  \say{Korzeń policzony przez studenta zgadza się z podpisanym. Dowód dla Boba to trzy skróty: liść dave.example, rodzic www.apple.com i www.coventry.ac.uk, lewa połowa drzewa. Certyfikat Mallory ma inny skrót, więc cała ścieżka i korzeń są inne. Zapytać salę: ile skrótów dla miliona wpisów? 20, bo 2 do 20 to około miliona.}
+  \say{Korzeń policzony przez studenta zgadza się z podpisanym. Dowód dla Boba to trzy skróty: liść dave.example, rodzic www.apple.com i www.coventry.ac.uk, lewa połowa drzewa. Certyfikat atakującego ma inny skrót, więc cała ścieżka i korzeń są inne. Zapytać salę: ile skrótów dla miliona wpisów? 20, bo 2 do 20 to około miliona (to samo co na slajdzie z dowodem: miliard to 30).}
 \end{frame}
 
 % CHECKED: read 25 Nov 2026: RFC 6962, sections 2.1.1 (audit path), 2.1.2 (consistency proofs), 3.5 (Signed Tree Head), 5 (monitors and auditors)
@@ -1396,7 +1412,7 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
   \say{Teraz cała sztuczka logu. Korzeń zależy od każdego wpisu. Log co kilka godzin podpisuje korzeń razem z liczbą wpisów (Signed Tree Head), a monitory i przeglądarki te podpisane korzenie zapisują. Dzisiejsze drzewo musi zawierać wczorajsze w całości (pomarańczowa ramka): wystarczy kilka skrótów, żeby to pokazać. Gdyby log usunął albo zmienił stary wpis, wczorajszego podpisanego korzenia nie dałoby się odtworzyć, a dwa podpisane korzenie, które do siebie nie pasują, są dowodem oszustwa. Ostatnia sztuczka nieuczciwego logu to pokazywać różnym ludziom różne drzewa; dlatego audytorzy porównują między sobą korzenie, które dostali.}
 \end{frame}
 
-\begin{frame}{Bob watches the logs}
+\begin{frame}{Bob's monitor in practice}
   \vfill
   \begin{center}
     \begin{tikzpicture}
@@ -1421,13 +1437,30 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
 \section[Revocation and CRLs]{Revocation and CRLs}
 % ======================================================================
 
+\begin{frame}{Step 6: the certificate in use}
+  \begin{center}\scalebox{0.7}{\lifebar{6}}\end{center}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \node[actor=sTeal, minimum width=3.4cm, minimum height=1.0cm, font=\small\bfseries] (srv) at (0,0) {\faServer\ Bob's server\\\scriptsize bob.example};
+      \personnode{al}{9.5,0}{sIndigo}{Alice's browser}
+      \draw[data] (srv.east) -- node[above, font=\scriptsize, align=center] {every connection: the leaf\\and the intermediate CA (Task 1)} (al.west);
+      \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, text=nInk, align=left, anchor=north, inner sep=4pt]
+        at (9.5,-1.25) {\ok\ the signatures, up to a root in her trust store\\ \ok\ the name is the address she typed\\ \ok\ today is between the dates\\ \textcolor{gray}{how exactly: Lecture 11}};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{For up to 200 days the same certificate is shown to every client, and every client accepts it.}
+  \say{Krok 6 bez szczegółów: przez cały okres ważności serwer Boba wysyła przy każdym połączeniu swój certyfikat i pośrednie CA, jak w zadaniu 1, a przeglądarka Alice sprawdza podpisy aż do roota ze swojej listy, nazwę i daty. Jak dokładnie przeglądarka to robi, to wykład 11. Pytanie na następny slajd: co, jeśli w tym czasie coś pójdzie źle?}
+\end{frame}
+
 % CHECKED: 1 Nov 2026 + 200 days = 20 May 2027 (python3: date(2026,11,1)+timedelta(200)); 10 Nov = day 9;
 %   200 days: the CA/B Forum limit for certificates issued from 15 March 2026 (ballot SC-081, section Automation and expiry)
 \begin{frame}{Carol's key leaks}
   \begin{center}\small 10 Nov 2026: Carol's laptop with the private key of \texttt{carol.example} is stolen.\end{center}
   \vfill
   \begin{center}
-    \begin{tikzpicture}[x=0.06cm]
+    \scalebox{1.0}{\begin{tikzpicture}[x=0.06cm]
       \fill[sTeal!30] (0,-0.2) rectangle (200,0.2);
       \draw[sTeal, thick] (0,-0.2) rectangle (200,0.2);
       \fill[sPink!40] (9,-0.2) rectangle (200,0.2);
@@ -1437,15 +1470,15 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
       \node[text=AccentOrange, font=\large] at (9,0.6) {\faExclamationTriangle};
       \node[font=\scriptsize, text=AccentOrange, anchor=west] at (14,0.6) {the key leaks};
       \node[font=\small\bfseries, text=sPinkText] at (125,0.6) {the attacker can pretend to be Carol until here $\to$};
-    \end{tikzpicture}
+    \end{tikzpicture}}
   \end{center}
   \vfill
-  \begin{center}\small Carol makes a new key and a new certificate. But the old one still passes all six checks,\\
-    for more than six months. (Bob's key is fine.)\end{center}
+  \begin{center}\small Carol makes a new key and a new certificate. But the old one still passes every check (the signatures,\\
+    the name, the dates) for more than six months. (Bob's key is fine.)\end{center}
   \vfill
   {\centering\large\textbf{How do we tell every client ``do not trust it any more''?}\par}
   \vfill
-  \say{Certyfikat jest podpisanym dokumentem, którego nie da się odebrać. Ważność 200 dni to obecny limit dla publicznych certyfikatów wydanych od marca 2026 (będzie w ostatniej sekcji). Atakujący ma klucz Carol i przez ponad pół roku może udawać carol.example. Wszystkie sześć sprawdzeń dalej przechodzi. Potrzebne jest siódme sprawdzenie: czy CA nie wycofał certyfikatu. Ta sama historia wraca w zadaniach 6 i 5: certyfikat Carol jest odwołany, certyfikat Boba jest w porządku.}
+  \say{Certyfikat jest podpisanym dokumentem, którego nie da się odebrać. Ważność 200 dni to obecny limit dla publicznych certyfikatów wydanych od marca 2026 (będzie w ostatniej sekcji). Atakujący ma klucz Carol i przez ponad pół roku może udawać carol.example. Podpisy, nazwa i daty dalej się zgadzają, więc każde sprawdzenie z poprzedniego slajdu przechodzi. Brakuje sprawdzenia, czy CA nie wycofał certyfikatu. Ta sama historia wraca w zadaniach 6 i 7: certyfikat Carol jest odwołany, certyfikat Boba jest w porządku.}
 \end{frame}
 
 % source: RFC 5280, section 5.3.1 (reason codes); Heartbleed CVE-2014-0160, made public 7 April 2014
@@ -1468,6 +1501,7 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
 
 \samedot
 \begin{frame}{Revocation}
+  \begin{center}\scalebox{0.7}{\lifebar{9}}\end{center}
   \vfill
   \bigdef{\textbf{Revocation}: the CA declares that a certificate must not be trusted any more, before its \texttt{notAfter}.}
   \vfill
@@ -1532,13 +1566,19 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
 \samedot
 \begin{frame}{The trouble with lists}
   \vfill
-  \begin{center}\small
+  \begin{center}\normalsize
     \begin{tabular}{@{}cll@{}}
-      \Large\faWeightHanging & \textbf{size} & one list for all certificates of a CA, downloaded to check \textbf{one} serial number\\[5pt]
-      \Large\faHourglassHalf & \textbf{delay} & a revocation reaches the client only with the next list (WE1: up to 10 days)\\[5pt]
-      \Large\faCut & \textbf{today} & CAs split the list into many small \textbf{shards}; WE1's shard: 1 entry, 347 bytes
+      \LARGE\faWeightHanging & \textbf{size} & one list for all certificates of a CA,\\ & & downloaded to check \textbf{one} serial number\\[12pt]
+      \LARGE\faHourglassHalf & \textbf{delay} & a revocation reaches the client only with the next list\\ & & (WE1: up to 10 days)
     \end{tabular}
   \end{center}
+  \vfill
+  \keymsg{A list is big, and it is late.}
+  \say{Dawniej listy dużych CA miały megabajty, a klient pobierał całą, żeby sprawdzić jeden numer. Do tego opóźnienie: odwołanie dociera do klienta dopiero z następną listą; lista WE1 obowiązuje do 10 dni.}
+\end{frame}
+
+\samedot
+\begin{frame}{Today: many small lists}
   \vfill
   \begin{center}
     \begin{tikzpicture}[>=Stealth]
@@ -1550,7 +1590,11 @@ Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: (*\
     \end{tikzpicture}
   \end{center}
   \vfill
-  \say{Dawniej listy dużych CA miały megabajty. Dziś CA tną listę na kawałki i w każdym certyfikacie wpisują adres jego kawałka; stąd dziwna nazwa pliku. Opóźnienie zostaje: odwołanie dociera z następną listą.}
+  \begin{center}\small CAs split the list into many small \textbf{shards}; each certificate names its own shard.\\
+    WE1's shard of the Coventry certificate: 1 entry, 347 bytes.\end{center}
+  \vfill
+  \keymsg{Shards fix the size; the delay stays.}
+  \say{Dziś CA tną listę na kawałki i w każdym certyfikacie wpisują adres jego kawałka (CRL Distribution Points); stąd dziwna nazwa pliku z poprzednich slajdów. Rozmiar przestaje być problemem, opóźnienie zostaje: odwołanie dociera z następną listą.}
 \end{frame}
 
 \begin{frame}{Task 6: check a CRL}
@@ -1620,22 +1664,46 @@ fake_crl.pem  @REJECT the list: bad signature@
   \vfill
   \begin{center}
     \begin{tikzpicture}
-      \foreach \ic/\t [count=\k] in {\faPen/{Check the \textbf{signature}: by the CA, or by a responder the CA named (EKU \texttt{OCSPSigning}).},
+      \foreach \ic/\t [count=\k] in {\faPen/{Check the \textbf{signature}: by the CA, or by a responder the CA named (Extended Key Usage \texttt{OCSPSigning}, Lecture 9).},
           \faCalendar/{Check that the answer is \textbf{fresh}: This Update $\le$ now $<$ Next Update.},
           \faSearch/{Check that it is about \textbf{this} certificate: the same serial number and issuer.},
           \faCheck/{Read the status: good, revoked or unknown.}} {
         \node[circle, fill=AccentOrange, text=white, font=\bfseries\small, minimum size=0.55cm] at (0,{-0.7*\k}) {\k};
         \node[text=nInk, font=\large] at (0.9,{-0.7*\k}) {\ic};
-        \node[anchor=west, font=\small] at (1.4,{-0.7*\k}) {\t};
+        \node[anchor=west, font=\small, text width=12.6cm] at (1.4,{-0.7*\k}) {\t};
       }
     \end{tikzpicture}
   \end{center}
   \vfill
-  \probbox{The attacker replays an old ``good''}{A real, signed answer is recorded before the revocation and sent later.
-    The signature is fine; only step 2 stops the attack. A \textbf{nonce} (RFC 8954) would tie the answer to one question,
-    but big responders make their answers in advance and send them without one.}
   \keymsg{An OCSP answer is a small signed list: check it like a CRL.}
-  \say{To samo co cztery kroki przy CRL. Odpowiedź może podpisać sam CA albo osobny responder, któremu CA wystawił certyfikat z EKU OCSPSigning (RFC 6960, 4.2.2.2); każdy inny podpis odrzucamy. Najważniejszy jest krok 2: stara odpowiedź good jest prawdziwie podpisana, więc bez sprawdzania świeżości jest tak samo groźna jak stara lista z zadania 6. Nonce to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 7.}
+  \say{To samo co cztery kroki przy CRL. Odpowiedź może podpisać sam CA albo osobny responder, któremu CA wystawił certyfikat z EKU OCSPSigning (RFC 6960, 4.2.2.2); każdy inny podpis odrzucamy. Dlaczego krok 2 jest tak ważny: następny slajd.}
+\end{frame}
+
+\samedot
+\begin{frame}{The attacker replays an old ``good''}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth]
+      \personnode{al}{0,0}{sIndigo}{Alice}
+      \attackernode{m}{5,0}
+      \node[privval, font=\scriptsize, anchor=south] at (5,0.65) {\faKey\ Carol's stolen key};
+      \node[person=sBrown] (r) at (10,0) {\faServer};
+      \node[font=\small\bfseries, text=sBrown, below=0.08cm of r] {OCSP responder};
+      \node[font=\scriptsize, text=nInk, above=0.1cm of r, align=center] {carol.example:\\revoked since 10 Nov};
+      \draw[data] (0.8,0.15) to node[above, font=\scriptsize] {15 Nov: is carol.example revoked?} (4.2,0.15);
+      \draw[data, dashed, nLine] (5.8,0) -- (9.2,0);
+      \node[text=AccentOrange, font=\LARGE\bfseries] at (6.3,0) {$\times$};
+      \draw[data, sPink] (4.2,-0.25) -- (0.8,-0.25);
+      \node[revdoc, anchor=north] (old) at (2.5,-1.2) {Cert Status \hspace{0.6cm} \textbf{good}\\ This Update \hspace{0.35cm} 5 Nov 2026\\
+        Next Update \hspace{0.32cm} 12 Nov 2026\\ \casig{signed by the CA}};
+      \node[font=\scriptsize, text=sPinkText, anchor=north] at (old.south) {recorded on 5 Nov, before the revocation};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\small The signature is real (step 1 passes); only the freshness check (step 2) sees that 12 Nov is over.\\
+    \textcolor{gray}{A \textbf{nonce} (RFC 8954) would tie the answer to one question; big responders send none.}\end{center}
+  \keymsg{A signed answer can be old: without step 2 a revoked certificate looks good.}
+  \say{Atakujący z kluczem Carol nagrał 5 listopada prawdziwą, podpisaną odpowiedź good, zanim CA odwołał certyfikat. 15 listopada blokuje pytanie Alice i odsyła starą odpowiedź. Podpis jest prawdziwy, więc krok 1 przechodzi; stara odpowiedź good jest tak samo groźna jak stara lista z zadania 6. Zatrzymuje ją tylko krok 2: Next Update 12 listopada już minął. Nonce to losowa liczba z pytania, którą responder powtarza w odpowiedzi; duże CA wysyłają odpowiedzi przygotowane z góry (profil RFC 5019), więc nonce zwykle nie ma i zostaje tylko okno ważności. Ten przypadek jest w zadaniu 7.}
 \end{frame}
 
 \samedot
@@ -1692,20 +1760,20 @@ fake_crl.pem  @REJECT the list: bad signature@
 
 \samedot
 \begin{frame}[fragile]{Task 7: what we saw}
-  % CHECKED 2026-11-29: Task7/solution/ocsp_check.py rerun (cryptography 41.0.7); request 69 bytes, response 262 to 263 bytes
+  % CHECKED 2026-11-30: Task7/solution/ocsp_check.py rerun after the status too old (cryptography 41.0.7 and 50.0.2); 2026-11-29: request 69 bytes, response 262 to 263 bytes
   %   (GOOD) and 287 to 288 (REVOKED) in three runs; without the freshness check the last line is GOOD, accept, accept
   \vfill
 \begin{termout}
-bob.example                                    answer: GOOD      soft-fail: accept  hard-fail: accept
-carol.example                                  answer: REVOKED   soft-fail: reject  hard-fail: reject
-carol.example  attacker blocks OCSP            answer: no answer soft-fail: @accept@  hard-fail: reject
-carol.example  attacker replays an old answer  answer: no answer soft-fail: @accept@  hard-fail: reject
+bob.example                                    answer: GOOD          soft-fail: accept  hard-fail: accept
+carol.example                                  answer: REVOKED       soft-fail: reject  hard-fail: reject
+carol.example  attacker blocks OCSP            answer: no answer     soft-fail: @accept@  hard-fail: reject
+carol.example  attacker replays an old answer  answer: @too old@       soft-fail: @accept@  hard-fail: reject
 \end{termout}
   \vfill
   {\centering\small Without the freshness check, the old answer says \texttt{GOOD}, and even hard-fail accepts.\par}
   \vfill
   \keymsg{With soft-fail, one blocked question or one old answer turns a revoked certificate into a good one.}
-  \say{Wynik sprawdzony. Żądanie ma 69 bajtów, odpowiedź około 263 (good) albo 288 (revoked); podpis ECDSA ma 70 do 72 bajtów, więc rozmiar zmienia się o bajt między uruchomieniami. Dwa ostatnie wiersze pokazują problem soft-fail: stara odpowiedź to żadna odpowiedź. Jak to naprawić, nie psując internetu?}
+  \say{Wynik sprawdzony. Żądanie ma 69 bajtów, odpowiedź około 263 (good) albo 288 (revoked); podpis ECDSA ma 70 do 72 bajtów, więc rozmiar zmienia się o bajt między uruchomieniami. Dwa ostatnie wiersze pokazują problem soft-fail: brak odpowiedzi i odpowiedź za stara (too old) to dla przeglądarki to samo, czyli brak użytecznej odpowiedzi. Jak to naprawić, nie psując internetu?}
 \end{frame}
 
 % source: RFC 6066, section 8 (status_request); RFC 9846, section 4.5.1.1 (RFC 8446: 4.4.2.1) (OCSP status in the CertificateEntry);
@@ -1727,10 +1795,10 @@ carol.example  attacker replays an old answer  answer: no answer soft-fail: @acc
   \end{center}
   \vfill
   \begin{center}\small privacy \ok\ the CA does not see Alice \qquad speed \ok\ no extra connection\end{center}
-  {\centering\footnotesize TLS extension \texttt{status\_request} (RFC 6066); in TLS 1.3 the answer travels inside the Certificate message.\\[3pt]
+  {\centering\footnotesize The server sends the answer together with its certificate when the connection opens (details: Lecture 11).\\[3pt]
     \textbf{Must-Staple} (RFC 7633): the certificate says ``I always come with a staple''; rarely used.\par}
   \vfill
-  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale atakujący z kluczem Carol po prostu nie dołączy odpowiedzi. Na to jest Must-Staple: rozszerzenie certyfikatu, które mówi, że bez odpowiedzi OCSP certyfikat jest nieważny; zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. Prawie nikt go nie używał, bo jeden brak świeżej odpowiedzi wyłączał stronę; Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
+  \say{Stapling: serwer pyta za wszystkich klientów i wysyła odpowiedź razem z certyfikatem, jak zszytą zszywaczem. Technicznie to rozszerzenie TLS status\_request (RFC 6066), a w TLS 1.3 odpowiedź jedzie w komunikacie Certificate; szczegóły połączenia to wykład 11. Odpowiedź jest podpisana przez CA, więc serwer nie może jej podrobić. Ale atakujący z kluczem Carol po prostu nie dołączy odpowiedzi. Na to jest Must-Staple: rozszerzenie certyfikatu, które mówi, że bez odpowiedzi OCSP certyfikat jest nieważny; zamienia soft-fail w hard-fail, ale tylko dla tego certyfikatu. Prawie nikt go nie używał, bo jeden brak świeżej odpowiedzi wyłączał stronę; Let's Encrypt przestał wydawać takie certyfikaty w 2025 roku.}
 \end{frame}
 
 % CHECKED: Python 3.12 docs, ssl.VERIFY_DEFAULT: "certificate revocation lists (CRLs) are not checked";
@@ -1749,7 +1817,7 @@ carol.example  attacker replays an old answer  answer: no answer soft-fail: @acc
   \end{center}
   \vfill
   \keymsg{The trend: the browser gets the revocations in advance and asks nobody during the connection.}
-  \say{Przeglądarki przestały pytać w czasie połączenia. CRLSets w Chrome zawierają tylko wybrane, ważne odwołania. Firefox z CRLite ma wszystkie: kaskadę filtrów Blooma (zwarta tablica bitów, która odpowiada na pewno nie albo może tak), zbudowaną na zbiorze wszystkich certyfikatów z logów Certificate Transparency z wykładu 10; dlatego każdą pomyłkę filtra da się znaleźć i poprawić następną warstwą (Larisch i inni, IEEE S\&P 2017). Odpowiedź liczy przeglądarka u siebie: bez sieci, bez soft-fail. Szczegóły zmieniają się co roku, więc mówię tylko o kierunku. Ostatni wiersz to praktyczny wniosek: create\_default\_context z zadania 1 nie sprawdza odwołania; trzeba samemu włączyć VERIFY\_CRL\_CHECK\_LEAF i wczytać listę (load\_verify\_locations), jak w zadaniu 6. curl z OpenSSL też nie sprawdza bez --crlfile; curl na Windows (Schannel) pyta system, który sprawdza.}
+  \say{Przeglądarki przestały pytać w czasie połączenia. CRLSets w Chrome zawierają tylko wybrane, ważne odwołania. Firefox z CRLite ma wszystkie: kaskadę filtrów Blooma (zwarta tablica bitów, która odpowiada na pewno nie albo może tak), zbudowaną na zbiorze wszystkich certyfikatów z logów Certificate Transparency (sekcja Certificate Transparency); dlatego każdą pomyłkę filtra da się znaleźć i poprawić następną warstwą (Larisch i inni, IEEE S\&P 2017). Odpowiedź liczy przeglądarka u siebie: bez sieci, bez soft-fail. Szczegóły zmieniają się co roku, więc mówię tylko o kierunku. Ostatni wiersz to praktyczny wniosek: verify z zadania 1 (simpleSSL, tak samo openssl verify) sprawdza podpisy i daty, ale nie odwołanie; listę trzeba pobrać i sprawdzić osobno, jak w zadaniu 6. W Pythonie create\_default\_context też nie sprawdza odwołania, dopóki nie włączy się VERIFY\_CRL\_CHECK\_LEAF i nie wczyta listy. curl z OpenSSL też nie sprawdza bez --crlfile; curl na Windows (Schannel) pyta system, który sprawdza.}
 \end{frame}
 
 % source: Let's Encrypt, "6-Day and IP Address Certificates Are Generally Available", 15 Jan 2026 (first 6-day certificate 20 Feb 2025, allowlisted)
@@ -1770,7 +1838,7 @@ carol.example  attacker replays an old answer  answer: no answer soft-fail: @acc
   {\centering\small If the certificate dies before the news of its revocation would arrive, revocation hardly matters.\par}
   \vfill
   {\centering\small Let's Encrypt offers 6-day certificates to everyone (since 2026).\\ All public certificates get shorter (next section): at most 200 days now, 47 days from March 2029.\par}
-  \say{Zamiast odwoływać, pozwalamy wygasnąć. Jeśli certyfikat żyje 6 dni, a odpowiedź OCSP 7 dni (GitHub), a lista CRL 10 dni (WE1), odwołanie i tak nie zadziała szybciej niż wygaśnięcie. Harmonogram skracania ważności był w wykładzie 10.}
+  \say{Zamiast odwoływać, pozwalamy wygasnąć. Jeśli certyfikat żyje 6 dni, a odpowiedź OCSP 7 dni (GitHub), a lista CRL 10 dni (WE1), odwołanie i tak nie zadziała szybciej niż wygaśnięcie. Harmonogram skracania ważności: ostatnia sekcja tego wykładu.}
 \end{frame}
 
 % CHECKED: coventry_leaf.pem: AIA has only CA Issuers (no OCSP); CRL Distribution Points http://c.pki.goog/we1/7IsZmIhZCHs.crl
@@ -1788,14 +1856,14 @@ carol.example  attacker replays an old answer  answer: no answer soft-fail: @acc
   \end{center}
   \vfill
   {\small The leaf of \texttt{www.coventry.ac.uk}, 15 Nov 2026:\par}
-\begin{lstlisting}[style=term]
+\begin{termout}
 $ python3 simpleSSL.py x509 -in leaf.pem -ext authorityInfoAccess,crlDistributionPoints
 Authority Information Access:
-    CA Issuers - URI:http://i.pki.goog/we1.crt          <- no OCSP address
+    CA Issuers - URI:http://i.pki.goog/we1.crt          @<- no OCSP address@
 X509v3 CRL Distribution Points:
     Full Name:
       URI:http://c.pki.goog/we1/7IsZmIhZCHs.crl
-\end{lstlisting}
+\end{termout}
   \vfill
   \say{CA/Browser Forum to grupa urzędów certyfikacji i producentów przeglądarek, która ustala reguły dla publicznych certyfikatów. OCSP zostaje w wielu firmowych systemach, ale w publicznym internecie znika. Leaf Coventry ma już tylko adres CRL.}
 \end{frame}
@@ -1964,36 +2032,16 @@ X509v3 CRL Distribution Points:
   \end{columns}
   \vfill
   % CHECKED: read 25 Nov 2026: RFC 8737 (February 2020)
-  \begin{center}\small A third method, \textbf{tls-alpn-01} (RFC 8737), answers inside the encrypted connection on port 443 (Lecture 11).\end{center}
-  \say{Można pominąć. Certyfikat z gwiazdką (wildcard) obejmuje wszystkie nazwy jednego poziomu. Let's Encrypt wydaje go tylko przez dns-01.}
+  % CHECKED: read 29 Nov 2026: https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability.html (generally available,
+  %   IPv4 and IPv6, "shortlived" profile, 160 hours, "IP addresses are more transient than domain names") and
+  %   https://letsencrypt.org/2025/07/01/issuing-our-first-ip-address-certificate ("only the http-01 and tls-alpn-01 methods");
+  %   https://eff.org/deeplinks/2026/03/certbot-and-lets-encrypt-now-support-ip-address-certificates (Certbot 5.4 or higher);
+  %   private addresses and localhost: Lecture 9, "Where you will meet self-signed certificates"
+  \begin{center}\small A third method, \textbf{tls-alpn-01} (RFC 8737), answers inside the encrypted connection on port 443 (Lecture 11).\\
+    \textcolor{gray}{An IP address has no DNS records: a certificate for it (Let's Encrypt, since 2026, 6 days) uses http-01 or tls-alpn-01.}\end{center}
+  \say{Można pominąć. Certyfikat z gwiazdką (wildcard) obejmuje wszystkie nazwy jednego poziomu. Let's Encrypt wydaje go tylko przez dns-01. Ostatnia linia: od 15 stycznia 2026 Let's Encrypt wystawia każdemu certyfikaty na publiczne adresy IP (IPv4 i IPv6), tylko w profilu shortlived (160 godzin), bo adresy IP częściej zmieniają właściciela niż nazwy; dns-01 odpada, bo adres IP nie ma własnych rekordów DNS. Adresy prywatne (192.168.x.x) i localhost nigdy nie dostaną certyfikatu od publicznego CA: to certyfikaty samopodpisane z wykładu 9. Zwykle prościej kupić domenę i skierować ją rekordem A na ten adres.}
 \end{frame}
 
-% CHECKED: read 29 Nov 2026: https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability.html (generally available,
-%   IPv4 and IPv6, "shortlived" profile, 160 hours, "IP addresses are more transient than domain names") and
-%   https://letsencrypt.org/2025/07/01/issuing-our-first-ip-address-certificate ("only the http-01 and tls-alpn-01 methods");
-%   https://eff.org/deeplinks/2026/03/certbot-and-lets-encrypt-now-support-ip-address-certificates (Certbot 5.4 or higher);
-%   private addresses and localhost: Lecture 9, "Where you will meet self-signed certificates"
-\begin{frame}{Good to know: certificates for an IP address}
-  \vfill
-  \begin{columns}[c,onlytextwidth]
-    \column{0.4\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \cert{c}{0,0}{sTeal}{5.0cm}{certificate, 160 hours}{%
-          \textbf{Subject Alternative Name:}\\ \texttt{\hl{IP Address:203.0.113.5}}\\[2pt]
-          \textcolor{gray}{instead of \texttt{DNS:bob.example}}\\[3pt]
-          \textbf{Issuer:}\ Let's Encrypt}
-      \end{tikzpicture}
-    \column{0.56\textwidth}
-      \stepbox{Since 15 January 2026, Let's Encrypt}{for everyone, IPv4 and IPv6.}
-      \stepbox{Only the ``shortlived'' profile: 160 hours, about 6 days}{IP addresses change hands more often than domain names.}
-      \stepbox{Only http-01 or tls-alpn-01}{not dns-01: an IP address has no DNS records of its own to put a TXT into.}
-      \probbox{Never from a public CA}{private addresses (\texttt{192.168.x.x}) and \texttt{localhost}: self-signed (Lecture 9).}
-  \end{columns}
-  \vfill
-  \keymsg{Possible, but usually simpler: buy a domain and point it at the IP address with DNS.}
-  \say{Można pominąć. Od 15 stycznia 2026 Let's Encrypt wystawia każdemu certyfikaty na publiczne adresy IP, IPv4 i IPv6. Tylko w profilu shortlived: 160 godzin, czyli trochę ponad 6 dni, bo adresy IP częściej zmieniają właściciela niż nazwy domen; to ten sam problem, co na slajdzie o zapomnianym rekordzie DNS. Sprawdzenie tylko przez http-01 albo tls-alpn-01; dns-01 odpada, bo adres IP nie ma własnych rekordów DNS, do których dałoby się wpisać TXT. W SAN stoi wtedy IP Address zamiast DNS. Adresy prywatne, jak 192.168.1.1 w domowym routerze, i localhost nigdy nie dostaną certyfikatu od publicznego CA: to tabela certyfikatów samopodpisanych z wykładu 9. Certbot 5.4 albo nowszy umie poprosić o taki certyfikat (EFF, marzec 2026). W praktyce zwykle prościej kupić domenę i skierować ją rekordem A na ten adres.}
-\end{frame}
 
 \begin{frame}{Task 8: get a certificate by ACME}
   \vfill
@@ -2130,10 +2178,14 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
 \end{termout}
   \vfill
   {\centering\small mail-2027: 100 times 24 hours plus the last second is more than 100 days.\\
-    \footnotesize\textcolor{gray}{Coventry was ``90 days'' in Lecture 9 and 91 here: the rules count both ends and every started day.}\par}
+    \footnotesize\textcolor{gray}{Coventry was ``90 days'' in Lecture 9 and Task 4, and 91 here: the rules count both ends and every started day.}\par}
   \keymsg{The limit depends on the issue date: the same 397 days were fine in January 2026 and too long from 15 March.}
-  \say{Zapytać salę o krok 3: dlaczego python.org jest dobry, a mail-2027 za długi? python.org: notAfter to 13:03:45, sekunda przed pełną dobą, więc z dodaną sekundą dokładnie 397 dni. Wystawiony w styczniu 2026, tuż przed zmianą, więc jeszcze dobrze; ten sam okres w kwietniu 2026 jest za długi. mail-2027 ma równo 100 razy 24 godziny, ale z sekundą końcową to już 101 dni: za długi. Coventry liczy się jako 91 dni, bo jego notBefore jest prawie godzinę wcześniej niż okrągłe 90 dni. Nawet 90 dni Let's Encrypt nie wystarczy w 2029 roku.}
+  \say{Zapytać salę o krok 3: dlaczego python.org jest dobry, a mail-2027 za długi? python.org: notAfter to 13:03:45, sekunda przed pełną dobą, więc z dodaną sekundą dokładnie 397 dni. Wystawiony w styczniu 2026, tuż przed zmianą, więc jeszcze dobrze; ten sam okres w kwietniu 2026 jest za długi. mail-2027 ma równo 100 razy 24 godziny, ale z sekundą końcową to już 101 dni: za długi. Coventry liczy się jako 91 dni (w zadaniu 4 i na wykładzie 9 było 90: tam to różnica dat zaokrąglona do dni), bo jego notBefore jest prawie godzinę wcześniej niż okrągłe 90 dni. Nawet 90 dni Let's Encrypt nie wystarczy w 2029 roku.}
 \end{frame}
+
+% ======================================================================
+\section{Private PKI}
+% ======================================================================
 
 \begin{frame}{Public and private PKI side by side}
   \vfill
@@ -2150,7 +2202,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
     \end{tabular}
   \end{center}
   \vfill
-  \begin{center}\small A company CA can be limited to its own names (\textbf{Name Constraints}): Acme's CA signs only names under \texttt{acme.example}.\\[3pt]
+  \begin{center}\small A company CA can be limited to its own names (\textbf{Name Constraints}): Contoso's CA signs only names under \texttt{contoso.example}.\\[3pt]
     \textcolor{gray}{Tools: Microsoft AD CS, step-ca, HashiCorp Vault, EJBCA.}\end{center}
   \vfill
   {\centering\small Still open: how Alice's browser checks all of this when it connects, in TLS: \textbf{Lecture 11}.\par}

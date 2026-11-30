@@ -28,7 +28,7 @@ The same as `openssl s_client -connect www.nhs.uk:443 -showcerts`: connects to t
 HTTPS, may be left out), checks the chain with the roots of this computer and prints the certificates the
 server sent. It also saves them, in the order the server sent them, as `0.pem`, `1.pem`, ... in the current
 folder (it overwrites the files of an earlier run and removes the extra ones, such as `2.pem` from a server
-that sent three), and it quits by itself. The PEM blocks are shortened here:
+that sent three, and says at the end which ones it removed), and it quits by itself. The PEM blocks are shortened here:
 
 ```
 CONNECTED(00000003)

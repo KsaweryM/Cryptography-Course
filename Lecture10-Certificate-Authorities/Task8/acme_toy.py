@@ -21,6 +21,10 @@ import os
 import secrets
 import threading
 import urllib.request
+import warnings
+from cryptography.utils import CryptographyDeprecationWarning
+warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)   # cryptography 42 and newer warn
+#   about the old names of dates (not_valid_after, next_update, ...); this course keeps them for cryptography 41
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -64,18 +68,14 @@ def _key_usage(ca):
                          encipher_only=False, decipher_only=False)
 
 
-def _make_cert(cn, public_key, issuer_name, issuer_public, signing_key, ca, days, dns_names=None):
+# path_length: for a CA, how many CAs may stand below it (None: any number); for a leaf always None
+def _make_cert(cn, public_key, issuer_name, issuer_public, signing_key, ca, days, dns_names=None, path_length=None):
     start = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)
     b = x509.CertificateBuilder()
     b = b.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)]))
     b = b.issuer_name(issuer_name).public_key(public_key)
     b = b.serial_number(x509.random_serial_number())
     b = b.not_valid_before(start).not_valid_after(start + datetime.timedelta(days=days))
-    path_length = None                                  # the root: any number of CAs may stand below it
-    if ca and cn != "Toy ACME Root":
-        path_length = 0                                 # the issuing CA: only end certificates below it
-    if not ca:
-        path_length = None
     b = b.add_extension(x509.BasicConstraints(ca=ca, path_length=path_length), critical=True)
     b = b.add_extension(_key_usage(ca), critical=True)
     b = b.add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
@@ -112,10 +112,11 @@ class ToyCA:
         self.root_key = ec.generate_private_key(ec.SECP256R1())
         root_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Toy ACME Root")])
         self.root = _make_cert("Toy ACME Root", self.root_key.public_key(), root_name,
-                               self.root_key.public_key(), self.root_key, True, 3650)
+                               self.root_key.public_key(), self.root_key, True, 3650)   # the root: no path length limit
         self.key = ec.generate_private_key(ec.SECP256R1())
         self.cert = _make_cert("Toy ACME CA R1", self.key.public_key(), self.root.subject,
-                               self.root_key.public_key(), self.root_key, True, 1825)
+                               self.root_key.public_key(), self.root_key, True, 1825,
+                               path_length=0)                  # the issuing CA: only end certificates below it
 
     def new_order(self, domain, account_key):
         return Order(domain, account_key)

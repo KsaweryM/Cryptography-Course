@@ -10,6 +10,10 @@ responder.attacker says what the attacker, who sits between Alice and the respon
 """
 import datetime
 import os
+import warnings
+from cryptography.utils import CryptographyDeprecationWarning
+warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)   # cryptography 42 and newer warn
+#   about the old names of dates (not_valid_after, next_update, ...); this course keeps them for cryptography 41
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization

@@ -1303,9 +1303,11 @@ def s_client(args):
         with open(str(i) + ".pem", "w") as f:
             f.write(pem(c))
     # files of an earlier run with more certificates would be mixed up with these ones: remove them
+    removed = []
     k = len(sent)
     while os.path.exists(str(k) + ".pem"):
         os.remove(str(k) + ".pem")
+        removed.append(str(k) + ".pem")
         k = k + 1
 
     # 3. the summary
@@ -1323,6 +1325,9 @@ def s_client(args):
     print("Verify return code: %d (%s)" % (code, "ok" if code == 0 else ERRORS[code]))
     print("---")
     print("DONE")
+    if len(removed) > 0:
+        print("")
+        print("simpleSSL: removed " + ", ".join(removed) + ", left from an earlier run with more certificates")
 
 
 

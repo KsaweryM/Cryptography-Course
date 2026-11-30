@@ -5,6 +5,11 @@
 #                         do: from notBefore to notAfter, both ends count (so one second is added),
 #                         and every started day counts as a whole day
 
+import warnings
+from cryptography.utils import CryptographyDeprecationWarning
+warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)   # cryptography 42 and newer warn
+#   about the old names of dates (not_valid_after, next_update, ...); this course keeps them for cryptography 41
+
 
 def validity_days(cert):
     seconds = int((cert.not_valid_after - cert.not_valid_before).total_seconds()) + 1

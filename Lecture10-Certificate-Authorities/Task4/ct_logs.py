@@ -9,6 +9,9 @@
 
 import datetime
 import warnings
+from cryptography.utils import CryptographyDeprecationWarning
+warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)   # cryptography 42 and newer warn
+#   about the old names of dates (not_valid_after, next_update, ...); this course keeps them for cryptography 41
 
 LOGS = {
     "D76D7D10D1A7F577C2C7E95FD700BFF982C9335A65E1D0B3017317C0C8C56977": "Google Argon2026h2",   # readonly

@@ -4,7 +4,7 @@
 
 A small CT log holds 8 certificates and has signed the root of its Merkle tree. Build the tree yourself and
 check the root, then check the log's short proof that Bob's certificate is in it, and see what the same proof
-says about a certificate that Mallory made.
+says about a certificate that the attacker made.
 
 ## Steps
 
@@ -56,11 +56,11 @@ return h
 ```
 
 Run the file: does the root from the proof equal the signed root? The file then tries the same proof with a
-certificate for `bob.example` that Mallory made herself.
+certificate for `bob.example` that the attacker made.
 
 **Step 5. Think.**
 - Which nodes of the figure are the three hashes of the proof?
-- Why does Mallory's certificate not reach the signed root? What would she need to find?
+- Why does the attacker's certificate not reach the signed root? What would the attacker need to find?
 - How many hashes would a proof have for a log of a million entries? And of a billion?
 
 <details>
@@ -82,14 +82,15 @@ root       : 6391e96aeceb9da1c7a55f3c2133a178424c95810ee4963c35813817a46bb756
 signed root: 6391e96aeceb9da1c7a55f3c2133a178424c95810ee4963c35813817a46bb756
 the same   : True
 Bob's certificate, root from the proof: 6391e96aeceb9da1 ... in the log: True
-Mallory's certificate, root from the proof: 1f0f4a8c8c1a9b59 ... in the log: False
+the attacker's certificate, root from the proof: 8af1b0e123c9b40f ... in the log: False
 ```
 
 - The proof: the leaf of `dave.example` (on the left of Bob's leaf), the parent of `www.apple.com` and
   `www.coventry.ac.uk` (on the right), and the left half of the tree (on the left). With them, Alice computes the
   orange path herself.
-- Mallory's certificate has another hash, so every hash above it changes, up to the root. To reach the signed
-  root, she would need two different inputs with the same SHA-256 hash: a collision, which nobody can find.
+- The attacker's certificate has another hash, so every hash above it changes, up to the root. To reach the
+  signed root, the attacker would need another input with the same SHA-256 hash as Bob's certificate, which
+  nobody can find.
 - One hash per level: a million entries need 20 hashes (2^20 is about a million), a billion need 30. Alice
   downloads about 1 KB instead of the whole log.
 - Simplified: a real log (RFC 6962) puts one byte in front, `00` before an entry and `01` before two hashes, so

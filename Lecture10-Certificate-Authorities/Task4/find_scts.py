@@ -3,8 +3,6 @@
 #   python-org.pem  the certificate of www.python.org, saved on 15 November 2026
 #   my-shop.pem     a certificate made with x509.CertificateBuilder, never sent to a log
 # Steps are in README.md. You fill in the None's; everything else is ready.
-import warnings
-warnings.filterwarnings("ignore")     # newer versions of cryptography warn about old names of dates; the results are the same
 from cryptography import x509
 from ct_logs import LOGS, sct_time
 
