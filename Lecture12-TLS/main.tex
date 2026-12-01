@@ -349,28 +349,41 @@
 \newcommand{\strip}[1]{%
   \begin{tikzpicture}
     \devnode{br}{0,0}{sIndigo}{\faGlobe}{Alice's browser}
-    \attackernode{at}{5.6,0}
-    \servernode{shop}{11.2,0}{the shop}
-    \node[font=\scriptsize, text=nInk, anchor=south] at (5.6,0.65) {on the path};
-    \ifnum#1>0
-      \draw[msg] (0.7,0.2) to node[above, hw, font=\tiny\ttfamily, inner sep=2pt] {GET http://shop.example/} (4.9,0.2);
-      \node[font=\tiny, text=nInk] at (2.8,-0.15) {plain HTTP};
-    \fi
+    \attackernode{at}{6.5,0}
+    \servernode{shop}{13,0}{the shop}
+    \path[use as bounding box] (-1.9,1.75) rectangle (14,-2.75);   % the same size in all three steps
+    \node[font=\scriptsize, text=sPinkText, anchor=south] at (6.5,0.62) {on the path};
+    % the two halves of the connection
+    \node[font=\scriptsize\bfseries, text=aWrite] at (3.25,1.3) {\faLockOpen\ plain HTTP};
+    \ifnum#1>1 \node[font=\scriptsize\bfseries, text=sTealText] at (9.75,1.3) {\faLock\ HTTPS}; \fi
+    % row 1: the request
+    \draw[msg] (0.75,0.3) to node[above, font=\scriptsize\ttfamily, text=nInk] {GET http://shop.example/} (5.75,0.3);
     \ifnum#1>1
-      \draw[msg] (6.3,0.2) -- (10.5,0.2); \draw[msg] (10.5,-0.15) -- (6.3,-0.15);
-      \node[hw, font=\tiny, inner sep=2pt] at (8.4,0.6) {\faLock\ HTTPS with the shop};
-      \draw[msg] (4.9,-0.4) to node[below, hw, font=\tiny\ttfamily, inner sep=2pt, text width=3.5cm, align=center] {the page, every https:// changed into http://, no redirect} (0.7,-0.4);
+      \draw[msg] (7.25,0.3) to node[above, font=\scriptsize\ttfamily, text=nInk] {GET https://shop.example/} (12.25,0.3);
+      % row 2: the page comes back
+      \draw[msg] (12.25,-0.3) to node[below, font=\scriptsize, text=nInk] {the real page} (7.25,-0.3);
+      \draw[msg] (5.75,-0.3) to node[below, font=\scriptsize, text=nInk, align=center]
+        {the page, with every \texttt{https://}\\ changed into \texttt{http://}} (0.75,-0.3);
     \fi
     \ifnum#1>2
-      \draw[msg, AccentOrange] (0.3,-1.4) to node[below, draw=AccentOrange, line width=1.2pt, fill=white, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, yshift=-2pt] {POST /login\ \ user=alice\&password=cat123} (4.9,-1.4);
-      \node[font=\tiny, text=sPinkText, align=center] at (5.6,-1.7) {reads it};
-      \draw[msg] (6.3,-1.4) to node[below, font=\tiny, text=nInk] {passes it on over HTTPS} (10.5,-1.4);
-      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, anchor=south] at (0,0.62) {http://shop.example \textcolor{aWrite}{(no padlock)}};
-    \fi
-    \ifnum#1=1
-      \node[font=\tiny, text=nInk, align=center] at (8.4,-0.3) {the shop would answer\\ ``go to https://''};
+      % row 3: the login
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, anchor=south]
+        at (0,1.05) {http://shop.example\ \textcolor{aWrite}{(no \faLock)}};
+      \draw[msg, AccentOrange] (0.75,-1.75) to node[below, draw=AccentOrange, line width=1.1pt, fill=white,
+        rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, align=left, yshift=-2pt]
+        {POST /login\\ user=alice\&password=cat123} (5.75,-1.75);
+      \node[font=\scriptsize\bfseries, text=sPinkText] at (6.5,-1.75) {\faEye\ reads it};
+      \draw[msg] (7.25,-1.75) to node[below, font=\scriptsize, text=nInk] {the same login, over HTTPS} (12.25,-1.75);
     \fi
   \end{tikzpicture}}
+
+% the browser's HSTS list: \hstslist{name}{x,y}
+\newcommand{\hstslist}[2]{%
+  \node[fill=sIndigo, text=white, font=\scriptsize\bfseries, minimum width=4.6cm, minimum height=0.45cm,
+    rounded corners=3pt, anchor=north, inner sep=2pt] (#1h) at (#2) {\faListUl\ the browser's HSTS list};
+  \node[draw=sIndigo, line width=0.9pt, fill=white, text=nInk, font=\scriptsize, minimum width=4.6cm, text width=4.3cm,
+    anchor=north, align=left, inner sep=4pt, rounded corners=2pt] (#1) at ([yshift=0.02cm]#1h.south)
+    {\texttt{shop.example}: only HTTPS,\\ until 1 December 2027};}
 
 \title{Cryptography}
 \subtitle{TLS}
@@ -899,14 +912,20 @@ server E   certificate rejected: unable to get local issuer certificate
 
 \begin{frame}{Alice types shop.example, not https://}
   \vfill
-    \begin{center}
+  \begin{center}
     \begin{tikzpicture}
-      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk] (bar) at (0,0.9) {shop.example\textcolor{AccentOrange}{|}};
-      \devnode{br}{0,-0.5}{sIndigo}{\faGlobe}{Alice's browser}
-      \servernode{shop}{10,-0.5}{the shop}
-      \draw[msg] (0.7,-0.1) to node[above, font=\scriptsize\ttfamily, text=nInk] {\bigbadge{1}\ GET http://shop.example/\ \ (plain HTTP)} (9.3,-0.1);
-      \draw[msg] (9.3,-0.6) to node[above, font=\scriptsize\ttfamily, text=nInk] {\bigbadge{2}\ 301: go to https://shop.example/} (0.7,-0.6);
-      \draw[msg] (0.7,-1.1) to node[below, font=\scriptsize, text=nInk] {\bigbadge{3}\ \faLock\ TLS starts} (9.3,-1.1);
+      \devnode{br}{0,0}{sIndigo}{\faGlobe}{Alice's browser}
+      \servernode{shop}{11,0}{the shop}
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk, anchor=east] at (-0.85,0)
+        {shop.example\textcolor{AccentOrange}{|}};
+      \draw[nLine, dashed, thick] (0,-0.95) -- (0,-3.35);
+      \draw[nLine, dashed, thick] (11,-0.95) -- (11,-3.35);
+      \draw[msg] (0,-1.45) to node[above, font=\scriptsize, text=nInk]
+        {\bigbadge{1}\ \texttt{GET http://shop.example/}\ \ (plain HTTP)} (11,-1.45);
+      \draw[msg] (11,-2.25) to node[above, font=\scriptsize, text=nInk]
+        {\bigbadge{2}\ ``go to \texttt{https://shop.example/}'' (a redirect, still plain HTTP)} (0,-2.25);
+      \draw[msg, sTeal] (0,-3.05) to node[above, font=\scriptsize, text=sTealText]
+        {\bigbadge{3}\ \faLock\ only now TLS starts: \texttt{https://shop.example/}} (11,-3.05);
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -918,7 +937,7 @@ server E   certificate rejected: unable to get local issuer certificate
 \samedot
 \begin{frame}{Stripping HTTPS, step 1}
   \vfill
-    \begin{center}\scalebox{1.05}{\strip{1}}\end{center}
+    \begin{center}\scalebox{0.92}{\strip{1}}\end{center}
   \vfill
   {\centering Alice's first request, in plain HTTP, reaches the attacker.\par}
   \say{Seria trzech kroków na jednym rysunku. Atak nazywa się SSL stripping (SSL to dawna nazwa TLS; Moxie Marlinspike, Black Hat DC 2009, narzędzie sslstrip). Krok 1: atakujący ma kontrolę nad routerem po drodze, więc pierwsza, jawna prośba Alice trafia do niego.}
@@ -927,7 +946,7 @@ server E   certificate rejected: unable to get local issuer certificate
 \samedot
 \begin{frame}{Stripping HTTPS, step 2}
   \vfill
-    \begin{center}\scalebox{1.05}{\strip{2}}\end{center}
+    \begin{center}\scalebox{0.92}{\strip{2}}\end{center}
   \vfill
   {\centering The attacker talks HTTPS to the shop and plain HTTP to Alice.\\ He changes every \texttt{https://} in the pages into \texttt{http://}.\par}
   \say{Krok 2: atakujący nie przekazuje Alice przekierowania na https. Sam łączy się ze sklepem po HTTPS (sklep jest prawdziwy, certyfikat w porządku) i odsyła Alice stronę po zwykłym HTTP, zamieniając każde https:// na http://. Przeglądarka Alice nigdy nie zaczyna TLS, więc nie ma czego sprawdzać: żadnego ostrzeżenia o certyfikacie.}
@@ -936,7 +955,7 @@ server E   certificate rejected: unable to get local issuer certificate
 \samedot
 \begin{frame}{Stripping HTTPS, step 3}
   \vfill
-    \begin{center}\scalebox{1.05}{\strip{3}}\end{center}
+    \begin{center}\scalebox{0.92}{\strip{3}}\end{center}
   \vfill
   {\centering Alice logs in over plain HTTP. The attacker reads the password,\\ and sends it on to the shop over HTTPS. The only sign: no padlock.\par}
   \keymsg{TLS cannot protect a connection that never starts TLS.}
@@ -949,17 +968,65 @@ server E   certificate rejected: unable to get local issuer certificate
   \stepbox{New browsers try HTTPS first}{but if HTTPS fails, many quietly fall back to HTTP: the attacker blocks HTTPS, and stripping works again}
   \vfill
   \keymsg{The browser must know, before the first request, that this site speaks only HTTPS.}
-  \say{Problem: dopóki przeglądarka zaczyna od zwykłego HTTP, atakujący ma pierwszą prośbę i może zdjąć HTTPS. Nowe przeglądarki próbują najpierw HTTPS, ale gdy HTTPS nie działa, wiele z nich po cichu wraca do HTTP; atakujący blokuje HTTPS i jesteśmy w punkcie wyjścia. Przeglądarka musi wiedzieć z góry, że ta strona mówi tylko HTTPS.}
+  \vfill
+  \say{Problem: dopóki przeglądarka zaczyna od zwykłego HTTP, atakujący ma pierwszą prośbę i może zdjąć HTTPS. Nowe przeglądarki próbują najpierw HTTPS, ale gdy HTTPS nie działa, wiele z nich po cichu wraca do HTTP; atakujący blokuje HTTPS i jesteśmy w punkcie wyjścia. Przeglądarka musi wiedzieć z góry, że ta strona mówi tylko HTTPS. Tę wiedzę daje jej HSTS.}
 \end{frame}
 
 \samedot
-\begin{frame}[fragile]{HSTS, the solution: ``only HTTPS to me''}
+\begin{frame}{HSTS: the shop gives the browser a rule}
   \vfill
-  \begin{center}\terminal{Strict-Transport-Security: max-age=31536000}\end{center}
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{br}{0,0}{sIndigo}{\faGlobe}{Alice's browser}
+      \servernode{shop}{11,0}{the shop}
+      \node[font=\scriptsize, text=nInk, anchor=south] at (5.5,0.75) {Alice at home, an honest network};
+      \draw[msg, sTeal] (10.25,0) to node[above, font=\scriptsize, text=sTealText] {\faLock\ an answer over HTTPS, with the header}
+        node[below=2pt, draw=sTeal, line width=1.1pt, fill=white, rounded corners=2pt, font=\small\ttfamily, text=nInk]
+        {Strict-Transport-Security: max-age=31536000} (0.75,0);
+      \hstslist{list}{0,-1.15}
+      \draw[-{Stealth}, thick, sIndigo] (br.west) to[bend right=40] node[left, font=\scriptsize, text=nInk] {saves} (listh.west);
+    \end{tikzpicture}
+  \end{center}
   \vfill
-  {\centering The server says, over HTTPS: ``for one year, talk to me only over HTTPS''. The browser remembers it,\\ and never again sends a plain HTTP request to this name. The first visit ever? A built-in \textbf{preload list}.\par}
-  \keymsg{With HSTS the browser never asks this name over plain HTTP, so there is nothing to strip.}
-  \say{Obrona: HSTS (RFC 6797, 2012). Serwer, rozmawiając już po HTTPS, wysyła nagłówek Strict-Transport-Security z czasem w sekundach (31536000 to rok). Przeglądarka zapamiętuje nazwę i od tej pory sama zamienia http:// na https://, zanim cokolwiek wyśle, a przy błędzie certyfikatu nie pozwala kliknąć ,,dalej''. Nagłówek przyjęty po zwykłym HTTP się nie liczy. Słaby punkt: pierwsza wizyta; dlatego lista preload wbudowana w przeglądarkę (hstspreload.org, lista Chrome; Firefox, Safari i Edge budują z niej swoje).}
+  \stepbox{HSTS (HTTP Strict Transport Security)}{a rule that a website gives the browser: \emph{talk to this name only over HTTPS}}
+  \stepbox{\texttt{max-age}: for how long, in seconds}{31\,536\,000 seconds is one year; every visit starts the year again}
+  \say{Co to jest HSTS: reguła, którą strona daje przeglądarce. Sklep, już po HTTPS, dokleja do każdej odpowiedzi nagłówek Strict-Transport-Security z max-age w sekundach (31536000 to rok). Przeglądarka zapisuje nazwę na swojej liście HSTS razem z datą, do kiedy reguła obowiązuje; każda kolejna wizyta przesuwa tę datę. Sama reguła nic jeszcze nie szyfruje: zmienia zachowanie przeglądarki przy następnych wizytach. Ten rysunek to Alice w domu, w uczciwej sieci; następny slajd: ta sama Alice w sieci atakującego. RFC 6797, 2012.}
+\end{frame}
+
+\samedot
+\begin{frame}{HSTS: the next visit, on the attacker's network}
+  \vfill
+  \begin{center}
+    \scalebox{0.92}{\begin{tikzpicture}
+      \devnode{br}{0,0}{sIndigo}{\faGlobe}{Alice's browser}
+      \attackernode{at}{6.5,0}
+      \servernode{shop}{13,0}{the shop}
+      \node[font=\scriptsize, text=sPinkText, anchor=south] at (6.5,0.62) {on the path};
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, anchor=south] (bar)
+        at (0,1.0) {\bigbadge{1}\ shop.example\textcolor{AccentOrange}{|}};
+      \hstslist{list}{0,-1.0}
+      \draw[msg, sTeal] (0.75,0.3) to node[above, font=\scriptsize\ttfamily, text=sTealText] {\bigbadge{3}\ \faLock\ https://shop.example/} (5.75,0.3);
+      \draw[msg, sTeal] (7.25,0.3) to node[above, font=\scriptsize, text=sTealText] {\faLock\ passed on as it is} (12.25,0.3);
+      \node[font=\scriptsize, text=sPinkText, align=center, anchor=north] at (6.5,-0.95) {sees only noise:\\ nothing to strip};
+      \node[anchor=west] at ([xshift=2pt]list.east) {\bigbadge{2}};
+    \end{tikzpicture}}
+  \end{center}
+  \vfill
+  {\centering\small \bigbadge{1}\ Alice types \texttt{shop.example}\quad \bigbadge{2}\ the name is on the list, so the browser itself\\ changes \texttt{http://} into \texttt{https://} before it sends anything\quad \bigbadge{3}\ the first byte is already TLS\par}
+  \vfill
+  \keymsg{With HSTS the browser never sends a plain HTTP request to this name, so there is nothing to strip.}
+  \say{Ta sama Alice, tydzień później, w sieci atakującego. Krok 1: wpisuje shop.example, bez https. Krok 2: zanim przeglądarka cokolwiek wyśle, sprawdza swoją listę HSTS; shop.example tam jest, więc sama zamienia http:// na https://. Krok 3: pierwsza wiadomość to już początek TLS. Atakujący nie dostaje żadnej jawnej prośby, więc nie ma czego zdejmować; może tylko przekazywać szum. Gdyby próbował udawać sklep, musiałby pokazać certyfikat na shop.example, a bez klucza prywatnego sklepu nie skończy handshake'u.}
+\end{frame}
+
+\samedot
+\begin{frame}{HSTS: three rules that make it work}
+  \vfill
+  \stepbox{\faLock\ The rule counts only when it comes over HTTPS}{over plain HTTP the attacker could add the header or remove it, so the browser ignores it there}
+  \stepbox{\faBan\ No ``continue anyway''}{for a name on the list, a certificate error stops the page: otherwise the attacker shows his own certificate, and Alice clicks through}
+  \stepbox{\faListUl\ The very first visit: the preload list}{the first answer can still be stripped, so browsers ship a built-in list of names that are HTTPS only from the start}
+  \vfill
+  \keymsg{The weak moment is the first visit, as with trust on first use in SSH; the preload list closes it.}
+  \say{Trzy zasady, bez których HSTS by nie działał. Po pierwsze: nagłówek liczy się tylko po HTTPS; po zwykłym HTTP atakujący mógłby go dopisać albo usunąć (w zadaniu 5 strip\_relay go usuwa). Po drugie: dla nazwy z listy błąd certyfikatu blokuje stronę bez przycisku ,,dalej''; inaczej atakujący pokazałby własny certyfikat, a Alice by kliknęła. Po trzecie: pierwsza wizyta jest słaba, bo przeglądarka jeszcze nie zna reguły; dlatego lista preload wbudowana w przeglądarkę (hstspreload.org, lista Chrome; Firefox, Safari i Edge budują z niej swoje). To ten sam słaby moment co zaufanie przy pierwszym połączeniu w SSH.}
 \end{frame}
 
 \begin{frame}{Task 5: strip the shop}
@@ -1027,14 +1094,14 @@ The password went over HTTPS.
 \begin{frame}{SSH and TLS side by side}
   \vfill
   \begin{center}
-    \footnotesize
-    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+    \footnotesize\renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
       \toprule
       & \textbf{SSH} & \textbf{TLS}\\ \midrule
-      Who uses it & a person who logs in to a server & any program: apps, mail, browsers, databases\\[3pt]
-      The shared secret & key agreement, X25519 & the same\\[3pt]
-      The data & an AEAD cipher, messages numbered & the same, in numbered records\\[3pt]
-      The server proves itself & its host key signs the conversation & the key in its certificate signs the conversation\\[3pt]
+      Who uses it & a person who logs in to a server & any program: apps, mail, browsers, databases\\[6pt]
+      The shared secret & key agreement, X25519 & the same\\[6pt]
+      The data & an AEAD cipher, messages numbered & the same, in numbered records\\[6pt]
+      The server proves itself & its host key signs the conversation & the key in its certificate signs the conversation\\[6pt]
       Why the client trusts that key & a person compared the fingerprint at the first connection (TOFU) & a CA from the system's list signed the certificate\\ \bottomrule
     \end{tabular}
   \end{center}
