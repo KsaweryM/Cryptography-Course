@@ -7,7 +7,7 @@ digital signatures** protect data, how we know **whose public key we hold**, and
 
 The course has four parts: **ciphers** (Lectures 1 to 5), **hash functions and signatures** (Lectures 6
 to 8), **PKI**, public key infrastructure (Lectures 9 and 10), and **secure connections** with SSH and TLS
-(Lecture 11). Every lecture has small tasks in
+(Lectures 11 and 12). Every lecture has small tasks in
 **Python 3**: you measure, attack and repair real algorithms instead of only reading about them.
 
 Author: **Ksawery Możdżyński**
@@ -28,7 +28,8 @@ Author: **Ksawery Możdżyński**
 | **8** | Digital Signatures | Why a hash or a MAC does not prove who wrote a message, and how a signature does. RSA signatures, hash-and-sign, Ed25519 and ECDSA, and what a signature guarantees. |
 | **9** | Why PKI and the X.509 Certificate | How Mallory swaps a public key and how a certificate stops her. The X.509 format field by field, its encodings and a real certificate. |
 | **10** | Certificate Authorities and the Certificate Lifecycle | Chains of trust, the root key in an HSM and who puts a root on the list. The life of a certificate: the CSR and validation, Certificate Transparency, revocation (CRL and OCSP), expiry and automation with ACME. |
-| **11** | SSH and TLS | What an eavesdropper sees without encryption, in SSH and in HTTPS. SSH: key login, host keys, fingerprints and trust on first use, the key exchange signed by the server. TLS 1.3: certificates instead of trust on first use, the handshake and its keys computed from RFC 8448, records, SSL stripping with HSTS, and Heartbleed. |
+| **11** | SSH | What an attacker on the path sees in a remote login without encryption and in SSH. Logging in with a key, how the server proves itself (host key, fingerprint, trust on first use), the key exchange signed by the server, and the tools of OpenSSH: ssh-agent, tunnels and SSH certificates. |
+| **12** | TLS | Why programs that meet a server for the first time need certificates, and how TLS protects any protocol. The TLS 1.3 handshake step by step, cipher suites, session keys and records, what a client must check, forward secrecy, and stripping HTTPS with the defence HSTS. |
 
 ---
 
@@ -52,6 +53,7 @@ Every task has its own folder `LectureN/TaskK/` with a `README.md` and a starter
   OpenSSH client (`ssh`, `scp`, `ssh-keygen`; Windows 10 and 11 usually have it already). The SSH server
   is a small Python program in the task folder, so no admin rights are needed. Everything runs on your own
   computer (`localhost`).
+- Lecture 12: Python 3 and `cryptography`, as in Lectures 8 to 10; everything runs on your own computer.
 - Each task stands on its own: if one does not work out, the next one still does.
 - Solutions are discussed during the lecture and are not published in this repository.
 
@@ -71,7 +73,8 @@ Ready-to-use presentation slides are available in the [`builded_presentation/`](
 - [Lecture 8: Digital Signatures](builded_presentation/Lecture_8_Digital_Signatures.pdf)
 - [Lecture 9: Why PKI and the X.509 Certificate](builded_presentation/Lecture_9_Why_PKI_and_the_X.509_Certificate.pdf)
 - [Lecture 10: Certificate Authorities and the Certificate Lifecycle](builded_presentation/Lecture_10_Certificate_Authorities_and_the_Certificate_Lifecycle.pdf)
-- [Lecture 11: SSH and TLS](builded_presentation/Lecture_11_SSH_and_TLS.pdf)
+- [Lecture 11: SSH](builded_presentation/Lecture_11_SSH.pdf)
+- [Lecture 12: TLS](builded_presentation/Lecture_12_TLS.pdf)
 
 ---
 

@@ -1,0 +1,19 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 5: an SSH tunnel to a database that listens only on localhost
+  \devnode{cl}{0,0}{sIndigo}{\faLaptop}{Alice's laptop\\ \texttt{db\_client.py} to port 15433}
+  \prog{at}{5.2,0}{attacker\_relay.py}{9025}
+  \node[person=sPink, minimum size=0.8cm, font=\normalsize] at (5.2,1.25) {\faUserSecret};
+  \node[container, minimum width=5cm, minimum height=3.6cm] (sv) at (11.4,-0.55) {};
+  \node[font=\small\bfseries, text=sTealText, anchor=north west] at (sv.north west) {\faServer\ the server};
+  \node[hw, font=\small, align=center] (ssh) at (11.4,0) {\texttt{ssh\_server.py}\\ \scriptsize port 2225};
+  \node[hw, font=\small, align=center] (db) at (11.4,-1.5) {\texttt{db\_service.py}\\ \scriptsize localhost:5433 only};
+  \draw[msg] (cl.east) -- node[below, font=\small] {SSH, port 9025} (at.west);
+  \draw[msg] (at.east) -- (ssh.west);
+  \draw[msg] (ssh) -- (db);
+  \node[todo, anchor=north] at (5.2,-2.3) {\texttt{ssh -N -L 15433:localhost:5433 ...}: what does the attacker see of the query?};
+\end{tikzpicture}
+\end{document}

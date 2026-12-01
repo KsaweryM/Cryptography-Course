@@ -1,0 +1,104 @@
+% Shared preamble of the task figures of Lecture 12 (a copy of Lecture10-Certificate-Authorities/task-figures/common.tex).
+% The colours and styles are copied from the preamble of ../main.tex (keep them in sync).
+% Roles as in ../main.tex (and Lectures 9 and 11): Alice, the client, indigo; Bob, the website owner,
+% and leaf certificates teal; the attacker pink, root CA violet, private keys amber, intermediate CAs brown.
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\usetikzlibrary{arrows.meta, calc, positioning, fit, decorations.pathreplacing, decorations.pathmorphing, backgrounds}
+
+% ---------- template ----------
+\definecolor{DeepBlue}{HTML}{283593}
+\definecolor{AccentOrange}{HTML}{EB5A14}
+\definecolor{LightGray}{HTML}{F5F6FA}
+% ---------- actors and categories (S1 to S6) ----------
+\definecolor{sIndigo}{HTML}{5C6BC0}   % Alice, the client
+\definecolor{sPink}{HTML}{EC407A}     % the attacker
+\definecolor{sViolet}{HTML}{7E57C2}   % public keys
+\definecolor{sAmber}{HTML}{FFB300}    % private keys
+\definecolor{sTeal}{HTML}{26A69A}     % Bob, the website owner, leaf certificates
+\definecolor{sBrown}{HTML}{8D6E63}    % every CA (as on the slides)
+\colorlet{sRoot}{sBrown!70!black}     % a root CA: the same brown, darker
+\definecolor{sPinkText}{HTML}{C2185B}
+\definecolor{sAmberText}{HTML}{A06A00}
+\definecolor{sTealText}{HTML}{00796B}
+% ---------- actions and results ----------
+\definecolor{aExec}{HTML}{43A047}
+\definecolor{aRead}{HTML}{1E88E5}
+\definecolor{aWrite}{HTML}{E53935}
+% ---------- neutral ----------
+\definecolor{nInk}{HTML}{37474F}
+\definecolor{nLine}{HTML}{90A4AE}
+\definecolor{nLight}{HTML}{CFD8DC}
+\definecolor{nFill}{HTML}{ECEFF1}
+\definecolor{nIdle}{HTML}{E0E0E0}
+
+% ---------- TikZ styles (as in main.tex; byte cells a little larger for the web) ----------
+\tikzset{
+  hw/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  hwmain/.style={draw=nInk, thick, fill=nInk, text=white, rounded corners=3pt, align=center, inner sep=4pt},
+  cell/.style={draw=nLine, thick, fill=white, text=nInk, font=\ttfamily\small},
+  cellfree/.style={cell, dashed, draw=nLight},
+  container/.style={draw=nLine, thick, dashed, rounded corners=5pt},
+  actor/.style={fill=#1, draw=#1, text=white, rounded corners=3pt, align=center, font=\small\bfseries, inner sep=5pt},
+  actorlight/.style={fill=#1!15, draw=#1, thick, text=nInk, rounded corners=3pt, align=center, inner sep=5pt},
+  data/.style={-{Stealth}, very thick, nInk},
+  flow/.style={-{Stealth}, very thick, DeepBlue},
+  annot/.style={draw=AccentOrange, line width=1.6pt, rounded corners=3pt},
+  byte/.style={draw=nLine, thick, fill=white, text=nInk, font=\ttfamily\small,
+    minimum width=0.8cm, minimum height=0.62cm, inner sep=1pt, rounded corners=1.5pt},
+  ptb/.style={byte, fill=white, draw=nInk},   % plaintext: neutral here, violet is the ciphertext
+  ksb/.style={byte, fill=sAmber!25, draw=sAmber},
+  rowlabel/.style={font=\small\bfseries, text=nInk, anchor=east},
+  note/.style={font=\small, text=nInk},
+  bigxor/.style={circle, draw=nInk, very thick, fill=white, inner sep=0pt, minimum size=0.8cm, font=\Large},
+  radio/.style={-{Stealth}, very thick, nInk, decorate,
+    decoration={snake, amplitude=1.2pt, segment length=7pt, post length=4pt}},
+  % a white card behind the whole figure, so that it stays readable in a dark theme
+  card/.style={show background rectangle, background rectangle/.style={fill=white, draw=none}, inner frame sep=8pt},
+}
+% a row of bytes: \byterow{x of the first cell}{y}{style}{list of values}{step between cells}
+\newcommand{\byterow}[5]{%
+  \expandafter\def\expandafter\brlist\expandafter{#4}%
+  \foreach \v [count=\k from 0] in \brlist {
+    \node[#3] at ({#1+#5*\k},#2) {\v};
+  }}
+% the generator / cipher box: dark, with cogs. \cogbox{name}{position}{label}{width}
+\newcommand{\cogbox}[4]{%
+  \node[hwmain, minimum width=#4, minimum height=1.3cm] (#1) at (#2) {};
+  \node[text=white, font=\Large] at ([yshift=0.22cm]#1.center) {\faCogs};
+  \node[text=white, font=\small\bfseries] at ([yshift=-0.32cm]#1.center) {#3};}
+\newcommand{\ok}{\textcolor{aExec}{\faCheck}}
+\newcommand{\nok}{\textcolor{aWrite}{\faTimes}}
+\newcommand{\badge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=AccentOrange,text=white,
+  inner sep=1.5pt,font=\bfseries\footnotesize] (b) {#1};}
+
+% ---------- Lecture 10: certificates ----------
+
+% ---------- Lecture 12 ----------
+% Roles as in ../main.tex: Alice, the client, indigo; the attacker pink; public keys violet; private keys
+% and secrets amber; the server teal; a CA brown. Messages, programs and mechanisms are neutral.
+\tikzset{
+  person/.style={circle, fill=#1, draw=#1, text=white, minimum size=1.1cm, font=\Large, inner sep=0pt},
+  pubk/.style={draw=sViolet, thick, fill=sViolet!12, rounded corners=2pt, inner sep=4pt, text=nInk, font=\small},
+  privk/.style={draw=sAmber, thick, fill=sAmber!25, rounded corners=2pt, inner sep=4pt, text=nInk, font=\small},
+  msg/.style={-{Stealth}, very thick, nInk},
+  todo/.style={draw=AccentOrange, thick, dashed, fill=AccentOrange!8, text=nInk, rounded corners=3pt, align=center, inner sep=4pt, font=\small},
+  term/.style={draw=nLine, thick, fill=nFill, rounded corners=3pt, font=\ttfamily\small, text=nInk, align=left, inner sep=5pt},
+}
+% \devnode{name}{x,y}{colour}{icon}{caption}
+\newcommand{\devnode}[5]{%
+  \node[person=#3] (#1) at (#2) {#4};
+  \node[font=\small\bfseries, text=nInk, below=0.08cm of #1, align=center] (#1lbl) {#5};}
+\newcommand{\attackernode}[2]{%
+  \node[person=sPink] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
+\newcommand{\servernode}[3]{%
+  \node[person=sTeal] (#1) at (#2) {\faServer};
+  \node[font=\small\bfseries, text=sTealText, below=0.08cm of #1, align=center] (#1lbl) {#3};}
+% a program window: \prog{name}{x,y}{title}{port}
+\newcommand{\prog}[4]{%
+  \node[hw, minimum width=3.4cm, minimum height=1.1cm, font=\small] (#1) at (#2) {\texttt{#3}\\ \scriptsize port #4};}

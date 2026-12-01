@@ -1,0 +1,19 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 4: fingerprints and known_hosts. Values: ssh_host_key.pub and company_known_hosts (checks/make_task4.py)
+  \node[pubk, font=\small\ttfamily, align=left, anchor=west] (k) at (-2.8,0) {ssh\_host\_key.pub};
+  \node[hwmain, font=\small\ttfamily] (h) at (4.0,0) {ssh-keygen -lf};
+  \node[draw=AccentOrange, thick, fill=white, rounded corners=3pt, font=\small\ttfamily, anchor=west] (f) at (7.0,0) {SHA256:R1vI\ldots};
+  \draw[msg] (k.east) -- (h.west); \draw[msg] (h.east) -- (f.west);
+  \node[font=\small, text=nInk, anchor=north] at (f.south) {= what ssh shows?};
+  \node[font=\small\bfseries, text=nInk, anchor=west] at (-2.8,-1.5) {Alice's company};
+  \foreach \n/\y in {git/-2.2, mail/-2.9, web/-3.6} {
+    \node[hw, font=\small\ttfamily, anchor=west, minimum width=6.4cm, align=left] at (-2.8,\y) {\n.company.example (remembered)};
+    \node[hw, font=\small\ttfamily, anchor=west] at (4.2,\y) {today/\n.company.example.pub};
+    \node[font=\small, text=AccentOrange] at (11.6,\y) {\textbf{same?}};
+  }
+\end{tikzpicture}
+\end{document}

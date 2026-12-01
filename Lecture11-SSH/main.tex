@@ -1,0 +1,1314 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+% notes.tex defines \NOTESONLY and reads this file: then only the speaker notes are printed
+\ifdefined\NOTESONLY
+  \setbeameroption{show only notes}
+\fi
+
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish,english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\usepackage{listings}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, positioning, fit, backgrounds, decorations.pathreplacing, decorations.pathmorphing}
+\usepackage{pgfplots}
+% layers for the code windows drawn in TikZ: the window, then the line that runs now, then the text
+\pgfdeclarelayer{codebg}\pgfdeclarelayer{codehl}\pgfsetlayers{codebg,codehl,main}
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\useinnertheme{rounded}
+\useoutertheme{miniframes}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+% one dot per idea, not per frame: \samedot before a frame gives it the dot of the frame before
+% (it undoes the step of the dot counter that the next frame makes)
+\newcommand{\samedot}{\addtocounter{subsectionslide}{-1}}
+% the default dot step of the circle dots (0.1 cm dots)
+\setbeamersize{mini frame size=.14cm,mini frame offset=-.01cm}
+
+% ======================================================================
+% Colour rules for presentations (Beamer + TikZ), from Agents/colors
+% ======================================================================
+
+% ---------- template ----------
+\definecolor{DeepBlue}{HTML}{283593}      % title bar, headings, links, control-flow arrows
+\definecolor{AccentOrange}{HTML}{EB5A14}  % annotations: step numbers, "look here", code highlight, conclusions
+\definecolor{LightGray}{HTML}{F5F6FA}     % background of information blocks
+\setbeamercolor{palette primary}{bg=DeepBlue,fg=white}
+\setbeamercolor{palette secondary}{bg=DeepBlue!80!black,fg=white}
+\setbeamercolor{palette tertiary}{bg=DeepBlue!90!black,fg=white}
+\setbeamercolor{title}{bg=DeepBlue,fg=white}
+\setbeamercolor{frametitle}{bg=DeepBlue,fg=white}
+\setbeamercolor{structure}{fg=DeepBlue}
+\setbeamercolor{item}{fg=AccentOrange}
+\setbeamercolor{alerted text}{fg=AccentOrange}
+\setbeamercolor{block title}{bg=DeepBlue,fg=white}
+\setbeamercolor{block body}{bg=LightGray,fg=black}
+\setbeamercolor{block title example}{bg=AccentOrange,fg=white}
+\setbeamercolor{block body example}{bg=AccentOrange!10,fg=black}
+\setbeamercolor{enumerate item}{fg=DeepBlue}
+\setbeamerfont{enumerate item}{series=\bfseries}
+
+% ---------- actors and categories: fills only (S1 to S6) ----------
+\definecolor{sIndigo}{HTML}{5C6BC0}   % S1
+\definecolor{sPink}{HTML}{EC407A}     % S2
+\definecolor{sViolet}{HTML}{7E57C2}   % S3
+\definecolor{sAmber}{HTML}{FFB300}    % S4: black text on it
+\definecolor{sTeal}{HTML}{26A69A}     % S5
+\definecolor{sBrown}{HTML}{8D6E63}    % S6
+% text variants that stay readable on white
+\definecolor{sPinkText}{HTML}{C2185B}
+\definecolor{sAmberText}{HTML}{A06A00}
+\definecolor{sTealText}{HTML}{00796B}
+% a root CA: the brown of every CA, darker
+\colorlet{sRoot}{sBrown!70!black}
+
+% ---------- actions: frames only; results: signs only ----------
+\definecolor{aExec}{HTML}{43A047}     % runs now
+\definecolor{aRead}{HTML}{1E88E5}     % is read
+\definecolor{aWrite}{HTML}{E53935}    % is written
+
+% ---------- neutral (Blue Grey) ----------
+\definecolor{nInk}{HTML}{37474F}      % text in figures, waveforms, wires, data-flow arrows
+\definecolor{nLine}{HTML}{90A4AE}     % borders, axes
+\definecolor{nLight}{HTML}{CFD8DC}    % inactive lines, grids, empty places (dashed)
+\definecolor{nFill}{HTML}{ECEFF1}     % fill of boxes and used cells
+\definecolor{nIdle}{HTML}{E0E0E0}     % time lost (idle, busy waiting, bubbles)
+
+% ---------- TikZ styles ----------
+\tikzset{
+  aexec/.style={draw=aExec, line width=1.6pt},
+  aexecm/.style={aexec, label={[text=aExec, inner sep=1pt, font=\tiny]left:$\blacktriangleright$}},
+  aread/.style={draw=aRead, line width=1.6pt, dash pattern=on 3pt off 2pt},
+  awrite/.style={draw=aWrite, line width=2.4pt},
+  hw/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  hwmain/.style={draw=nInk, thick, fill=nInk, text=white, rounded corners=3pt, align=center, inner sep=4pt},
+  cell/.style={draw=nLine, thick, fill=white, text=nInk, font=\ttfamily\scriptsize},
+  cellused/.style={cell, fill=nFill},
+  cellfree/.style={cell, dashed, draw=nLight},
+  container/.style={draw=nLine, thick, dashed, rounded corners=5pt},
+  actor/.style={fill=#1, draw=#1, text=white, rounded corners=3pt, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+  actorlight/.style={fill=#1!15, draw=#1, thick, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  suspended/.style={fill=#1!30, draw=#1, dashed, line width=0.9pt, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  ready/.style={fill=white, draw=#1, line width=0.8pt, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  idle/.style={fill=nIdle, draw=none, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  flow/.style={-{Stealth}, very thick, DeepBlue},
+  data/.style={-{Stealth}, very thick, nInk},
+  holds/.style={-{Stealth}, very thick, nInk},
+  waits/.style={-{Stealth}, very thick, nLine, dashed},
+  annot/.style={draw=AccentOrange, line width=1.4pt, rounded corners=3pt},
+}
+\tikzset{actoramber/.style={actor=sAmber, text=black}}
+
+% ---------- signs and small helpers ----------
+\newcommand{\ok}{\textcolor{aExec}{\faCheck}}
+\newcommand{\nok}{\textcolor{aWrite}{\faTimes}}
+\newcommand{\badge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=AccentOrange,text=white,
+  inner sep=1.2pt,font=\bfseries\tiny] (b) {#1};}
+\newcommand{\bigbadge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=AccentOrange,text=white,
+  inner sep=2pt,font=\bfseries\small] (b) {#1};}
+% ---------- text boxes ----------
+\newcommand{\defbox}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.1cm,wd=\linewidth]{block body example}
+    \footnotesize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+% a large definition in the middle of the slide
+\newcommand{\bigdef}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.25cm,wd=\linewidth]{block body example}
+    \centering\normalsize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+\newcommand{\stepbox}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.09cm,wd=\linewidth]{block body}
+    \footnotesize\textbf{#1}\\ #2
+  \end{beamercolorbox}\vspace{0.06cm}}
+\newcommand{\keymsg}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.1cm,wd=\textwidth]{block body example}
+    \centering\footnotesize #1
+  \end{beamercolorbox}}
+% a grey box without a title
+\newcommand{\plainbox}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.12cm,wd=\linewidth]{block body}
+    \centering\footnotesize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+\setbeamercolor{block body problem}{bg=AccentOrange!10,fg=black}
+\newcommand{\probbox}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.09cm,wd=\linewidth]{block body problem}
+    \footnotesize\textbf{\textcolor{AccentOrange}{\faExclamationTriangle}\ #1}\\ #2
+  \end{beamercolorbox}\vspace{0.06cm}}
+
+% ---------- code: dark window, grey dots, syntax colours ----------
+\definecolor{VSDarkBg}{RGB}{25,25,25}
+\definecolor{VSText}{RGB}{245,245,245}
+\definecolor{VSBlue}{RGB}{80,180,255}
+\definecolor{VSPurple}{RGB}{210,110,210}
+\definecolor{VSString}{RGB}{255,140,80}
+\definecolor{VSComment}{RGB}{80,220,80}
+\setbeamercolor{vscodelisting}{bg=VSDarkBg}
+\lstdefinestyle{code}{basicstyle=\color{VSText}\ttfamily\scriptsize, keywordstyle=\color{VSBlue}\bfseries,
+  stringstyle=\color{VSString}, commentstyle=\color{VSComment}\itshape, emphstyle=\color{VSPurple},
+  numbers=none, columns=fixed, basewidth=0.52em, keepspaces=true, showstringspaces=false, xleftmargin=6pt}
+\lstdefinestyle{py}{style=code, language=Python, emph={print,chr,zip,range,len,bytes,ord,hex}}
+\BeforeBeginEnvironment{lstlisting}{%
+  \begin{beamercolorbox}[rounded=true,sep=2mm,wd=\linewidth]{vscodelisting}%
+  \begin{tikzpicture}
+    \fill[nLine] (0,0) circle (3pt); \fill[nLine] (0.35,0) circle (3pt); \fill[nLine] (0.70,0) circle (3pt);
+  \end{tikzpicture}%
+  \vspace{-0.2cm}}
+\AfterEndEnvironment{lstlisting}{\end{beamercolorbox}}
+\newcommand{\hlcode}[1]{{\setlength{\fboxsep}{1pt}\colorbox{AccentOrange}{\textcolor{white}{\bfseries #1}}}}
+\newcommand{\eol}{\tikz[remember picture, overlay]\coordinate (eol) at (0,0.08);}
+\newcommand{\codenote}[3][0pt]{%
+  \begin{tikzpicture}[remember picture, overlay, >=Stealth]
+    \node[draw=AccentOrange, very thick, fill=AccentOrange!6, rounded corners=4pt, text width=0.33\paperwidth,
+      align=left, inner sep=6pt, font=\footnotesize, anchor=west] (cal)
+      at ([yshift=#1]eol -| {$(current page.west)!0.6!(current page.east)$}) {\textbf{\textcolor{AccentOrange}{#2}}\\[3pt]#3};
+    \draw[->, very thick, AccentOrange] (eol -| cal.west) -- ([xshift=4pt]eol);
+  \end{tikzpicture}}
+% program output: a light terminal line
+\newcommand{\terminal}[1]{%
+  \begin{tikzpicture}
+    \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, inner sep=5pt, font=\ttfamily\small, text=nInk]
+      {\textcolor{nLine}{\$}\ #1};
+  \end{tikzpicture}}
+
+% ======================================================================
+% Course macros
+% ======================================================================
+% the starter files on GitHub: the word "GitHub" is the link.
+%   \ghlink{Task4} opens the folder of Task 4, \ghlink{} opens the folder of this lecture
+\newcommand{\ghbase}{https://github.com/KsaweryM/Cryptography-Course/tree/main/Lecture11-SSH}
+\newcommand{\ghlink}[1]{\href{\ghbase/#1}{\textcolor{DeepBlue}{\textbf{GitHub}}}}
+% the task slides: the steps are in the README on GitHub, the slide only opens the task
+%   \taskgoal{one line}   \taskready{the ready modules}   \opentask{Task2}{about 6 minutes}
+%   a task on paper: the question on the slide, then \onpaper{about 6 minutes}
+\newcommand{\taskgoal}[1]{{\centering\large\textcolor{AccentOrange}{\faBullseye}\ \textbf{Goal:} #1\par}\vspace{0.2cm}}
+\newcommand{\taskready}[1]{{\centering\normalsize\textcolor{nInk}{\faBox}\ \textbf{Ready:} #1\par}\vspace{0.2cm}}
+\newcommand{\opentask}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.35cm,wd=\linewidth]{block body example}
+    \centering
+    {\LARGE\faGithub\ \textbf{Open the task:}\ \href{\ghbase/#1}{\textcolor{DeepBlue}{\textbf{\texttt{#1}}}}}\\[8pt]
+    \footnotesize\href{\ghbase/#1}{\textcolor{DeepBlue}{\texttt{github.com/KsaweryM/Cryptography-Course/tree/main/Lecture11-SSH/#1}}}\\[6pt]
+    \small on \ghlink{#1}: the steps, the starter files and how to run them\ifx&#2&\else\qquad\faClock[regular]\ #2\fi
+  \end{beamercolorbox}}
+\newcommand{\onpaper}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.3cm,wd=\linewidth]{block body example}
+    \centering
+    {\LARGE\faPencil*\ \textbf{On paper}}\ifx&#1&\else\qquad\small\faClock[regular]\ #1\fi
+  \end{beamercolorbox}}
+
+% speaker notes (Polish): printed only in the notes PDF (make notes)
+\setbeamertemplate{note page}[default]
+\setbeamerfont{note page}{size=\normalsize}
+\newcommand{\say}[1]{\note{\selectlanguage{polish}#1}}
+
+
+% ======================================================================
+% Colour mapping for this lecture (colour rules, section 6)
+%   S1 sIndigo : Alice, the client: her laptop, her terminal, ssh, her browser
+%   S2 sPink   : the attacker (listens, changes or pretends)
+%   S3 sViolet : public keys and public halves (host key, Alice's public key, the X25519 halves)
+%   S4 sAmber  : private keys and secrets (private keys, the shared secret K, session keys)
+%   S5 sTeal   : the SSH server and what belongs to it
+%   S6 sBrown  : a CA and its signature on a certificate (as in Lectures 9 and 10)
+%   messages, records, packets, programs and mechanisms are neutral
+% ======================================================================
+\tikzset{
+  person/.style={circle, fill=#1, draw=#1, text=white, minimum size=1.15cm, font=\Large, inner sep=0pt},
+  privkey/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  tile/.style={hw, minimum width=#1, text width=#1-0.3cm, minimum height=2.2cm},
+  sig/.style={-{Stealth}, very thick, nInk},
+  hlarrow/.style={-{Stealth}, line width=1.6pt, AccentOrange},
+}
+% a person: \personnode{name}{x,y}{colour}{caption}
+\newcommand{\personnode}[4]{%
+  \node[person=#3] (#1) at (#2) {\faUser};
+  \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
+  \node[person=sPink] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
+% a certificate card: \cert{name}{x,y}{colour}{width}{header}{rows}
+%   the header (#1h) is a band in the colour of the role, the body (#1) lists the fields
+\newcommand{\cert}[6]{%
+  \node[fill=#3, draw=#3, text=white, font=\scriptsize\bfseries, minimum width=#4, minimum height=0.5cm,
+    rounded corners=3pt, anchor=north, inner sep=2pt] (#1h) at (#2) {\faCertificate\ #5};
+  \node[draw=#3, line width=0.9pt, fill=white, text=nInk, font=\scriptsize, minimum width=#4, text width=#4-0.3cm,
+    anchor=north, align=left, inner sep=4pt, rounded corners=2pt] (#1) at ([yshift=0.02cm]#1h.south) {#6};}
+% a CA building: \canode{name}{x,y}{colour}{caption}
+\newcommand{\canode}[4]{%
+  \node[circle, fill=#3, draw=#3, text=white, minimum size=1.25cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faLandmark};
+  \node[font=\small\bfseries, text=nInk, below=0.08cm of #1, align=center] (#1lbl) {#4};}
+% a private key: \keynode{name}{x,y}{caption}
+\newcommand{\keynode}[3]{\node[privkey, font=\small] (#1) at (#2) {\textcolor{sAmberText}{\faKey}\ #3};}
+\newcommand{\hl}[1]{\textcolor{AccentOrange}{\textbf{#1}}}
+% light terminal for program output and commands; `...` marks text in orange
+\lstdefinestyle{term}{basicstyle=\color{nInk}\ttfamily\scriptsize, backgroundcolor=\color{nFill}, frame=single,
+  rulecolor=\color{nLine}, framesep=4pt, xleftmargin=5pt, xrightmargin=5pt, columns=fixed, basewidth=0.52em,
+  keepspaces=true, showstringspaces=false, upquote=true,
+  moredelim=[is][\color{AccentOrange}\bfseries]{`}{`}, escapeinside={(*}{*)}}
+\lstnewenvironment{termout}[1][]{\lstset{style=term,#1}}{}
+% a server: teal. \servernode{name}{x,y}{caption}
+\newcommand{\servernode}[3]{%
+  \node[circle, fill=sTeal, draw=sTeal, text=white, minimum size=1.15cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faServer};
+  \node[font=\small\bfseries, text=sTealText, below=0.08cm of #1, align=center] (#1lbl) {#3};}
+% a public key, a private key: small cards in the colours of the roles
+\newcommand{\pubkey}[1]{\tikz[baseline=(k.base)]\node[draw=sViolet, thick, fill=sViolet!12, rounded corners=2pt, inner sep=2pt, text=nInk, font=\scriptsize] (k) {\textcolor{sViolet}{\faKey}\ #1};}
+\newcommand{\privkey}[1]{\tikz[baseline=(k.base)]\node[draw=sAmber, thick, fill=sAmber!25, rounded corners=2pt, inner sep=2pt, text=nInk, font=\scriptsize] (k) {\textcolor{sAmberText}{\faKey}\ #1};}
+
+% ---------- Lecture 11: figures ----------
+% a device in the colour of its owner: \devnode{name}{x,y}{colour}{icon}{caption}
+\newcommand{\devnode}[5]{%
+  \node[circle, fill=#3, draw=#3, text=white, minimum size=1.1cm, font=\Large, inner sep=0pt] (#1) at (#2) {#4};
+  \node[font=\scriptsize\bfseries, text=nInk, below=0.06cm of #1, align=center] (#1lbl) {#5};}
+% a neutral box with an icon: \boxnode{name}{x,y}{icon}{caption}
+\newcommand{\boxnode}[4]{%
+  \node[hw, minimum width=1.3cm, minimum height=0.9cm, font=\large] (#1) at (#2) {#3};
+  \node[font=\scriptsize, text=nInk, below=0.06cm of #1, align=center] (#1lbl) {#4};}
+% a packet on the way: \pkt{x,y}{text}
+\newcommand{\pkt}[2]{\node[draw=nLine, thick, fill=white, rounded corners=2pt, inner sep=2pt, font=\scriptsize\ttfamily, text=nInk] at (#1) {\textcolor{nLine}{\faEnvelope}\ #2};}
+% a small light terminal window: \termbox{name}{x,y}{width}{title}{lines}
+\newcommand{\termbox}[5]{%
+  \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, anchor=north west, text width=#3, inner sep=4pt,
+    font=\ttfamily\scriptsize, text=nInk, align=left] (#1) at (#2) {#5};
+  \node[fill=nLine, text=white, font=\tiny\bfseries, anchor=south west, inner sep=2pt, rounded corners=1pt] at (#1.north west) {#4};}
+\tikzset{
+  wire/.style={nLine, very thick},
+  copyarrow/.style={-{Stealth}, thick, sPink, dashed},
+  stephl/.style={draw=AccentOrange, line width=1.4pt, rounded corners=3pt, fill=AccentOrange!8},
+  pubk/.style={draw=sViolet, thick, fill=sViolet!12, rounded corners=2pt, inner sep=3pt, text=nInk, font=\scriptsize},
+  privk/.style={draw=sAmber, thick, fill=sAmber!25, rounded corners=2pt, inner sep=3pt, text=nInk, font=\scriptsize},
+  msg/.style={-{Stealth}, very thick, nInk},
+  msgdim/.style={-{Stealth}, thick, nLight},
+}
+
+% the first connection with the attacker in the middle: \weakmoment{1 or 2}
+\newcommand{\weakmoment}[1]{%
+  \begin{tikzpicture}
+    \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+    \attackernode{at}{5.2,0}
+    \servernode{srv}{10.4,0}{the real server}
+    \draw[data] (lap) -- (at); \draw[data] (at) -- (srv);
+    \node[pubk, font=\scriptsize] (ak) at (5.2,1.35) {\textcolor{sViolet}{\faKey}\ the attacker's host key};
+    \draw[msg, sPink] (ak.west) -| ([xshift=0.25cm]lap.north);
+    \node[draw=nLine, thick, fill=nFill, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, align=left, anchor=north] (scr) at (0,-0.95) {ED25519 key fingerprint is\\ SHA256:gVf95fbM9S7h...\\ Are you sure (yes/no)?\ifnum#1=2\ \textbf{yes}\fi};
+    \ifnum#1=1
+      \node[draw=nLine, dashed, rounded corners=2pt, font=\tiny, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: empty};
+    \else
+      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=2pt, font=\tiny, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: \textcolor{sPinkText}{the attacker's key}};
+      \pkt{2.6,0.35}{cat123}
+      \pkt{7.8,0.35}{cat123}
+      \node[font=\scriptsize, text=sPinkText, align=center] at (5.2,-1.6) {reads the password,\\passes it on};
+    \fi
+  \end{tikzpicture}}
+
+% the path from Alice to the server: \pathfig{1}: Wi-Fi encryption ends at the router; \pathfig{2}: the attacker at a router
+\newcommand{\pathfig}[1]{%
+  \begin{tikzpicture}
+    \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice's laptop}
+    \boxnode{r1}{3.2,0}{\faWifi}{the cafe's router}
+    \boxnode{r2}{6.4,0}{\faNetworkWired}{the provider's router}
+    \boxnode{r3}{9.2,0}{\faNetworkWired}{another router}
+    \servernode{srv}{12,0}{the server}
+    \draw[data] (lap.east) -- (r1.west); \draw[data] (r1.east) -- (r2.west); \draw[data] (r2.east) -- (r3.west); \draw[data] (r3.east) -- (srv.west);
+    \node[font=\scriptsize, text=nInk] at (1.75,0.3) {\faLock\ Wi-Fi};
+    \node[font=\scriptsize, text=nInk] at (1.75,-0.3) {encrypted};
+    \draw[decorate, decoration={brace, amplitude=5pt}, nLine, thick] (3.9,0.75) -- (11.35,0.75) node[midway, above=5pt, font=\scriptsize, text=nInk] {clear text: every router on the way can read \texttt{password: cat123}};
+    \ifnum#1=2
+      \node[person=sPink, minimum size=0.9cm, font=\large] (at) at (6.4,-1.85) {\faUserSecret};
+      \node[font=\scriptsize\bfseries, text=sPinkText, right=0.1cm of at] {the attacker runs this router};
+      \draw[-{Stealth}, thick, sPink, dashed] (r2lbl.south) -- (at.north);
+    \fi
+  \end{tikzpicture}}
+\title{Cryptography}
+\subtitle{SSH}
+\author{Ksawery Możdżyński}
+\date{}
+
+\begin{document}
+
+% ======================================================================
+% Opening
+% ======================================================================
+
+\begin{frame}
+  \titlepage
+  \say{Dziś SSH, czyli bezpieczne zdalne logowanie na inny komputer, z którego korzysta każdy administrator i każdy programista. Kolejność: najpierw zobaczymy, co wycieka bez szyfrowania, potem użyjemy SSH jak czarnej skrzynki, potem zajrzymy do środka i na koniec kilka rzeczy, które warto znać.}
+\end{frame}
+
+\begin{frame}{Agenda For Today}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \ic/\t [count=\k from 0] in {
+          {\faTerminal}/{Watch your own password leak, then log in to a computer safely with SSH.},
+          {\faUserCheck}/{See how SSH knows it talks to the right server: host keys and fingerprints.},
+          {\faKey}/{Look inside SSH, then use more of OpenSSH: an agent for keys, tunnels, certificates.}} {
+        \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.9*\k}) {\ic};
+        \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.9*\k}) {\t};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \say{Trzy części. Najpierw zdalne logowanie: studenci zobaczą własne (wymyślone) hasło w oknie atakującego na drodze, a potem zalogują się przez SSH. Potem pytanie: skąd ssh wie, że rozmawia z właściwym serwerem. Na koniec SSH od środka, na poziomie protokołu (wymiana klucza, podpis serwera, logowanie kluczem), i kilka narzędzi OpenSSH: ssh-agent, tunele, certyfikaty. Nazwy sekcji są na pasku u góry.}
+\end{frame}
+
+% ======================================================================
+\section{Remote login}
+% ======================================================================
+
+\begin{frame}{Alice is the IT administrator}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \personnode{al}{0,0}{sIndigo}{Alice}
+      \node[text=nInk, font=\huge] at (1.6,0.05) {\faDesktop};
+      \foreach \ic/\t [count=\k from 0] in {\faDownload/install updates, \faUserPlus/make accounts for new people, \faFile/read the error logs} {
+        \node[hw, anchor=west, minimum width=5.4cm, text width=5cm, align=left, font=\small] at (3.6,{0.85-0.85*\k}) {\ic\quad \t};
+      }
+      \node[font=\small\bfseries, text=nInk, anchor=south west] at (3.6,1.35) {her job: keep the company's computer running};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\large Alice works in the IT department of a small company. The company's website and e-mail\\ run on one server in a server room in another city: no screen, no keyboard, nobody walks up to it.\end{center}
+  \vfill
+  \say{Poznajemy Alice. Pracuje w dziale IT małej firmy. Na jednym komputerze działa strona firmy i poczta. Alice instaluje poprawki, zakłada konta nowym pracownikom, czyta dzienniki błędów, gdy coś przestaje działać. Serwer stoi w serwerowni w innym mieście, bez monitora i klawiatury. Ta historia prowadzi nas przez cały wykład.}
+\end{frame}
+
+\samedot
+\begin{frame}{At 9 pm, the website stops working}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice's laptop}
+      \node[text=nInk, font=\Large] at (-1.2,-0.1) {\faCoffee};
+      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=3pt, font=\scriptsize, text=nInk] at (0,1.25) {\textcolor{AccentOrange}{\faExclamationTriangle}\ 21:02 the website is down};
+      \node[text=nLine, font=\fontsize{40}{40}\selectfont] (net) at (5,0) {\faCloud};
+      \node[font=\scriptsize, text=nInk] at (5,-0.85) {the network};
+      \servernode{srv}{10,0}{the company's server}
+      \draw[data] (lap.east) -- (net.west);
+      \draw[data] (net.east) -- (srv.west);
+      \node[font=\scriptsize, text=nInk] at (2.4,0.3) {commands};
+      \node[font=\scriptsize, text=nInk] at (7.6,0.3) {run here};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{\textbf{Remote login}: you type commands on your own computer,\\ and another computer runs them.}
+  \say{Wieczorem przychodzi alarm: strona firmy nie działa. Alice siedzi w kawiarni. Nie pojedzie do serwerowni: łączy się z laptopa przez sieć i loguje się na serwer zdalnie. Zdalne logowanie: polecenia piszę u siebie, wykonuje je inny komputer, a ja widzę ich wynik.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{A terminal on another computer}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\small]
+server.company.example
+login: alice
+password:
+Welcome, alice.
+alice@server:~$ cat error.log
+21:02:13 website: out of memory, stopped
+alice@server:~$ restart
+website restarted: OK
+\end{termout}
+    \column{0.42\textwidth}
+      {\centering The terminal window is on Alice's laptop,\\ but every command runs \textbf{on the server}.\par}
+  \end{columns}
+  \vfill
+  \say{Tak to wygląda u Alice: zwykłe okno terminala. Najpierw login i hasło, potem polecenia. cat wypisuje plik, tu dziennik błędów; restart ponownie uruchamia stronę. Okno jest na laptopie Alice, ale polecenia wykonuje serwer. Uwaga: w zadaniu 1 studenci zobaczą podobny zapis (z kilkoma dodatkowymi liniami powitania), tylko tam serwer będzie na ich komputerze.}
+\end{frame}
+
+\begin{frame}{Wi-Fi encryption ends at the router}
+  \vfill
+  \begin{center}\scalebox{0.95}{\pathfig{1}}\end{center}
+  \vfill
+  {\centering The cafe's Wi-Fi (WPA2, WPA3) encrypts only the air between the laptop and the router.\\ After the router, the data goes on as it is, from router to router, to the server.\par}
+  \keymsg{Every router on the path can read what Alice sends.}
+  \say{Często słyszymy, że w kawiarni podsłuchuje ktoś przy sąsiednim stoliku. Dziś to nieaktualne: Wi-Fi z WPA2 albo WPA3 szyfruje transmisję między laptopem a routerem. Ale to szyfrowanie kończy się na routerze. Dalej dane idą tak, jak je wysłała aplikacja: przez router kawiarni, routery dostawcy internetu i kolejne węzły, aż do serwera. Każdy z nich może je przeczytać. Hasło na rysunku jest wymyślone (cat123) i takie samo jak w zadaniu.}
+\end{frame}
+
+\samedot
+\begin{frame}{The attacker sits on the path}
+  \vfill
+  \begin{center}\scalebox{0.95}{\pathfig{2}}\end{center}
+  \vfill
+  {\centering Whoever runs a router on the way sees the data in clear: the cafe owner, the internet provider,\\ anyone who broke into a router. We call him \textbf{the attacker}.\par}
+  \vfill
+  {\centering\large What will the attacker see when Alice logs in?\par}
+  \say{Kto ma kontrolę nad którymkolwiek routerem po drodze, widzi wszystko jawnie: właściciel kawiarni, dostawca internetu, ktoś, kto włamał się do routera, służby. Nazywamy go po prostu atakującym. Może tylko słuchać, ale może też zmieniać dane albo udawać serwer: do tego wrócimy. Pytanie do sali: co zobaczy przy logowaniu Alice? Sprawdzimy w zadaniu.}
+\end{frame}
+
+\begin{frame}{The old way: telnet}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}
+      % CHECKED 2026-12-01 (fact-check): RFC 15 (1969) describes the first telnet; port 23
+      \stepbox{telnet (1969)}{the first program for remote login: a terminal on another computer}
+      \stepbox{Everything in clear text}{the login, the password, every command, every answer}
+      \stepbox{Today}{not installed any more on Windows and macOS}
+    \column{0.45\textwidth}
+      \centering
+            \begin{tikzpicture}
+        \termbox{tw}{0,0}{3.8cm}{telnet server.company.example}{login: alice\\password:\\alice@server:\textasciitilde\$ ls}
+        \node[font=\scriptsize, text=nInk, anchor=north] (nw) at ([yshift=-0.45cm]tw.south) {and on the network:};
+        \pkt{0.7,-2.6}{alice}
+        \node[draw=AccentOrange, line width=1.2pt, fill=white, rounded corners=2pt, inner sep=2pt, font=\scriptsize\ttfamily, text=nInk] at (2.1,-2.6) {\textcolor{nLine}{\faEnvelope}\ cat123};
+        \pkt{3.4,-2.6}{ls}
+      \end{tikzpicture}
+  \end{columns}
+  \vfill
+  {\centering\small In Task 1 a small Python program does the same as telnet, on your own computer.\par}
+  \say{Tak działało zdalne logowanie przez dziesięciolecia: telnet, opisany pierwszy raz w 1969 roku. Wszystko szło jawnym tekstem, także hasło. Dziś na Windows i macOS telnetu nie ma w domyślnej instalacji, więc w zadaniu podobny program w Pythonie: serwer, klient i atakujący pośrodku, wszystko na jednym komputerze.}
+\end{frame}
+
+\begin{frame}{Task 1: the attacker reads your password}
+  \vfill
+  \taskgoal{log in to a server through the attacker on the path and see what he sees.}
+  \taskready{\texttt{login\_server.py} (a fake shell), \texttt{login\_client.py}, \texttt{attacker\_relay.py} (a router on the path that prints every byte): three terminals.}
+  \vfill
+  \opentask{Task1}{about 8 minutes}
+  \vfill
+  {\centering\small Type the made-up password \texttt{cat123}, never a real one.\par}
+  \say{Około 8 minut. Trzy terminale: w pierwszym serwer (port 2323), w drugim atakujący (attacker\_relay.py: router po drodze; słucha na 9023 i przekazuje dalej do 2323), w trzecim klient, który łączy się z atakującym. Serwer ma udawaną powłokę: zna kilka poleceń (help, ls, cat, whoami, restart, exit) i odpowiada gotowym tekstem, niczego nie uruchamia. Hasło wymyślone, cat123: podkreślić, żeby nikt nie wpisywał prawdziwego. Przed zadaniem zapytać: czy atakujący zobaczy hasło, skoro klient nie pokazuje go nawet na ekranie Alice?}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 1: what we saw}
+  % CHECKED 2026-12-01: Task1, login_server.py + attacker_relay.py 9023 2323 + login_client.py 9023 (python3 3.12), the attacker's window
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      {\small\textbf{The attacker's window}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[attacker] server -> client, 47 bytes:
+  server.company.example ...login:
+[attacker] client -> server, 6 bytes:
+  `alice.`
+[attacker] server -> client, 10 bytes:
+  password:
+[attacker] client -> server, 7 bytes:
+  `cat123.`
+[attacker] client -> server, 14 bytes:
+  `cat error.log.`
+\end{termout}
+    \column{0.46\textwidth}
+      \stepbox{Alice's screen}{the password is not shown while she types it}
+      \stepbox{The attacker's screen}{the login, the password and every command, letter by letter; a dot is a byte that is not a letter (here: the end of the line)}
+  \end{columns}
+  \vfill
+  \keymsg{Without encryption, everyone on the way reads everything.}
+  \say{Wynik sprawdzony. U Alice hasło się nie wyświetla (getpass), a mimo to atakujący widzi je w całości: ukrywanie hasła na ekranie chroni tylko przed kimś, kto zagląda przez ramię. Kropka u atakującego to bajt, który nie jest literą: tu znak końca linii. Atakujący widzi też każde polecenie i każdą odpowiedź serwera, czyli np. zawartość dziennika błędów. Zapytać: co jeszcze mógłby zrobić, gdyby nie tylko słuchał? To prowadzi do następnej części.}
+\end{frame}
+
+\begin{frame}{Problem 1: the attacker reads}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \node[text=nLine, font=\fontsize{34}{34}\selectfont] (net) at (5,0) {\faCloud};
+      \servernode{srv}{10,0}{the server}
+      \draw[data] (lap) -- (net); \draw[data] (net) -- (srv);
+      \pkt{2.4,0.35}{password: cat123}
+      \attackernode{ev}{5,-1.9}
+      \draw[copyarrow] (2.4,0.1) |- node[pos=0.75, above, font=\scriptsize, text=sPinkText] {reads every packet} (ev.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{We need \textbf{secrecy}: nobody but Alice and the server can read the data.}
+  \say{Pierwszy problem już widzieliśmy: atakujący czyta. Potrzebujemy tajemnicy, czyli szyfrowania: dane ma przeczytać tylko Alice i serwer. Ale to nie jedyny problem.}
+\end{frame}
+
+\samedot
+\begin{frame}{Problem 2: the attacker changes}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \attackernode{at}{5,0}
+      \servernode{srv}{10,0}{the server}
+      \draw[data] (lap) -- (at); \draw[data] (at) -- (srv);
+      \pkt{2.4,0.35}{ls}
+      \node[draw=aWrite, line width=2.4pt, fill=white, rounded corners=2pt, inner sep=2pt, font=\scriptsize\ttfamily, text=nInk] at (7.5,0.4) {\textcolor{nLine}{\faEnvelope}\ rm -r *};
+      \node[font=\scriptsize, text=nInk, align=center] at (10,-1.35) {runs \texttt{rm -r *}:\\ deletes everything};
+      \node[font=\scriptsize, text=aWrite] at (7.5,-0.25) {changed on the way};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{We need \textbf{integrity}: nobody on the way can change the data without being noticed.}
+  \say{Teraz atakujący nie tylko słucha, ale też zmienia: ma kontrolę nad routerem po drodze. Alice wpisuje ls, a do serwera dochodzi rm -r *, czyli usuń wszystko. Serwer nie ma jak się zorientować, że to nie Alice to wpisała. Integralność: zmiana po drodze musi zostać wykryta. Uwaga: samo szyfrowanie tego nie daje: w szyfrze strumieniowym zmiana bitu szyfrogramu zmienia ten sam bit tekstu jawnego, a odbiorca tego nie zauważy.}
+\end{frame}
+
+\samedot
+\begin{frame}{Problem 3: is this really my server?}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \attackernode{at}{5,0}
+      \draw[data] (lap) to node[above, font=\scriptsize\ttfamily, text=nInk] {alice / cat123} (at);
+      \node[draw=nLine, thick, fill=nFill, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, anchor=west] at (5.8,0.6) {login: \_};
+      \node[font=\scriptsize, text=nInk, anchor=west] at (5.8,0.05) {looks like the company's server};
+      \node[circle, fill=sTeal!30, draw=sTeal, dashed, line width=0.9pt, text=white, minimum size=1.1cm, font=\Large, inner sep=0pt] (srv) at (10.6,-0.2) {\faServer};
+      \node[font=\scriptsize, text=nInk, below=0.06cm of srv, align=center] {the real server:\\never reached};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{We need to know that we talk to \textbf{the right server}, not to someone who pretends.}
+  \say{Trzeci problem: atakujący nie musi niczego zmieniać po drodze. Wystarczy, że udaje serwer firmy: pokazuje taki sam napis login, Alice wpisuje hasło, i atakujący je ma. Nawet idealne szyfrowanie nie pomoże, jeśli szyfrujemy rozmowę z niewłaściwym komputerem.}
+\end{frame}
+
+\samedot
+\begin{frame}{Three things we need}
+  \vfill
+  \begin{center}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      & \textbf{We need} & \textbf{Against}\\ \midrule
+      \bigbadge{1} & \textbf{secrecy}: only Alice and the server read the data & the attacker, who listens\\[6pt]
+      \bigbadge{2} & \textbf{integrity}: a change on the way is noticed & the attacker, who changes\\[6pt]
+      \bigbadge{3} & \textbf{the right server}: proof of who answers & the attacker, who pretends\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  \keymsg{A safe remote login needs all three: secrecy, integrity and the right server.}
+  \say{Zestawienie trzech potrzeb z trzech poprzednich slajdów, każda z przeciwnikiem, przed którym chroni. Do tej tabeli wrócimy na końcu wykładu: co dokładnie w SSH daje każdą z trzech rzeczy.}
+\end{frame}
+
+\begin{frame}{SSH: Secure Shell}
+  \bigdef{\textbf{SSH} (Secure Shell): remote login like telnet, with all three: secrecy, integrity, the right server.}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}
+      % CHECKED 2026-12-01 (fact-check): Tatu Ylonen, 1995, Helsinki University of Technology, after a password-sniffing attack
+      \stepbox{1995, Tatu Ylönen, Finland}{written after somebody recorded passwords on his university's network}
+      \stepbox{Port 22}{SSH servers listen on port 22 (telnet: 23)}
+    \column{0.45\textwidth}
+      \centering
+      \terminal{ssh alice@server.company.example}\\[6pt]
+      {\small ``log in as \textbf{alice} on this server''}
+  \end{columns}
+  \vfill
+  \say{SSH robi to samo co telnet, ale zapewnia wszystkie trzy rzeczy z tabeli. Historia: w 1995 roku Tatu Ylönen z politechniki w Helsinkach napisał SSH po tym, jak ktoś w sieci jego uczelni nagrywał hasła; dokładnie to, co zrobił atakujący w zadaniu 1. Serwer SSH czeka na porcie 22, telnet na 23. Polecenie: ssh, nazwa użytkownika, małpa, nazwa serwera. Na Windows 10 i 11 klient ssh zwykle jest już w systemie (Windows 10: OpenSSH for Windows 8.1).}
+\end{frame}
+
+\samedot
+\begin{frame}{Copying files: scp}
+  \bigdef{\textbf{scp} (secure copy): copies a file from your computer to the server or back,\\ through the same encrypted SSH connection.}
+  \vfill
+  \begin{center}
+    \terminal{scp error.log alice@server.company.example:/tmp/}
+  \end{center}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \tikzset{part/.style={font=\ttfamily\large, text=nInk, inner sep=1pt, anchor=west}}
+      \node[part] (a) at (0,0) {scp};
+      \node[part] (b) at ([xshift=0.25cm]a.east) {error.log};
+      \node[part] (c) at ([xshift=0.25cm]b.east) {alice};
+      \node[part] (d) at (c.east) {@};
+      \node[part] (e) at (d.east) {server.company.example};
+      \node[part] (f) at (e.east) {:/tmp/};
+      \foreach \nn/\tt in {a/secure copy, b/the file here, c/the user, e/the server, f/the path there} {
+        \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-2pt]\nn.south west) -- ([yshift=-2pt]\nn.south east);
+        \node[font=\scriptsize, text=nInk, below=8pt] at (\nn.south) {\tt};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small Alice uploads a fixed file for the website, or downloads the error log to read it at home.\par}
+  \say{Drugie narzędzie z tej samej rodziny: scp kopiuje pliki przez to samo połączenie SSH, więc też szyfrowane. Przykład z życia Alice: wgrywa poprawiony plik strony albo ściąga dziennik błędów do siebie. Rozpisać polecenie: plik tutaj, użytkownik, serwer, dwukropek, ścieżka po stronie serwera. W drugą stronę zamienia się kolejność: najpierw serwer i ścieżka, potem miejsce u siebie. W zadaniu 2 skopiujemy plik w obie strony.}
+\end{frame}
+
+\begin{frame}{Task 2: what the attacker sees in SSH}
+  \vfill
+  \taskgoal{log in with the real \texttt{ssh} through the attacker, with the same password; then copy a file with \texttt{scp}.}
+  \taskready{\texttt{ssh\_server.py}: a small SSH server on your computer, with the same fake shell; \texttt{attacker\_relay.py}.}
+  \vfill
+  \opentask{Task2}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut. Studenci mają tylko klienta ssh (Windows), więc serwer SSH to ssh\_server.py w Pythonie (biblioteka asyncssh, pip install asyncssh), słucha tylko na 127.0.0.1, port 2222. Atakujący tak samo jak w zadaniu 1: attacker\_relay.py 9022 2222. Każde polecenie ssh ma -o UserKnownHostsFile=./known\_hosts, żeby niczego nie zmieniać w ich prawdziwym katalogu .ssh. ssh zapyta o yes/no przy pierwszym połączeniu: niech wpiszą yes; za chwilę wrócimy do tego pytania. Hasło znowu cat123.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 2: what we saw}
+  % CHECKED 2026-12-01: Task2, ssh_server.py (asyncssh 2.24.2) + attacker_relay.py 9022 2222 + OpenSSH_9.6p1 client, the attacker's window
+  \begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[attacker] client -> server, 43 bytes:
+      `SSH-2.0-OpenSSH_9.6p1` Ubuntu-3ubuntu13.20..
+[attacker] server -> client, 25 bytes:
+      `SSH-2.0-AsyncSSH_2.24.2`..
+[attacker] server -> client, 1056 bytes:
+      .......p6.......1........V`curve25519-sha256`,curve25519-sha256@li
+      bssh.org,ext-info-s,kex-strict-s-v00@openssh.com....`ssh-ed25519`.
+      ..l`chacha20-poly1305`@openssh.com,aes256-gcm@openssh.com, ...
+  ...
+[attacker] client -> server, 68 bytes:
+      v...d].....}.....E>n..w..0.{,8r....x...IW.K......+...5.M.=;rh...
+\end{termout}
+  \vspace{0.12cm}
+  {\centering\small Clear: the program names and the algorithms they offer. Then only noise: the password is somewhere in it.\par}
+  \keymsg{Same password, same attacker, nothing to read.}
+  \say{Wynik sprawdzony (klient OpenSSH 9.6 i serwer asyncssh). Jawnie idą tylko dwie linie wersji i listy algorytmów, które każda strona umie: algorytm wymiany klucza curve25519-sha256, rodzaj klucza ssh-ed25519, szyfry chacha20-poly1305 i AES-GCM. Te nazwy poznamy dziś po kolei. Potem już szum: hasło cat123 przeszło w którymś z tych kawałków, ale atakujący go nie przeczyta. Plik skopiowany przez scp też jest w szumie. Pytanie na później: ssh zapytał o yes/no, o co właściwie?}
+\end{frame}
+
+\begin{frame}[fragile]{The trouble with passwords}
+  \vspace{-0.1cm}
+  {\centering\small A password can be guessed, people use it in many places, and the server sees it in clear text at every login.\par}
+  \vspace{0.15cm}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+Dec  1 03:12:07 server sshd[4121]: Failed password for root from 203.0.113.45 port 51122 ssh2
+Dec  1 03:12:09 server sshd[4121]: Failed password for root from 203.0.113.45 port 51122 ssh2
+Dec  1 03:12:15 server sshd[4127]: Invalid user admin from 198.51.100.7 port 40218
+Dec  1 03:12:22 server sshd[4131]: Invalid user oracle from 192.0.2.88 port 33870
+\end{termout}
+  {\centering\scriptsize The log of a server with port 22 open to the internet (an example; the addresses are made up).\par}
+  \vfill
+  % CHECKED 2026-12-01 (fact-check): arXiv 0704.0858 (about 1,900 tries a day on a monitored server), SANS ISC diary 33086
+  \keymsg{Every server on the internet is attacked by bots guessing passwords, hundreds to thousands of times a day: so log in with a key.}
+  \say{SSH ukrył hasło przed atakującym na drodze, ale z hasłem są trzy kłopoty: da się je zgadnąć, ludzie powtarzają to samo hasło na wielu stronach, a serwer w chwili logowania widzi je jawnie. Dowód, że zgadywanie to nie teoria: fragment dziennika serwera SSH (adresy zmyślone, format jak w prawdziwym sshd). Każdy serwer z otwartym portem 22 dostaje próby od automatów: root, admin, oracle i popularne hasła; setki do tysięcy prób dziennie to norma (pomiar w arXiv 0704.0858: ok. 1900 dziennie). Dlatego administratorzy wyłączają logowanie hasłem i zostawiają tylko klucze.}
+\end{frame}
+
+\begin{frame}{Idea: log in with a key pair}
+  \bigdef{\textbf{Key pair}: a public key, which anybody may see,\\ and a private key, which only its owner has.}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \node[container, minimum width=4.2cm, minimum height=2.4cm] (lb) at (0,0) {};
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=north west] at (lb.north west) {\faLaptop\ Alice's laptop};
+      \node[privk, font=\small] (pk) at (0,-0.1) {\textcolor{sAmberText}{\faKey}\ private key};
+      \node[font=\scriptsize, text=nInk] at (0,-0.85) {\faLock\ never leaves the laptop};
+      \node[container, minimum width=4.2cm, minimum height=2.4cm] (sb) at (9.6,0) {};
+      \node[font=\scriptsize\bfseries, text=sTealText, anchor=north west] at (sb.north west) {\faServer\ the server};
+      \node[pubk, font=\small] (pub) at (9.6,-0.1) {\textcolor{sViolet}{\faKey}\ Alice's public key};
+      \draw[data] (lb.east) to node[above, font=\scriptsize, text=nInk] {a proof made with} node[below, font=\scriptsize, text=nInk] {the private key} (sb.west);
+      \node[font=\scriptsize, text=nInk, below=0.1cm of sb] {checks the proof with the public key};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Alice's \textbf{public} key is on the server. Her \textbf{private} key never leaves her laptop.\\[3pt]
+   \small A \textbf{signature} made with the private key can be checked by anybody with the public key.\par}
+  \say{Pomysł: zamiast hasła para kluczy. Klucz publiczny można pokazać każdemu, prywatny ma tylko właściciel; to te same pary, których używaliśmy do podpisów. Klucz publiczny Alice leży na serwerze, a prywatny nie opuszcza jej laptopa. Jak dokładnie serwer sprawdza Alice, zobaczymy w części Inside SSH; na razie użyjemy tego jak czarnej skrzynki.}
+\end{frame}
+
+\samedot
+\begin{frame}{Where the server keeps Alice's key: authorized\_keys}
+  \vfill
+  {\centering The file \texttt{\textasciitilde/.ssh/authorized\_keys} in Alice's home folder on the server: one line per key.\par}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \tikzset{part/.style={font=\ttfamily\small, text=nInk, inner sep=1pt, anchor=west}}
+      \node[part] (a) at (0,0) {ssh-ed25519};
+      \node[part, text=sViolet] (b) at ([xshift=0.25cm]a.east) {AAAAC3NzaC1lZDI1NTE5AAAAIN58/SZ+...};
+      \node[part] (c) at ([xshift=0.25cm]b.east) {alice@laptop};
+      \begin{pgfonlayer}{codebg}
+        \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, inner sep=5pt, fit=(a)(c)] {};
+      \end{pgfonlayer}
+      \foreach \nn/\tt in {a/the type of key, b/the public key written with letters, c/a comment (anything)} {
+        \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-6pt]\nn.south west) -- ([yshift=-6pt]\nn.south east);
+        \node[font=\scriptsize, text=nInk, below=12pt] at (\nn.south) {\tt};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{A key in authorized\_keys may log in as this user.}
+  \say{Serwer trzyma klucze publiczne, które mogą logować się jako dany użytkownik, w pliku authorized\_keys w katalogu .ssh tego użytkownika. Jedna linia na klucz: rodzaj klucza, sam klucz zapisany literami (base64, czyli sposób zapisu bajtów literami i cyframi), komentarz, zwykle kto i z jakiego komputera. Komentarz niczego nie zmienia. Żeby dać komuś dostęp, dopisujemy linię; żeby odebrać, usuwamy ją.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Making a key pair: ssh-keygen}
+  \vfill
+  \begin{center}\terminal{ssh-keygen -t ed25519}\end{center}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{\texttt{id\_ed25519}: the private key}{stays on the laptop; never send it, never copy it to the server}
+    \column{0.48\textwidth}
+      \stepbox{\texttt{id\_ed25519.pub}: the public key}{one line; this is what goes into \texttt{authorized\_keys}}
+  \end{columns}
+  \vfill
+  {\centering\small \textbf{Ed25519}: a common kind of key pair for signatures, with short keys (32 bytes).\par}
+  \say{ssh-keygen robi parę kluczy; -t ed25519 wybiera rodzaj klucza. Ed25519 to popularny rodzaj klucza do podpisów, z krótkimi kluczami: klucz publiczny ma 32 bajty. Powstają dwa pliki: bez końcówki prywatny, z końcówką .pub publiczny. Na serwer idzie tylko .pub. ssh-keygen zapyta też o hasło do klucza prywatnego (passphrase): chroni plik, gdyby ktoś ukradł laptop; w zadaniu zostawimy je puste, w życiu warto je ustawić.}
+\end{frame}
+
+\begin{frame}{Task 3: log in without a password}
+  \vfill
+  \taskgoal{make a key pair with \texttt{ssh-keygen}, put the public key into \texttt{authorized\_keys} of the server, log in with the key.}
+  \taskready{\texttt{ssh\_server.py}, which reads \texttt{authorized\_keys} from the task folder at every login.}
+  \vfill
+  \opentask{Task3}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut. Klucz robimy w folderze zadania (-f ./task\_key), nie w .ssh studenta, i dopisujemy linię z task\_key.pub do authorized\_keys w folderze zadania. W PowerShellu dopisanie to Get-Content task\_key.pub | Add-Content authorized\_keys (nie strzałki, które w PowerShellu 5 zapisują UTF-16; serwer zniesie i to). Logowanie: ssh -i ./task\_key -p 2223 -o UserKnownHostsFile=./known\_hosts alice@localhost. Serwer wypisuje, który klucz dostał i czy jest na liście.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 3: what we saw}
+  % CHECKED 2026-12-01: Task3, ssh_server.py + ssh -i ./task_key (OpenSSH_9.6p1), the server's window
+  \vfill
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[server] the client offers the key SHA256:7u25MNFAawN6Gjvw5WCPaIUWNElLlaHXocb/n4CYhbs:
+         it is in authorized_keys
+[server] alice is logged in, `with the key` SHA256:7u25MNFAawN6Gjvw5WCPaIUWNElLlaHXocb/n4CYhbs
+         `(signature checked)`
+\end{termout}
+  \vfill
+  \stepbox{No question about a password}{\texttt{ssh} logged in at once; the private key never left the laptop}
+  \vfill
+  {\centering\large Then what proved to the server that it is Alice?\par}
+  \vfill
+  \say{Wynik sprawdzony; skrót klucza (SHA256:...) u każdego będzie inny, bo każdy zrobił własny klucz. ssh nie zapytał o hasło. Serwer pisze ,,signature checked'': klient coś podpisał swoim kluczem prywatnym. Co dokładnie i dlaczego nagrania nie da się użyć drugi raz, wrócimy w części Inside SSH. Zostawiamy to pytanie otwarte; najpierw inne pytanie: o co ssh pytał przy pierwszym połączeniu?}
+\end{frame}
+
+% ======================================================================
+\section{The right server}
+% ======================================================================
+
+\begin{frame}[fragile]{The question you answered ``yes'' to}
+  % CHECKED 2026-12-01: Task2, the first ssh -p 9022 -o UserKnownHostsFile=./known_hosts alice@localhost (OpenSSH_9.6p1)
+  \vfill
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
+The authenticity of host '[localhost]:9022 ([127.0.0.1]:9022)' can't be established.
+ED25519 key fingerprint is `SHA256:R1vIFDr/Wjs90lUuVQis4j5xVRoSlHuULqWGEf4mMHE`.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hosts.
+\end{termout}
+  \vfill
+  {\centering\large What is this key, what is this long text, and what did ``yes'' change?\par}
+  \vfill
+  \say{To studenci widzieli w zadaniu 2 przy pierwszym połączeniu. Większość ludzi wpisuje yes bez czytania. Trzy pytania na następne slajdy: jaki klucz, co to za długi napis i gdzie ssh go zapisał. Odpowiedź łączy się z trzecią potrzebą: właściwy serwer.}
+\end{frame}
+
+\samedot
+\begin{frame}{The server proves itself with a signature}
+  \vspace*{2pt}
+  {\centering The attacker on the path can answer in the server's place. How does the laptop know it talks to the real server?\par}
+  \bigdef{\textbf{Host key}: the key pair of the server itself. Only the real server has the private host key.}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[container, minimum width=4cm, minimum height=2.4cm] (sb) at (9,0) {};
+      \node[font=\scriptsize\bfseries, text=sTealText, anchor=north west] at (sb.north west) {\faServer\ the server};
+      \node[privk, font=\small] at (9,0.25) {\textcolor{sAmberText}{\faKey}\ private host key};
+      \node[font=\scriptsize, text=nInk] at (9,-0.45) {\faLock\ never leaves the server};
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice's laptop}
+      \draw[msg] (6.9,0.35) to node[pubk, inner sep=2pt] {\textcolor{sViolet}{\faKey}\ public host key} (0.7,0.35);
+      \draw[msg] (6.9,-0.35) to node[privk, inner sep=2pt] {\textcolor{sAmberText}{\faPen}\ a signature over this connection} (0.7,-0.35);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering ssh checks the signature with the public host key. The signature covers this one connection only\\ (how: in \emph{Inside SSH}), so a signature recorded yesterday is useless to the attacker.\par}
+  \say{Problem: atakujący na drodze może odpowiadać zamiast serwera. Obrona: serwer ma swoją parę kluczy, klucz hosta. Na początku połączenia wysyła klucz publiczny i podpisuje to połączenie swoim prywatnym kluczem hosta; zrobić to może tylko prawdziwy serwer. ssh sprawdza podpis kluczem publicznym. Podpis dotyczy tylko tego jednego połączenia (jak, zobaczymy w części Inside SSH), więc nagrany wczoraj podpis atakującemu nic nie daje. W zadaniu 2 to były pliki ssh\_host\_key i ssh\_host\_key.pub obok ssh\_server.py (klucze testowe, opublikowane na GitHubie). Pytanie ,,yes/no'' dotyczyło właśnie tego klucza.}
+\end{frame}
+
+\samedot
+\begin{frame}{But is this public key the real one?}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{The attacker's trick}{he sends \textbf{his own} public key and signs with his own private key: the signature fits that key}
+    \column{0.48\textwidth}
+      \stepbox{So Alice must know the real key}{but a public key is long (68 characters for Ed25519): nobody compares it by eye}
+  \end{columns}
+  \vfill
+  {\centering A human compares a short hash of the key, the \textbf{fingerprint},\\ with the one the administrator published.\par}
+  \keymsg{A signature proves the key; the fingerprint proves that it is the right key.}
+  \say{Ale skąd Alice wie, że klucz publiczny jest prawdziwy? Atakujący może wysłać własny klucz publiczny i podpisać swoim kluczem prywatnym: podpis będzie pasował, tylko do niewłaściwego klucza. Alice musi więc znać prawdziwy klucz serwera. Klucz ma kilkadziesiąt znaków, nikt go nie porówna wzrokiem; dlatego porównujemy krótki skrót klucza, fingerprint, z tym, który opublikował administrator.}
+\end{frame}
+
+\samedot
+\begin{frame}{A fingerprint: a short name for a key}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[pubk, font=\scriptsize\ttfamily, text width=4.2cm, align=left] (k) at (0,0) {ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\\AAAAIANP64Y9bA1WIiSWNxPxfw526T\\sMhG8Be138oydborGY};
+      \node[font=\tiny, text=nInk, below=0.05cm of k] {the public key: too long to compare};
+      \node[hwmain, minimum width=1.8cm] (h) at (4.6,0) {hash};
+      \node[draw=AccentOrange, line width=1.2pt, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, text=nInk, align=left, anchor=west] (f) at (6.4,0) {SHA256:R1vIFDr/Wjs90lUuV\\Qis4j5xVRoSlHuULqWGEf4mMHE};
+      \draw[data] (k.east) -- (h.west); \draw[data] (h.east) -- (f.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \bigdef{\textbf{Fingerprint}: a short hash of the key. Another key gives another fingerprint.}
+  \vfill
+  {\centering\small \texttt{SHA256:} says which hash function made it. \texttt{ssh-keygen -lf} prints the fingerprint of a key file.\par}
+  \say{Klucz publiczny zapisany literami ma kilkadziesiąt znaków (dla Ed25519: 68), dla RSA kilkaset; nikt tego nie porówna wzrokiem. Dlatego ssh pokazuje fingerprint: krótki skrót klucza (SHA-256, zapisany literami i cyframi). Inny klucz daje inny fingerprint. ssh-keygen -lf wypisuje fingerprint pliku z kluczem; w zadaniu 4 porównamy go z tym, co pokazuje ssh.}
+\end{frame}
+
+\samedot
+\begin{frame}{How to check a fingerprint}
+  \vfill
+  \stepbox{Compare it with a fingerprint from another channel}{the administrator gives it on the phone, on the company's intranet, on paper}
+  \vfill
+  % CHECKED 2026-12-01: ssh-keyscan -t ed25519,rsa,ecdsa github.com | ssh-keygen -lf -
+  \plainbox{\textbf{A real example:} GitHub publishes the fingerprints of its host keys on its documentation website.\\[3pt]
+    \texttt{SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU} \ (Ed25519, \texttt{github.com})}
+  \vfill
+  \keymsg{Check the fingerprint once, through a channel the attacker does not control.}
+  \say{Obrona przed atakiem przy pierwszym połączeniu: porównać fingerprint z wartością, którą dostaliśmy inną drogą, której atakujący na drodze nie kontroluje: telefon do administratora, firmowy intranet, kartka. Prawdziwy przykład: GitHub publikuje fingerprinty swoich kluczy hosta w dokumentacji (strona ,,GitHub's SSH key fingerprints''). Wartość dla Ed25519 sprawdzona 1 grudnia 2026 przez ssh-keyscan; strona: docs.github.com, ,,GitHub's SSH key fingerprints''. Firmy z wieloma serwerami robią to inaczej: certyfikaty SSH, pod koniec wykładu.}
+\end{frame}
+
+\begin{frame}{Where ssh remembers it: known\_hosts}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \node[font=\small, text=nInk, anchor=east] (yes) at (-0.3,-0.75) {you type \texttt{yes}};
+      \node[draw=nLine, thick, fill=white, rounded corners=3pt, anchor=north west, inner sep=0pt] (tab) at (0,0) {%
+        \begin{tabular}{@{\ }lll@{\ }}
+          \multicolumn{3}{@{\ }l}{\scriptsize\bfseries\faFile\ known\_hosts}\\ \hline
+          \scriptsize\ttfamily github.com & \scriptsize\ttfamily ssh-ed25519 & \scriptsize\ttfamily AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkV...\\
+          \scriptsize\ttfamily\textbf{[localhost]:9022} & \scriptsize\ttfamily\textbf{ssh-ed25519} & \scriptsize\ttfamily\textbf{AAAAC3NzaC1lZDI1NTE5AAAAIANP64Y9...}\\
+          \scriptsize the name & \scriptsize the type & \scriptsize the public host key
+        \end{tabular}};
+      \draw[hlarrow] (yes.east) -- (0,-0.75);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \stepbox{After ``yes''}{ssh writes the server's name and its public host key to \texttt{\textasciitilde/.ssh/known\_hosts}}
+  \stepbox{At every next connection}{ssh compares the key that the server sends with the key in \texttt{known\_hosts}}
+  \say{Po yes ssh zapisuje nazwę serwera i jego klucz publiczny do pliku known\_hosts w katalogu .ssh użytkownika; w zadaniach do pliku ./known\_hosts w folderze zadania. Przy każdym następnym połączeniu porównuje klucz, który przyszedł, z zapisanym. Jeśli są takie same, nie pyta. Szczegół: na Ubuntu i Debianie nazwa w known\_hosts jest zapisana jako skrót (|1|...), bo ich /etc/ssh/ssh\_config ustawia HashKnownHosts yes, żeby złodziej pliku nie poznał listy serwerów; domyślnie (także na Windows) nazwa jest jawna.}
+\end{frame}
+
+\samedot
+\begin{frame}{Trust on first use (TOFU)}
+  \bigdef{\textbf{Trust on first use (TOFU)}: trust the key you see at the first connection,\\ then make sure that it never changes.}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \draw[nInk, very thick, -{Stealth}] (-0.6,0) -- (11.2,0);
+      \node[font=\scriptsize, text=nInk, anchor=west] at (11.2,0) {time};
+      \foreach \k/\x in {1/0.6, 2/4, 3/6.8, 4/9.6} {
+        \draw[nInk, thick] (\x,-0.12) -- (\x,0.12);
+        \node[font=\scriptsize, text=nInk, below=4pt] at (\x,-0.1) {connection \k};
+      }
+      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=3pt, font=\scriptsize, text=nInk, align=center] at (0.6,1) {first time: \textbf{?}\\ ``yes'': the key goes\\ into known\_hosts};
+      \foreach \x in {4, 6.8, 9.6}
+        \node[hw, font=\scriptsize, align=center] at (\x,0.9) {the same key\\ \ok};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \keymsg{SSH does not know the key at the first connection; after that, it notices every change.}
+  \say{Ten sposób ma nazwę: TOFU, zaufanie przy pierwszym użyciu. Przy pierwszym połączeniu ssh niczego nie wie i pyta człowieka. Potem pilnuje, żeby klucz się nie zmienił. To proste i nie potrzebuje nikogo trzeciego. Ma jednak jedno słabe miejsce: pierwsze połączenie.}
+\end{frame}
+
+\begin{frame}{The weak moment: the first connection, step 1}
+  \vfill
+    \begin{center}\weakmoment{1}\end{center}
+  \vfill
+  {\centering At the first connection, the attacker sits in the middle and shows \textbf{his own} host key.\par}
+  \say{Seria dwóch kroków na jednym rysunku. Krok 1: Alice łączy się z serwerem pierwszy raz, a atakujący siedzi po drodze, na jednym z routerów. Odpowiada swoim kluczem hosta. Alice widzi fingerprint, ale nie ma z czym go porównać: known\_hosts jest pusty.}
+\end{frame}
+
+\samedot
+\begin{frame}{The weak moment: the first connection, step 2}
+  \vfill
+    \begin{center}\weakmoment{2}\end{center}
+  \vfill
+  {\centering Alice types ``yes'': now \texttt{known\_hosts} holds the attacker's key, and the attacker gets her password.\par}
+  \keymsg{TOFU is only as safe as the first connection.}
+  \say{Krok 2: Alice wpisuje yes. known\_hosts pamięta teraz klucz atakującego, więc przy kolejnych połączeniach przez tę samą sieć ssh nie zauważy niczego dziwnego. Atakujący dostaje hasło i może je przekazać prawdziwemu serwerowi, więc Alice zobaczy normalną sesję. Wniosek: TOFU jest tak bezpieczne, jak pierwsze połączenie. Jak się bronić: następny slajd.}
+\end{frame}
+
+\begin{frame}[fragile]{The key changed: the warning}
+  % CHECKED 2026-12-01: Task4, ssh_server.py --new-host-key, ssh -p 2224 -o UserKnownHostsFile=./known_hosts alice@localhost (OpenSSH_9.6p1)
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+...
+Host key verification failed.
+\end{termout}
+  \vspace{-0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{Harmless}{the server got a new host key (reinstalled, new machine)}
+    \column{0.48\textwidth}
+      \stepbox{Dangerous}{the attacker is in the middle}
+  \end{columns}
+  {\centering\small ssh cannot tell the two apart, so it refuses to connect.\par}
+  \say{Gdy klucz w known\_hosts nie zgadza się z tym, który przysłał serwer, ssh pokazuje to ostrzeżenie i odmawia połączenia. Dwie możliwe przyczyny: niewinna (serwer przeinstalowany, nowa maszyna, nowy klucz) albo atak. ssh nie umie ich odróżnić, więc decyzję zostawia człowiekowi: zapytać administratora i dopiero potem usunąć starą linię (ssh-keygen -R). Prawdziwy przykład niewinnej przyczyny: GitHub 24 marca 2023 wymienił swój klucz hosta RSA, bo jego klucz prywatny przez chwilę był w publicznym repozytorium; tysiące ludzi zobaczyło wtedy to ostrzeżenie.}
+\end{frame}
+
+\begin{frame}{Task 4: fingerprints and known\_hosts}
+  \vfill
+  \taskgoal{compare the fingerprint that \texttt{ssh} shows with \texttt{ssh-keygen}; find which company server changed its key; see the warning in the real \texttt{ssh}.}
+  \taskready{\texttt{ssh\_server.py} (also with \texttt{-{}-new-host-key}), \texttt{company\_known\_hosts}, the keys of today in \texttt{today/}.}
+  \vfill
+  \opentask{Task4}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut. Krok 1: ssh-keygen -lf ssh\_host\_key.pub i pierwsze połączenie ssh do serwera z folderu: ten sam fingerprint. Krok 2: fingerprint.py, jedno TODO: plik firmy z trzema serwerami i klucze, które serwery pokazują dziś; porównać fingerprinty, który się zmienił. Krok 3: serwer z innym kluczem (--new-host-key) i prawdziwe ostrzeżenie ssh. Zwrócić uwagę: ich prawdziwy known\_hosts zostaje nietknięty, wszystko w ./known\_hosts.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED 2026-12-01: Task4/solution/fingerprint.py (python3 3.12) and ssh-keygen -lf ssh_host_key.pub (OpenSSH_9.6p1)
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+$ ssh-keygen -lf ssh_host_key.pub
+256 SHA256:R1vIFDr/Wjs90lUuVQis4j5xVRoSlHuULqWGEf4mMHE TEST host key ...   (ssh showed the same)
+$ python3 fingerprint.py
+
+git.company.example  remembered SHA256:aWRee8p5... today SHA256:aWRee8p5...  same
+mail.company.example remembered SHA256:Mv7w/sTK... today SHA256:jLX2495W...  `CHANGED`
+web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  same
+\end{termout}
+  \vfill
+  {\centering\small And with \texttt{-{}-new-host-key}: \texttt{WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!}, \texttt{Host key verification failed.}\par}
+  \vfill
+  \keymsg{SSH trusts the first key it sees, then refuses any other.}
+  \say{Wynik sprawdzony; fingerprinty skrócone na slajdzie. Fingerprint z ssh-keygen jest ten sam, co pokazał ssh przy pierwszym połączeniu. Zmienił się klucz mail.company.example: zanim ktoś zaakceptuje nowy, powinien zapytać administratora, czy serwer był przeinstalowany. Po --new-host-key prawdziwy ssh odmówił połączenia. Pytanie przejściowe: skoro serwer pokazuje swój klucz publiczny każdemu, co przeszkadza atakującemu po prostu go skopiować i pokazać Alice? Odpowiedź: musi jeszcze podpisać połączenie kluczem prywatnym, którego nie ma; jak dokładnie, w następnej części.}
+\end{frame}
+
+% ======================================================================
+\section{Inside SSH}
+% ======================================================================
+
+\begin{frame}{Encryption needs a shared key}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \servernode{srv}{10,0}{the server}
+      \draw[wire] (lap) -- (srv);
+      \node[hw, font=\scriptsize] at (3,0) {\faLock\ encrypt};
+      \node[hw, font=\scriptsize] at (7,0) {\faLockOpen\ decrypt};
+      \node[privk] at (3,0.85) {\textcolor{sAmberText}{\faKey}\ key ?};
+      \node[privk] at (7,0.85) {\textcolor{sAmberText}{\faKey}\ the same key ?};
+      \attackernode{ev}{5,-1.2}
+      \draw[copyarrow] (5,-0.05) -- (ev.north);
+      \node[font=\scriptsize, text=sPinkText, anchor=west] at (5.75,-1.2) {sees everything they send};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}The cipher that protects the data in SSH needs \textbf{the same key} on both sides.\\[3pt]
+    But Alice and the server have never met, and the attacker sees everything they send.\end{center}
+  \say{Teraz zaglądamy do środka SSH. Szyfr, który chroni dane (np. ChaCha20-Poly1305 albo AES-GCM, nazwy z listy w zadaniu 2), potrzebuje tego samego klucza po obu stronach. Alice i serwer nigdy się nie spotkali, a wszystko, co sobie wyślą, słyszy atakujący. Skąd wspólny klucz?}
+\end{frame}
+
+\samedot
+\begin{frame}{Recall: agreeing on a key in public}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \servernode{srv}{10,0}{the server}
+      \draw[msg] (0.8,0.25) to node[pubk, fill=sViolet!12] {Alice's public half} (9.2,0.25);
+      \draw[msg] (9.2,-0.25) to node[pubk, fill=sViolet!12] {the server's public half} (0.8,-0.25);
+      \node[privk] at (0,-1.45) {shared secret};
+      \node[privk] at (10,-1.45) {the same shared secret};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering A \textbf{key-agreement algorithm}, in SSH \textbf{X25519}, gives two sides a shared secret in public:\\ each sends only a public half; who sees both halves cannot compute the secret.\par}
+  \keymsg{Alone it does not show who is on the other side: an attacker in the middle could swap the halves\\ and share one secret with Alice and another with the server.}
+  \say{Przypomnienie z wcześniejszych wykładów: uzgadnianie klucza jawnie. Każda strona wysyła tylko publiczną połowę, obie liczą ten sam sekret, a kto widzi obie połowy, sekretu nie policzy. W SSH to X25519 (nazwa curve25519-sha256 z listy w zadaniu 2; nowe OpenSSH dokładają część postkwantową). Ale samo uzgodnienie nie mówi, z kim: atakujący w środku podmienia obie połówki, ma jeden sekret z Alice i drugi z serwerem, odszyfrowuje i szyfruje dalej. Dlatego potrzebny jest klucz hosta: następny slajd.}
+\end{frame}
+
+\samedot
+\begin{frame}{The server signs the conversation}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \servernode{srv}{10,0}{the server}
+      \node[hw, font=\scriptsize, align=center] (conv) at (5,1.5) {the whole conversation so far,\\ both public halves included};
+      \draw[msg] (9.3,0) to node[privk, inner sep=2pt] (sig) {\textcolor{sAmberText}{\faPen}\ the signature} (0.7,0);
+      \draw[-{Stealth}, thick, dashed, nLine] (conv.south) -- (sig.north) node[midway, right, font=\scriptsize, text=nInk] {is signed};
+      \node[privk, anchor=north] at (10,-1.05) {made with the private host key};
+      \node[pubk, anchor=north] at (0,-1.05) {checked with the key from \texttt{known\_hosts}\ \ok};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering If the attacker swapped a half, the conversation Alice saw is not the one the server signed:\\ the signature does not fit, and ssh stops.\par}
+  \keymsg{The host key signs the key exchange, so an attacker in the middle is detected.}
+  \say{Jak SSH łączy uzgadnianie klucza z kluczem hosta: serwer podpisuje całą dotychczasową rozmowę, razem z obiema publicznymi połówkami, swoim prywatnym kluczem hosta. Ściślej: podpisuje skrót tej rozmowy; ten skrót zaraz wróci jako identyfikator sesji. Alice sprawdza podpis kluczem z known\_hosts. Jeśli atakujący podmienił połówki, rozmowa, którą widziała Alice, jest inna niż ta, którą podpisał serwer, i podpis nie pasuje. Każde połączenie ma nowe połówki, więc i inną rozmowę: stąd podpis z wczoraj dziś nie pasuje.}
+\end{frame}
+
+\samedot
+\begin{frame}{Why the attacker fails now}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{He forwards the server's public host key}{The conversation now contains his halves, and he has no private host key to sign it: \nok\ ssh stops.}
+    \column{0.48\textwidth}
+      \stepbox{He sends his own host key}{He can sign, but the key is not the one in \texttt{known\_hosts}:\\ \nok\ the warning of the last section.}
+  \end{columns}
+  \vfill
+  \keymsg{Without the server's private host key, the attacker is caught one way or the other.}
+  \say{Atakujący ma dwie możliwości i obie przegrywają. Albo przekazuje prawdziwy klucz hosta serwera, ale wtedy nie umie podpisać rozmowy, w której są jego połówki, bo nie ma prywatnego klucza hosta. Albo pokazuje własny klucz hosta i podpisuje nim, ale wtedy klucz nie zgadza się z known\_hosts i ssh pokazuje ostrzeżenie. Jedyna luka to pierwsze połączenie, gdy known\_hosts jest pusty (TOFU).}
+\end{frame}
+
+\samedot
+\begin{frame}{From the secret to the session keys}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[privk, font=\small] (k) at (0,0) {shared secret};
+      \node[hwmain, minimum width=2.6cm, minimum height=1cm] (f) at (4,0) {key derivation};
+      \node[privk, font=\small] (o) at (8.4,0) {the session keys};
+      \draw[data] (k.east) -- (f.west); \draw[data] (f.east) -- (o.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Why not use the secret itself as the key? Its bits are not evenly random,\\ and SSH needs several independent keys: one for each direction, to encrypt and to check integrity.\\ A \textbf{key derivation function} makes all of them from the one secret, on both sides. Nobody sends them.\par}
+  \keymsg{Every key of the session comes from the shared secret, computed on both sides.}
+  \say{Z uzgodnionego sekretu nie bierzemy klucza wprost: jego bity nie są równomiernie losowe (to punkt na krzywej), a potrzebujemy kilku niezależnych kluczy: osobno dla kierunku Alice do serwera i serwer do Alice, do szyfrowania i do integralności. Funkcja wyprowadzania kluczy (w SSH oparta na SHA-256) robi je wszystkie z jednego sekretu i skrótu rozmowy. Kluczy nikt nie wysyła. Gdy szyfr to AEAD (ChaCha20-Poly1305, AES-GCM, nazwy z listy w zadaniu 2), szyfrowanie i sprawdzanie zmian robi jeden algorytm.}
+\end{frame}
+
+\samedot
+\begin{frame}{Every message has a number}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \k/\x in {0/0, 1/3.2, 2/6.4} {
+        \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, minimum width=2.2cm] (m\k) at (\x,0) {\faLock\ message \k};
+      }
+      \draw[data] (m0.east) -- (m1.west); \draw[data] (m1.east) -- (m2.west);
+      \node[font=\scriptsize, text=nInk, anchor=west] at (7.7,0) {\ldots};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Both sides count the messages from the start of the connection. The number is never sent,\\ but it goes into the integrity check of every message.\par}
+  \keymsg{A removed, repeated or reordered message has the wrong number, so it is noticed.}
+  \say{Problem: atakujący nie umie odczytać ani zmienić wiadomości, ale mógłby jedną usunąć, powtórzyć albo zamienić kolejność. Obrona: obie strony same liczą wiadomości od początku połączenia, a numer wchodzi do sprawdzenia integralności. Numeru nie trzeba wysyłać. Wiadomość nie na swoim miejscu nie przechodzi sprawdzenia i połączenie się kończy.}
+\end{frame}
+
+\begin{frame}{Back to Task 3: what proves it is Alice?}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \termbox{tw}{0,0}{10.5cm}{the server's window, Task 3}{[server] alice is logged in, with the key SHA256:7u25MNFAawN6... \textbf{(signature checked)}}
+      \node[text=AccentOrange, font=\fontsize{30}{30}\selectfont] at (11.4,-0.35) {?};
+      \node[font=\small, text=nInk, anchor=north] at (5.25,-0.95) {a signature of \textbf{what}?};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\large In Task 3 the server wrote ``signature checked''. A signature of what?\\[4pt] And why can nobody record it and send it again?\par}
+  \say{Wracamy do pytania z zadania 3, przypominam sytuację: studenci zrobili parę kluczy, dopisali klucz publiczny do authorized\_keys i zalogowali się bez hasła; serwer napisał ,,signature checked''. Teraz, gdy wiemy, co podpisuje serwer, możemy odpowiedzieć, co podpisuje Alice.}
+\end{frame}
+
+\samedot
+\begin{frame}{Alice signs, the server checks}
+  \bigdef{\textbf{Session identifier}: the hash of the conversation that the server signed;\\ both sides know it, and it is different in every connection.}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \servernode{srv}{11.2,0}{the server}
+      \draw[msg] (0.7,0) to node[privk, inner sep=2pt] {\textcolor{sAmberText}{\faPen}\ Alice's signature over this session's identifier} (10.5,0);
+      \node[pubk, anchor=north] at (11.2,-1.05) {\textcolor{sViolet}{\faKey}\ checks with the key from authorized\_keys\ \ok};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Alice signs the \textbf{session identifier} (with her user name) using her private key;\\ the server checks the signature with her public key from \texttt{authorized\_keys}.\\ Nothing secret travels over the network.\par}
+  \say{Klient podpisuje swoim kluczem prywatnym identyfikator sesji (razem z nazwą użytkownika i swoim kluczem publicznym). Identyfikator sesji to skrót rozmowy, który podpisał serwer, inny w każdym połączeniu. Serwer sprawdza podpis kluczem z authorized\_keys. Przez sieć nie idzie nic tajnego: klucz publiczny i podpis, a jedno i drugie może zobaczyć każdy.}
+\end{frame}
+
+\samedot
+\begin{frame}{Why the signature cannot be used twice}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=west] at (-1,0.5) {session 1};
+      \node[hw, font=\scriptsize\ttfamily, anchor=west] (s1) at (0.6,0.5) {identifier 4f 1a 9c 07 ...};
+      \node[privk, anchor=west] (g1) at (4.6,0.5) {\textcolor{sAmberText}{\faPen}\ Alice's signature for 4f 1a 9c ...};
+      \node at (9.6,0.5) {\ok};
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=west] at (-1,-0.9) {session 2};
+      \node[hw, font=\scriptsize\ttfamily, anchor=west] (s2) at (0.6,-0.9) {identifier b7 30 e2 5d ...};
+      \node[privk, anchor=west] (g2) at (4.6,-0.9) {\textcolor{sAmberText}{\faPen}\ the same signature, copied};
+      \node at (8.9,-0.9) {\nok};
+      \attackernode{at}{11.2,-0.2}
+      \draw[-{Stealth}, thick, sPink, dashed] (g1.south east) to[bend left=10] node[right, font=\scriptsize, text=sPinkText] {copies} (g2.north east);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Every connection has a different session identifier (new random halves, a new conversation).\\ A signature recorded in one session does not fit any other.\par}
+  \keymsg{The signature is tied to one session.}
+  \say{Każde połączenie ma inny identyfikator sesji, bo obie strony losują nowe połówki X25519, więc rozmowa i jej skrót są za każdym razem inne. Gdyby atakujący nagrał podpis Alice z jednej sesji i wysłał go w drugiej, serwer sprawdzi go z innym identyfikatorem i podpis nie będzie pasował. Wartości na rysunku są zmyślone.}
+\end{frame}
+
+\samedot
+\begin{frame}{Even a fake server learns nothing it can use again}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{Alice logs in to the attacker with a password}{the attacker now has the password and can use it anywhere, any time}
+    \column{0.48\textwidth}
+      \stepbox{Alice logs in to the attacker with a key}{the attacker gets a signature for \textbf{his own} session; it opens nothing else}
+  \end{columns}
+  \vfill
+  \keymsg{A key login gives away nothing that the attacker can use again.}
+  \say{Przypadek z problemu 3: Alice łączy się z fałszywym serwerem (np. zaakceptowała zły klucz przy pierwszym połączeniu). Z hasłem atakujący dostaje hasło i używa go, gdzie chce. Z kluczem dostaje tylko podpis na swoją własną sesję z Alice; nic więcej nim nie otworzy. To główny powód, dla którego administratorzy wolą klucze.}
+\end{frame}
+
+% ======================================================================
+\section{More of OpenSSH}
+% ======================================================================
+
+\begin{frame}{A passphrase at every connection}
+  \vfill
+  \stepbox{A private key file should be locked with a passphrase}{then a thief who copies the file from Alice's laptop still cannot use it}
+  \stepbox{But then ssh asks for the passphrase at every connection}{Alice logs in to servers thirty times a day: thirty times the passphrase}
+  \vfill
+  \keymsg{Safe keys should not cost a passphrase per connection.}
+  \say{Problem: klucz prywatny w pliku warto zabezpieczyć hasłem (passphrase), żeby kradzież pliku z laptopa nie wystarczyła. Ale wtedy ssh pyta o to hasło przy każdym połączeniu, a administrator łączy się z serwerami kilkadziesiąt razy dziennie. Ludzie reagują na to tak, że zdejmują hasło z klucza. Lepsze rozwiązanie: następny slajd.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{ssh-agent: unlock the key once}
+  \vfill
+\begin{center}
+    \begin{tikzpicture}
+      \node[hw, font=\scriptsize, align=center] (f) at (0,0) {\faFile\ id\_ed25519\\ \faLock\ locked with a passphrase};
+      \node[hwmain, minimum width=2.6cm, font=\scriptsize, align=center] (ag) at (5.2,0) {ssh-agent\\ \textcolor{sAmber}{\faKey}\ unlocked, in memory};
+      \node[hw, font=\scriptsize] (ssh) at (10.8,0) {\faTerminal\ ssh};
+      \draw[data] (f) to node[above, font=\scriptsize, text=nInk] {passphrase once} (ag);
+      \draw[data] ([yshift=0.15cm]ssh.west) to node[above, font=\scriptsize, text=nInk] {sign this, please} ([yshift=0.15cm]ag.east);
+      \draw[data] ([yshift=-0.15cm]ag.east) to node[below, font=\scriptsize, text=nInk] {the signature, not the key} ([yshift=-0.15cm]ssh.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering \textbf{ssh-agent}, a part of OpenSSH, keeps the unlocked key in memory for the session.\\ Type the passphrase once: \texttt{ssh-add \textasciitilde/.ssh/id\_ed25519}; then every \texttt{ssh} asks the agent for signatures.\par}
+  \keymsg{The passphrase once per session; the key never leaves the agent.}
+  \say{ssh-agent to program z OpenSSH. Uruchamia się raz na sesję (na Linuksie i macOS zwykle sam, na Windows jako usługa OpenSSH Authentication Agent, domyślnie wyłączona). Polecenie ssh-add odblokowuje klucz hasłem raz; agent trzyma go w pamięci, a ssh przy każdym połączeniu prosi agenta o podpis. Sam klucz nie trafia do ssh. Uwaga na ssh -A (przekazanie agenta na inny serwer): administrator tamtego serwera może prosić naszego agenta o podpisy.}
+\end{frame}
+
+\begin{frame}{A database that listens only on the server}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice at home}
+      \node[container, minimum width=5cm, minimum height=2.6cm] (sv) at (8.4,0) {};
+      \node[font=\scriptsize\bfseries, text=sTealText, anchor=north west] at (sv.north west) {\faServer\ the company's server};
+      \node[hw, font=\scriptsize, align=center] (db) at (8.4,-0.15) {orders database\\ listens on \texttt{localhost:5433} only};
+      \draw[data] (lap.east) to node[above, font=\scriptsize, text=nInk] {port 5433?} (sv.west);
+      \node[font=\Large, text=aWrite] at (4.6,-0.4) {\nok};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering The company's database speaks plain text and listens only on the server itself, so nobody outside can reach it.\\ Alice needs the orders at home. Open the database to the internet? No.\par}
+  \say{Problem z życia: baza danych zamówień działa na serwerze firmy. Mówi zwykłym tekstem, bez szyfrowania, i słucha tylko na adresie samego serwera (localhost), żeby nikt z zewnątrz się do niej nie połączył. Alice potrzebuje listy zamówień w domu. Otwarcie bazy na internet byłoby złym pomysłem: hasło do bazy i dane szłyby jawnie, a boty zaczęłyby zgadywać hasła. Rozwiązanie: następny slajd.}
+\end{frame}
+
+\samedot
+\begin{frame}{ssh -L: a tunnel through the SSH connection}
+  \vfill
+  \begin{center}\terminal{ssh -N -L 15433:localhost:5433 alice@server.company.example}\end{center}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[container, minimum width=4.4cm, minimum height=1.9cm] (lb) at (0,0) {};
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=north west] at (lb.north west) {\faLaptop\ Alice's laptop};
+      \node[hw, font=\scriptsize] (p) at (0,-0.2) {port 15433};
+      \node[container, minimum width=4.4cm, minimum height=1.9cm] (sb) at (9.5,0) {};
+      \node[font=\scriptsize\bfseries, text=sTealText, anchor=north west] at (sb.north west) {\faServer\ the server};
+      \node[hw, font=\scriptsize] (q) at (9.5,-0.2) {database, port 5433};
+      \draw[nInk, line width=5pt] (p.east) -- (q.west);
+      \draw[white, line width=3pt] (p.east) -- (q.west);
+      \draw[data] (p.east) -- (q.west);
+      \node[font=\scriptsize, text=nInk] at (4.75,0.15) {\faLock\ inside the SSH connection};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering A \textbf{tunnel} (port forwarding), a part of OpenSSH: a program on the laptop connects to port 15433;\\ ssh carries the connection to the server, and the server connects to \texttt{localhost:5433} for it.\par}
+  \say{Tunel, czyli przekazywanie portów, to część OpenSSH. Polecenie ssh -L: port 15433 na laptopie, localhost:5433 tak, jak widzi go serwer. -N: bez powłoki, tylko tunel. Program na laptopie łączy się z localhost:15433, ssh niesie to połączenie w szyfrowanym połączeniu SSH, a serwer otwiera połączenie do bazy u siebie. Baza nie musi być otwarta na świat ani umieć szyfrować. W zadaniu 5 zobaczymy, co widzi atakujący z tunelem i bez.}
+\end{frame}
+
+\begin{frame}{Task 5: a tunnel to the database}
+  \vfill
+  \taskgoal{open an SSH tunnel to a database that listens only on localhost, read the orders, and see what the attacker on the path sees.}
+  \taskready{\texttt{db\_service.py} (the database), \texttt{db\_client.py}, \texttt{ssh\_server.py} (allows tunnels), \texttt{attacker\_relay.py}.}
+  \vfill
+  \opentask{Task5}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut, bez kodu. Baza na 127.0.0.1:5433, serwer SSH na 2225, atakujący na 9025 przed serwerem SSH. Tunel: ssh -N -L 15433:localhost:5433 -p 9025 -o UserKnownHostsFile=./known\_hosts alice@localhost (hasło cat123), potem db\_client.py 15433. Na koniec porównanie: atakujący postawiony przed samą bazą (attacker\_relay.py 9433 5433) widzi zapytanie i zamówienia jawnie. Uczciwie powiedzieć: tu serwer jest naszym komputerem, więc do bazy dałoby się połączyć bezpośrednio; na prawdziwym serwerze nie.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED 2026-12-01: Task5, db_service.py + ssh_server.py (asyncssh 2.24.2) + attacker_relay.py 9025 2225 + ssh -N -L (OpenSSH_9.6p1) + db_client.py 15433
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      {\small\textbf{Through the tunnel}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+$ python3 db_client.py 15433
+id    user    item             price
+1001  alice   1 cat bed          39.90
+1002  bob     2 cans of tuna      5.80
+...
+[server] tunnel: a connection to
+  localhost:5433 through SSH
+\end{termout}
+    \column{0.47\textwidth}
+      {\small\textbf{The attacker's window}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+with the tunnel:
+  only SSH noise, no query
+without the tunnel:
+[attacker] client -> server, 21 bytes:
+      `SELECT * FROM orders.`
+\end{termout}
+  \end{columns}
+  \vfill
+  \keymsg{A tunnel protects a plain-text program on the way, without changing the program.}
+  \say{Wynik sprawdzony. Przez tunel klient dostał zamówienia, serwer SSH wypisał, że otworzył połączenie do localhost:5433, a w oknie atakującego nie ma ani zapytania, ani zamówień: tylko SSH. Bez tunelu ten sam atakujący widzi zapytanie i każdą linię odpowiedzi jawnie. Wniosek: baza nie musiała się niczego uczyć, SSH zabezpieczył połączenie po drodze.}
+\end{frame}
+
+\begin{frame}{500 servers, 500 fingerprints}
+  \vfill
+  \stepbox{A company with 500 servers}{every new employee would have to compare 500 fingerprints, and every reinstalled server sends everybody a warning}
+  \stepbox{In practice}{nobody compares anything: everybody types ``yes'', and TOFU's weak moment comes back 500 times}
+  \vfill
+  \keymsg{With many servers, trust on first use does not scale.}
+  \say{Problem: firma ma 500 serwerów. Każdy nowy pracownik musiałby porównać 500 fingerprintów, a po każdej reinstalacji serwera wszyscy dostają ostrzeżenie. W praktyce nikt niczego nie porównuje i wszyscy wpisują yes: słaby punkt TOFU wraca 500 razy. Rozwiązanie: następny slajd.}
+\end{frame}
+
+\samedot
+
+\begin{frame}{SSH certificates: the company's own CA}
+  \vfill
+  \begin{center}
+    \scalebox{0.93}{\begin{tikzpicture}
+      \canode{ca}{0,0}{sBrown}{the company's CA}
+      \foreach \k/\y in {1/1.1, 2/0, 3/-1.1} {
+        \node[hw, font=\scriptsize, anchor=west] (s\k) at (3,\y) {\faServer\ server \k: host key \textcolor{sBrown}{\faStamp\ signed by the CA}};
+        \draw[data] (ca.east) -- (s\k.west);
+      }
+      \node[font=\scriptsize, text=nInk, anchor=west] at (3,-1.75) {\ldots\ 500 servers};
+      \node[hw, font=\scriptsize, align=left, anchor=west] at (9.3,0) {\faFile\ Alice's known\_hosts, one line:\\ \texttt{@cert-authority *.company.example}\\ \texttt{\ \ <the CA's public key>}};
+    \end{tikzpicture}}
+  \end{center}
+  \vfill
+  {\centering\small \textbf{SSH certificates}, a part of OpenSSH: the company's own \textbf{CA} (someone trusted who signs other keys)\\ signs every host key, with \texttt{ssh-keygen -s ca\_key -h} on each server's public key.\\ Each laptop trusts the CA once, with the one line on the right; then ssh accepts every host key it signed.\par}
+  \keymsg{Trust one CA key once, instead of 500 fingerprints.}
+  \say{Certyfikaty SSH to część OpenSSH (od wersji 5.4). Administrator podpisuje klucz hosta każdego serwera kluczem CA firmy (ssh-keygen -s, opcja -h znaczy: klucz hosta), serwer wysyła certyfikat zamiast gołego klucza (HostCertificate w sshd\_config), a laptop ufa jednemu kluczowi CA (linia @cert-authority w known\_hosts). Ten sam problem jest w drugą stronę: 500 serwerów, na każdym authorized\_keys z kluczami wszystkich pracowników; rozwiązanie to certyfikaty użytkowników, podpisane tym samym sposobem (TrustedUserCAKeys na serwerze).}
+\end{frame}
+
+\begin{frame}{SSH in one picture}
+  \vfill
+  \begin{center}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      & \textbf{We need} & \textbf{SSH gives it with}\\ \midrule
+      \bigbadge{1} & secrecy & a shared key from X25519, a cipher such as ChaCha20-Poly1305\\[5pt]
+      \bigbadge{2} & integrity & the same cipher, which also detects changes; message numbers\\[5pt]
+      \bigbadge{3} & the right server & the host key signs the key exchange; \texttt{known\_hosts} and TOFU\\[5pt]
+      \bigbadge{+} & the right user & a password, or better: a signature over the session identifier\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  \keymsg{SSH answers all three needs, and the weak spot is the first connection.}
+  \say{Tabela z początku, teraz z odpowiedziami. Tajemnica: wspólny klucz z X25519 i szyfr. Integralność: ten sam szyfr, który od razu wykrywa zmiany (AEAD; starsze szyfry SSH używają osobnego znacznika), i numery wiadomości. Właściwy serwer: klucz hosta podpisuje wymianę klucza, a known\_hosts pamięta klucz (TOFU albo certyfikaty SSH). Do tego właściwy użytkownik: hasło albo lepiej podpis nad identyfikatorem sesji. Słaby punkt: pierwsze połączenie. To ostatni slajd wykładu.}
+\end{frame}
+
+\end{document}

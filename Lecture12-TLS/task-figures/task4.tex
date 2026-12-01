@@ -1,0 +1,21 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 4: one TLS client, five test servers (neutral names), then the careless app and the attacker
+  \devnode{cl}{0,0}{sIndigo}{\faLaptop}{\texttt{check\_servers.py}\\ trusts only \texttt{ca.pem}}
+  \foreach \l/\p/\y in {A/8461/2.0, B/8462/1.0, C/8463/0, D/8464/-1.0, E/8465/-2.0} {
+    \node[hw, font=\small, anchor=west, minimum width=3.6cm] (s\l) at (5,\y) {server \l, port \p};
+    \draw[msg] (0.7,0) -- (4.6,\y) -- (s\l.west);
+    \node[font=\small\bfseries, text=AccentOrange, anchor=west] at (s\l.east) {\ accepted?};
+  }
+  \devnode{app}{0,-4.2}{sIndigo}{\faMobile*}{\texttt{careless\_app.py}\\ checks nothing}
+  \attackernode{at}{5,-4.2}
+  \node[font=\scriptsize, text=sPinkText, anchor=north] at (5,-5.15) {\texttt{attacker\_relay.py}, port 9462};
+  \node[hw, font=\small, anchor=west, minimum width=3.6cm] (sb) at (8.2,-4.2) {server B, port 8462};
+  \draw[msg] (0.7,-4.2) to node[above, font=\scriptsize, text=nInk] {TLS} (4.3,-4.2);
+  \draw[msg] (5.7,-4.2) to node[above, font=\scriptsize, text=nInk] {TLS} (sb.west);
+  \node[draw=sPink, thick, fill=white, rounded corners=2pt, font=\scriptsize, text=nInk] at (2.5,-4.75) {\faCertificate\ the attacker's own};
+\end{tikzpicture}
+\end{document}

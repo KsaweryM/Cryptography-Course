@@ -1,0 +1,1046 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+% notes.tex defines \NOTESONLY and reads this file: then only the speaker notes are printed
+\ifdefined\NOTESONLY
+  \setbeameroption{show only notes}
+\fi
+
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish,english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\usepackage{listings}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, positioning, fit, backgrounds, decorations.pathreplacing, decorations.pathmorphing}
+\usepackage{pgfplots}
+% layers for the code windows drawn in TikZ: the window, then the line that runs now, then the text
+\pgfdeclarelayer{codebg}\pgfdeclarelayer{codehl}\pgfsetlayers{codebg,codehl,main}
+\pgfplotsset{compat=1.18}
+
+\usetheme{Madrid}
+\useinnertheme{rounded}
+\useoutertheme{miniframes}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+% one dot per idea, not per frame: \samedot before a frame gives it the dot of the frame before
+% (it undoes the step of the dot counter that the next frame makes)
+\newcommand{\samedot}{\addtocounter{subsectionslide}{-1}}
+% the default dot step of the circle dots (0.1 cm dots)
+\setbeamersize{mini frame size=.14cm,mini frame offset=-.01cm}
+
+% ======================================================================
+% Colour rules for presentations (Beamer + TikZ), from Agents/colors
+% ======================================================================
+
+% ---------- template ----------
+\definecolor{DeepBlue}{HTML}{283593}      % title bar, headings, links, control-flow arrows
+\definecolor{AccentOrange}{HTML}{EB5A14}  % annotations: step numbers, "look here", code highlight, conclusions
+\definecolor{LightGray}{HTML}{F5F6FA}     % background of information blocks
+\setbeamercolor{palette primary}{bg=DeepBlue,fg=white}
+\setbeamercolor{palette secondary}{bg=DeepBlue!80!black,fg=white}
+\setbeamercolor{palette tertiary}{bg=DeepBlue!90!black,fg=white}
+\setbeamercolor{title}{bg=DeepBlue,fg=white}
+\setbeamercolor{frametitle}{bg=DeepBlue,fg=white}
+\setbeamercolor{structure}{fg=DeepBlue}
+\setbeamercolor{item}{fg=AccentOrange}
+\setbeamercolor{alerted text}{fg=AccentOrange}
+\setbeamercolor{block title}{bg=DeepBlue,fg=white}
+\setbeamercolor{block body}{bg=LightGray,fg=black}
+\setbeamercolor{block title example}{bg=AccentOrange,fg=white}
+\setbeamercolor{block body example}{bg=AccentOrange!10,fg=black}
+\setbeamercolor{enumerate item}{fg=DeepBlue}
+\setbeamerfont{enumerate item}{series=\bfseries}
+
+% ---------- actors and categories: fills only (S1 to S6) ----------
+\definecolor{sIndigo}{HTML}{5C6BC0}   % S1
+\definecolor{sPink}{HTML}{EC407A}     % S2
+\definecolor{sViolet}{HTML}{7E57C2}   % S3
+\definecolor{sAmber}{HTML}{FFB300}    % S4: black text on it
+\definecolor{sTeal}{HTML}{26A69A}     % S5
+\definecolor{sBrown}{HTML}{8D6E63}    % S6
+% text variants that stay readable on white
+\definecolor{sPinkText}{HTML}{C2185B}
+\definecolor{sAmberText}{HTML}{A06A00}
+\definecolor{sTealText}{HTML}{00796B}
+% a root CA: the brown of every CA, darker
+\colorlet{sRoot}{sBrown!70!black}
+
+% ---------- actions: frames only; results: signs only ----------
+\definecolor{aExec}{HTML}{43A047}     % runs now
+\definecolor{aRead}{HTML}{1E88E5}     % is read
+\definecolor{aWrite}{HTML}{E53935}    % is written
+
+% ---------- neutral (Blue Grey) ----------
+\definecolor{nInk}{HTML}{37474F}      % text in figures, waveforms, wires, data-flow arrows
+\definecolor{nLine}{HTML}{90A4AE}     % borders, axes
+\definecolor{nLight}{HTML}{CFD8DC}    % inactive lines, grids, empty places (dashed)
+\definecolor{nFill}{HTML}{ECEFF1}     % fill of boxes and used cells
+\definecolor{nIdle}{HTML}{E0E0E0}     % time lost (idle, busy waiting, bubbles)
+
+% ---------- TikZ styles ----------
+\tikzset{
+  aexec/.style={draw=aExec, line width=1.6pt},
+  aexecm/.style={aexec, label={[text=aExec, inner sep=1pt, font=\tiny]left:$\blacktriangleright$}},
+  aread/.style={draw=aRead, line width=1.6pt, dash pattern=on 3pt off 2pt},
+  awrite/.style={draw=aWrite, line width=2.4pt},
+  hw/.style={draw=nLine, thick, fill=nFill, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  hwmain/.style={draw=nInk, thick, fill=nInk, text=white, rounded corners=3pt, align=center, inner sep=4pt},
+  cell/.style={draw=nLine, thick, fill=white, text=nInk, font=\ttfamily\scriptsize},
+  cellused/.style={cell, fill=nFill},
+  cellfree/.style={cell, dashed, draw=nLight},
+  container/.style={draw=nLine, thick, dashed, rounded corners=5pt},
+  actor/.style={fill=#1, draw=#1, text=white, rounded corners=3pt, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+  actorlight/.style={fill=#1!15, draw=#1, thick, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  suspended/.style={fill=#1!30, draw=#1, dashed, line width=0.9pt, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  ready/.style={fill=white, draw=#1, line width=0.8pt, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  idle/.style={fill=nIdle, draw=none, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  flow/.style={-{Stealth}, very thick, DeepBlue},
+  data/.style={-{Stealth}, very thick, nInk},
+  holds/.style={-{Stealth}, very thick, nInk},
+  waits/.style={-{Stealth}, very thick, nLine, dashed},
+  annot/.style={draw=AccentOrange, line width=1.4pt, rounded corners=3pt},
+}
+\tikzset{actoramber/.style={actor=sAmber, text=black}}
+
+% ---------- signs and small helpers ----------
+\newcommand{\ok}{\textcolor{aExec}{\faCheck}}
+\newcommand{\nok}{\textcolor{aWrite}{\faTimes}}
+\newcommand{\badge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=AccentOrange,text=white,
+  inner sep=1.2pt,font=\bfseries\tiny] (b) {#1};}
+\newcommand{\bigbadge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=AccentOrange,text=white,
+  inner sep=2pt,font=\bfseries\small] (b) {#1};}
+% ---------- text boxes ----------
+\newcommand{\defbox}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.1cm,wd=\linewidth]{block body example}
+    \footnotesize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+% a large definition in the middle of the slide
+\newcommand{\bigdef}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.25cm,wd=\linewidth]{block body example}
+    \centering\normalsize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+\newcommand{\stepbox}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.09cm,wd=\linewidth]{block body}
+    \footnotesize\textbf{#1}\\ #2
+  \end{beamercolorbox}\vspace{0.06cm}}
+\newcommand{\keymsg}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.1cm,wd=\textwidth]{block body example}
+    \centering\footnotesize #1
+  \end{beamercolorbox}}
+% a grey box without a title
+\newcommand{\plainbox}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.12cm,wd=\linewidth]{block body}
+    \centering\footnotesize #1
+  \end{beamercolorbox}\vspace{0.06cm}}
+\setbeamercolor{block body problem}{bg=AccentOrange!10,fg=black}
+\newcommand{\probbox}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.09cm,wd=\linewidth]{block body problem}
+    \footnotesize\textbf{\textcolor{AccentOrange}{\faExclamationTriangle}\ #1}\\ #2
+  \end{beamercolorbox}\vspace{0.06cm}}
+
+% ---------- code: dark window, grey dots, syntax colours ----------
+\definecolor{VSDarkBg}{RGB}{25,25,25}
+\definecolor{VSText}{RGB}{245,245,245}
+\definecolor{VSBlue}{RGB}{80,180,255}
+\definecolor{VSPurple}{RGB}{210,110,210}
+\definecolor{VSString}{RGB}{255,140,80}
+\definecolor{VSComment}{RGB}{80,220,80}
+\setbeamercolor{vscodelisting}{bg=VSDarkBg}
+\lstdefinestyle{code}{basicstyle=\color{VSText}\ttfamily\scriptsize, keywordstyle=\color{VSBlue}\bfseries,
+  stringstyle=\color{VSString}, commentstyle=\color{VSComment}\itshape, emphstyle=\color{VSPurple},
+  numbers=none, columns=fixed, basewidth=0.52em, keepspaces=true, showstringspaces=false, xleftmargin=6pt}
+\lstdefinestyle{py}{style=code, language=Python, emph={print,chr,zip,range,len,bytes,ord,hex}}
+\BeforeBeginEnvironment{lstlisting}{%
+  \begin{beamercolorbox}[rounded=true,sep=2mm,wd=\linewidth]{vscodelisting}%
+  \begin{tikzpicture}
+    \fill[nLine] (0,0) circle (3pt); \fill[nLine] (0.35,0) circle (3pt); \fill[nLine] (0.70,0) circle (3pt);
+  \end{tikzpicture}%
+  \vspace{-0.2cm}}
+\AfterEndEnvironment{lstlisting}{\end{beamercolorbox}}
+\newcommand{\hlcode}[1]{{\setlength{\fboxsep}{1pt}\colorbox{AccentOrange}{\textcolor{white}{\bfseries #1}}}}
+\newcommand{\eol}{\tikz[remember picture, overlay]\coordinate (eol) at (0,0.08);}
+\newcommand{\codenote}[3][0pt]{%
+  \begin{tikzpicture}[remember picture, overlay, >=Stealth]
+    \node[draw=AccentOrange, very thick, fill=AccentOrange!6, rounded corners=4pt, text width=0.33\paperwidth,
+      align=left, inner sep=6pt, font=\footnotesize, anchor=west] (cal)
+      at ([yshift=#1]eol -| {$(current page.west)!0.6!(current page.east)$}) {\textbf{\textcolor{AccentOrange}{#2}}\\[3pt]#3};
+    \draw[->, very thick, AccentOrange] (eol -| cal.west) -- ([xshift=4pt]eol);
+  \end{tikzpicture}}
+% program output: a light terminal line
+\newcommand{\terminal}[1]{%
+  \begin{tikzpicture}
+    \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, inner sep=5pt, font=\ttfamily\small, text=nInk]
+      {\textcolor{nLine}{\$}\ #1};
+  \end{tikzpicture}}
+
+% ======================================================================
+% Course macros
+% ======================================================================
+% the starter files on GitHub: the word "GitHub" is the link.
+%   \ghlink{Task4} opens the folder of Task 4, \ghlink{} opens the folder of this lecture
+\newcommand{\ghbase}{https://github.com/KsaweryM/Cryptography-Course/tree/main/Lecture12-TLS}
+\newcommand{\ghlink}[1]{\href{\ghbase/#1}{\textcolor{DeepBlue}{\textbf{GitHub}}}}
+% the task slides: the steps are in the README on GitHub, the slide only opens the task
+%   \taskgoal{one line}   \taskready{the ready modules}   \opentask{Task2}{about 6 minutes}
+%   a task on paper: the question on the slide, then \onpaper{about 6 minutes}
+\newcommand{\taskgoal}[1]{{\centering\large\textcolor{AccentOrange}{\faBullseye}\ \textbf{Goal:} #1\par}\vspace{0.2cm}}
+\newcommand{\taskready}[1]{{\centering\normalsize\textcolor{nInk}{\faBox}\ \textbf{Ready:} #1\par}\vspace{0.2cm}}
+\newcommand{\opentask}[2]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.35cm,wd=\linewidth]{block body example}
+    \centering
+    {\LARGE\faGithub\ \textbf{Open the task:}\ \href{\ghbase/#1}{\textcolor{DeepBlue}{\textbf{\texttt{#1}}}}}\\[8pt]
+    \footnotesize\href{\ghbase/#1}{\textcolor{DeepBlue}{\texttt{github.com/KsaweryM/Cryptography-Course/tree/main/Lecture12-TLS/#1}}}\\[6pt]
+    \small on \ghlink{#1}: the steps, the starter files and how to run them\ifx&#2&\else\qquad\faClock[regular]\ #2\fi
+  \end{beamercolorbox}}
+\newcommand{\onpaper}[1]{%
+  \begin{beamercolorbox}[rounded=true,sep=0.3cm,wd=\linewidth]{block body example}
+    \centering
+    {\LARGE\faPencil*\ \textbf{On paper}}\ifx&#1&\else\qquad\small\faClock[regular]\ #1\fi
+  \end{beamercolorbox}}
+
+% speaker notes (Polish): printed only in the notes PDF (make notes)
+\setbeamertemplate{note page}[default]
+\setbeamerfont{note page}{size=\normalsize}
+\newcommand{\say}[1]{\note{\selectlanguage{polish}#1}}
+
+
+% ======================================================================
+% Colour mapping for this lecture (colour rules, section 6)
+%   S1 sIndigo : Alice, the client: her laptop, her terminal, ssh, her browser
+%   S2 sPink   : the attacker (listens, changes or pretends)
+%   S3 sViolet : public keys and public halves (the server's key in the certificate, key_share)
+%   S4 sAmber  : private keys and secrets (private keys, the shared secret K, session keys)
+%   S5 sTeal   : the server (the shop) and what belongs to it
+%   S6 sBrown  : a CA and its signature on a certificate (as in Lectures 9 and 10)
+%   messages, records, packets, programs and mechanisms are neutral
+% ======================================================================
+\tikzset{
+  person/.style={circle, fill=#1, draw=#1, text=white, minimum size=1.15cm, font=\Large, inner sep=0pt},
+  privkey/.style={draw=sAmber, thick, fill=sAmber!25, text=nInk, rounded corners=3pt, align=center, inner sep=4pt},
+  tile/.style={hw, minimum width=#1, text width=#1-0.3cm, minimum height=2.2cm},
+  sig/.style={-{Stealth}, very thick, nInk},
+  hlarrow/.style={-{Stealth}, line width=1.6pt, AccentOrange},
+}
+% a person: \personnode{name}{x,y}{colour}{caption}
+\newcommand{\personnode}[4]{%
+  \node[person=#3] (#1) at (#2) {\faUser};
+  \node[font=\small\bfseries, text=#3, below=0.08cm of #1] (#1lbl) {#4};}
+% the attacker: pink, with the spy icon (as in Lecture 9). \attackernode{name}{x,y}
+\newcommand{\attackernode}[2]{%
+  \node[person=sPink] (#1) at (#2) {\faUserSecret};
+  \node[font=\small\bfseries, text=sPinkText, below=0.08cm of #1] (#1lbl) {Attacker};}
+% a certificate card: \cert{name}{x,y}{colour}{width}{header}{rows}
+%   the header (#1h) is a band in the colour of the role, the body (#1) lists the fields
+\newcommand{\cert}[6]{%
+  \node[fill=#3, draw=#3, text=white, font=\scriptsize\bfseries, minimum width=#4, minimum height=0.5cm,
+    rounded corners=3pt, anchor=north, inner sep=2pt] (#1h) at (#2) {\faCertificate\ #5};
+  \node[draw=#3, line width=0.9pt, fill=white, text=nInk, font=\scriptsize, minimum width=#4, text width=#4-0.3cm,
+    anchor=north, align=left, inner sep=4pt, rounded corners=2pt] (#1) at ([yshift=0.02cm]#1h.south) {#6};}
+% a CA building: \canode{name}{x,y}{colour}{caption}
+\newcommand{\canode}[4]{%
+  \node[circle, fill=#3, draw=#3, text=white, minimum size=1.25cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faLandmark};
+  \node[font=\small\bfseries, text=nInk, below=0.08cm of #1, align=center] (#1lbl) {#4};}
+% a private key: \keynode{name}{x,y}{caption}
+\newcommand{\keynode}[3]{\node[privkey, font=\small] (#1) at (#2) {\textcolor{sAmberText}{\faKey}\ #3};}
+\newcommand{\hl}[1]{\textcolor{AccentOrange}{\textbf{#1}}}
+% light terminal for program output and commands; `...` marks text in orange
+\lstdefinestyle{term}{basicstyle=\color{nInk}\ttfamily\scriptsize, backgroundcolor=\color{nFill}, frame=single,
+  rulecolor=\color{nLine}, framesep=4pt, xleftmargin=5pt, xrightmargin=5pt, columns=fixed, basewidth=0.52em,
+  keepspaces=true, showstringspaces=false, upquote=true,
+  moredelim=[is][\color{AccentOrange}\bfseries]{`}{`}, escapeinside={(*}{*)}}
+\lstnewenvironment{termout}[1][]{\lstset{style=term,#1}}{}
+% a server: teal. \servernode{name}{x,y}{caption}
+\newcommand{\servernode}[3]{%
+  \node[circle, fill=sTeal, draw=sTeal, text=white, minimum size=1.15cm, font=\Large, inner sep=0pt] (#1) at (#2) {\faServer};
+  \node[font=\small\bfseries, text=sTealText, below=0.08cm of #1, align=center] (#1lbl) {#3};}
+% a public key, a private key: small cards in the colours of the roles
+\newcommand{\pubkey}[1]{\tikz[baseline=(k.base)]\node[draw=sViolet, thick, fill=sViolet!12, rounded corners=2pt, inner sep=2pt, text=nInk, font=\scriptsize] (k) {\textcolor{sViolet}{\faKey}\ #1};}
+\newcommand{\privkey}[1]{\tikz[baseline=(k.base)]\node[draw=sAmber, thick, fill=sAmber!25, rounded corners=2pt, inner sep=2pt, text=nInk, font=\scriptsize] (k) {\textcolor{sAmberText}{\faKey}\ #1};}
+
+% ---------- Lecture 12: figures ----------
+% a device in the colour of its owner: \devnode{name}{x,y}{colour}{icon}{caption}
+\newcommand{\devnode}[5]{%
+  \node[circle, fill=#3, draw=#3, text=white, minimum size=1.1cm, font=\Large, inner sep=0pt] (#1) at (#2) {#4};
+  \node[font=\scriptsize\bfseries, text=nInk, below=0.06cm of #1, align=center] (#1lbl) {#5};}
+% a neutral box with an icon: \boxnode{name}{x,y}{icon}{caption}
+\newcommand{\boxnode}[4]{%
+  \node[hw, minimum width=1.3cm, minimum height=0.9cm, font=\large] (#1) at (#2) {#3};
+  \node[font=\scriptsize, text=nInk, below=0.06cm of #1, align=center] (#1lbl) {#4};}
+% a packet on the way: \pkt{x,y}{text}
+\newcommand{\pkt}[2]{\node[draw=nLine, thick, fill=white, rounded corners=2pt, inner sep=2pt, font=\scriptsize\ttfamily, text=nInk] at (#1) {\textcolor{nLine}{\faEnvelope}\ #2};}
+% a small light terminal window: \termbox{name}{x,y}{width}{title}{lines}
+\newcommand{\termbox}[5]{%
+  \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, anchor=north west, text width=#3, inner sep=4pt,
+    font=\ttfamily\scriptsize, text=nInk, align=left] (#1) at (#2) {#5};
+  \node[fill=nLine, text=white, font=\tiny\bfseries, anchor=south west, inner sep=2pt, rounded corners=1pt] at (#1.north west) {#4};}
+\tikzset{
+  wire/.style={nLine, very thick},
+  copyarrow/.style={-{Stealth}, thick, sPink, dashed},
+  stephl/.style={draw=AccentOrange, line width=1.4pt, rounded corners=3pt, fill=AccentOrange!8},
+  pubk/.style={draw=sViolet, thick, fill=sViolet!12, rounded corners=2pt, inner sep=3pt, text=nInk, font=\scriptsize},
+  privk/.style={draw=sAmber, thick, fill=sAmber!25, rounded corners=2pt, inner sep=3pt, text=nInk, font=\scriptsize},
+  msg/.style={-{Stealth}, very thick, nInk},
+  msgdim/.style={-{Stealth}, thick, nLight},
+}
+
+% the TLS 1.3 handshake in four steps, one figure for the whole series: \hs{k}
+%   k = 1 to 4: step k highlighted, later steps light; 0: only the frame; 5: everything, with what each step gives;
+%   6: steps 1 and 2 done, the line "encrypted from here" highlighted, steps 3 and 4 light
+\newcommand{\hsrow}[4]{% step, current, y, content
+  \ifnum#2=5\relax #4\else\ifnum#2=6\relax \ifnum#1<3\relax #4\else\begin{scope}[opacity=0.15]#4\end{scope}\fi\else
+  \ifnum#1<#2\relax #4\else\ifnum#1=#2\relax
+    \fill[AccentOrange!10, rounded corners=3pt] (-1.3,{#3-0.42}) rectangle (11.3,{#3+0.42});
+    \node[circle, fill=AccentOrange, text=white, font=\bfseries\scriptsize, inner sep=1.5pt] at (-1.05,#3) {#1};
+    #4\else
+    \begin{scope}[opacity=0.15]#4\end{scope}\fi\fi\fi\fi}
+\newcommand{\hs}[1]{%
+  \begin{tikzpicture}
+    \devnode{cl}{0,1.2}{sIndigo}{\faLaptop}{}
+    \node[font=\scriptsize\bfseries, text=sIndigo, anchor=west] at (0.65,1.2) {the client};
+    \servernode{sv}{10,1.2}{}
+    \node[font=\scriptsize\bfseries, text=sTealText, anchor=east] at (9.35,1.2) {the server};
+    \draw[nLine, thick] (0,0.6) -- (0,-4.4); \draw[nLine, thick] (10,0.6) -- (10,-4.4);
+    \hsrow{1}{#1}{0}{\draw[msg] (0.2,0.2) to node[hw, font=\footnotesize, inner sep=2pt] {ClientHello: the cipher suites I know} (9.8,0.2);
+      \draw[msg] (9.8,-0.2) to node[hw, font=\footnotesize, inner sep=2pt] {ServerHello: the one I chose} (0.2,-0.2);}
+    \hsrow{2}{#1}{-1.0}{\node[privk, inner sep=2pt] at (1.3,-1.0) {shared secret};
+      \node[privk, inner sep=2pt] at (8.7,-1.0) {shared secret};
+      \node[font=\scriptsize, text=nInk, align=center] at (5,-1.0) {X25519: the public halves travel\\ in the two Hello messages};}
+    \ifnum#1=6
+      \fill[AccentOrange!10, rounded corners=3pt] (-1.3,-3.75) rectangle (11.3,-1.6);
+      \draw[AccentOrange, line width=1.4pt] (-1.3,-1.6) -- (11.3,-1.6);
+      \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=north east] at (11.3,-1.6) {\faLock\ encrypted from here};
+    \else
+      \draw[nLine, dashed] (-1.3,-1.6) -- (11.3,-1.6);
+      \node[font=\tiny, text=nInk, anchor=north east] at (11.3,-1.6) {\faLock\ encrypted below};
+    \fi
+    \hsrow{3}{#1}{-2.35}{\draw[msg] (9.8,-2.15) to node[hw, font=\footnotesize, inner sep=2pt] {Certificate: name, \textcolor{sViolet}{\faKey}\ public key, \textcolor{sBrown}{\faStamp}\ CA} (0.2,-2.15);
+      \draw[msg] (9.8,-2.6) to node[hw, font=\footnotesize, inner sep=2pt] {CertificateVerify: \textcolor{sAmberText}{\faPen}\ signature over the conversation} (0.2,-2.6);}
+    \hsrow{4}{#1}{-3.3}{\draw[msg] (9.8,-3.1) to node[hw, font=\footnotesize, inner sep=2pt] {Finished: a check value over the conversation} (0.2,-3.1);
+      \draw[msg] (0.2,-3.55) to node[hw, font=\footnotesize, inner sep=2pt] {Finished} (9.8,-3.55);}
+    \ifnum#1=5
+      \draw[msg, very thick, DeepBlue] (0.2,-4.15) to node[fill=white, font=\scriptsize, text=nInk, inner sep=2pt] {records: the data, encrypted} (9.8,-4.15);
+      \foreach \y/\t in {0/{the algorithms}, -1.0/{a shared secret}, -2.35/{the right server}, -3.3/{nothing was changed}}
+        \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=west] at (10.7,\y) {\t};
+    \else\begin{scope}[opacity=0.15]
+      \draw[msg] (0.2,-4.15) to node[fill=white, font=\scriptsize, inner sep=2pt] {records} (9.8,-4.15);\end{scope}
+    \fi
+  \end{tikzpicture}}
+% the path from a client to the server, with the attacker at one router: \pathfig
+\newcommand{\pathfig}{%
+  \begin{tikzpicture}
+    \devnode{app}{0,0}{sIndigo}{\faMobile*}{the shop's app}
+    \boxnode{r1}{3.2,0}{\faWifi}{a Wi-Fi router}
+    \boxnode{r2}{6.4,0}{\faNetworkWired}{the provider's router}
+    \boxnode{r3}{9.2,0}{\faNetworkWired}{another router}
+    \servernode{srv}{12,0}{the API server}
+    \draw[data] (app.east) -- (r1.west); \draw[data] (r1.east) -- (r2.west); \draw[data] (r2.east) -- (r3.west); \draw[data] (r3.east) -- (srv.west);
+    \node[person=sPink, minimum size=0.9cm, font=\large] (at) at (6.4,-1.85) {\faUserSecret};
+    \node[font=\scriptsize\bfseries, text=sPinkText, right=0.1cm of at] {the attacker runs this router};
+    \draw[-{Stealth}, thick, sPink, dashed] (r2lbl.south) -- (at.north);
+  \end{tikzpicture}}
+% SSL stripping: \strip{k}, k = 1 to 3
+\newcommand{\strip}[1]{%
+  \begin{tikzpicture}
+    \devnode{br}{0,0}{sIndigo}{\faGlobe}{Alice's browser}
+    \attackernode{at}{5.6,0}
+    \servernode{shop}{11.2,0}{the shop}
+    \node[font=\scriptsize, text=nInk, anchor=south] at (5.6,0.65) {on the path};
+    \ifnum#1>0
+      \draw[msg] (0.7,0.2) to node[above, hw, font=\tiny\ttfamily, inner sep=2pt] {GET http://shop.example/} (4.9,0.2);
+      \node[font=\tiny, text=nInk] at (2.8,-0.15) {plain HTTP};
+    \fi
+    \ifnum#1>1
+      \draw[msg] (6.3,0.2) -- (10.5,0.2); \draw[msg] (10.5,-0.15) -- (6.3,-0.15);
+      \node[hw, font=\tiny, inner sep=2pt] at (8.4,0.6) {\faLock\ HTTPS with the shop};
+      \draw[msg] (4.9,-0.4) to node[below, hw, font=\tiny\ttfamily, inner sep=2pt, text width=3.5cm, align=center] {the page, every https:// changed into http://, no redirect} (0.7,-0.4);
+    \fi
+    \ifnum#1>2
+      \draw[msg, AccentOrange] (0.3,-1.4) to node[below, draw=AccentOrange, line width=1.2pt, fill=white, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, yshift=-2pt] {POST /login\ \ user=alice\&password=cat123} (4.9,-1.4);
+      \node[font=\tiny, text=sPinkText, align=center] at (5.6,-1.7) {reads it};
+      \draw[msg] (6.3,-1.4) to node[below, font=\tiny, text=nInk] {passes it on over HTTPS} (10.5,-1.4);
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, anchor=south] at (0,0.62) {http://shop.example \textcolor{aWrite}{(no padlock)}};
+    \fi
+    \ifnum#1=1
+      \node[font=\tiny, text=nInk, align=center] at (8.4,-0.3) {the shop would answer\\ ``go to https://''};
+    \fi
+  \end{tikzpicture}}
+
+\title{Cryptography}
+\subtitle{TLS}
+\author{Ksawery Możdżyński}
+\date{}
+
+\begin{document}
+
+% ======================================================================
+% Opening
+% ======================================================================
+
+\begin{frame}
+  \titlepage
+  \say{Dziś TLS: warstwa ochronna pod dowolnym protokołem, z której korzysta każda aplikacja na telefonie, każdy program pocztowy i każda przeglądarka. Kolejność: co wycieka bez szyfrowania, dlaczego potrzebny jest ktoś trzeci (CA), TLS jako czarna skrzynka, handshake w czterech krokach, i na koniec atak na stronę, która zapomina o HTTPS.}
+\end{frame}
+
+\begin{frame}{Agenda For Today}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \ic/\t [count=\k from 0] in {
+          {\faHandshake}/{See what the attacker on the path reads, and why a program needs someone to vouch for the server.},
+          {\faLock}/{Protect a connection with TLS and follow its handshake in four steps.},
+          {\faUserSecret}/{Strip HTTPS from a website that forgets it, and see how a browser defends itself.}} {
+        \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.9*\k}) {\ic};
+        \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.9*\k}) {\t};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \say{Trzy części. Najpierw problem: co atakujący na drodze czyta w połączeniu programu, i dlaczego sposób z SSH (porównać fingerprint) tu nie działa; potrzebny jest ktoś trzeci, CA. Potem TLS: co widzi atakujący z nim, i handshake w czterech krokach. Na koniec atak na stronę, która zapomina o HTTPS, i obrona przeglądarki. Nazwy sekcji są na pasku u góry.}
+\end{frame}
+
+% ======================================================================
+\section{Plain text}
+% ======================================================================
+
+\begin{frame}{The attacker sits on the path}
+  \vfill
+  \begin{center}\scalebox{0.95}{\pathfig}\end{center}
+  \vfill
+  {\centering Wi-Fi encryption ends at the router. After it, every router on the path passes the data on as it is.\\ Whoever runs one of them, we call him \textbf{the attacker}, reads everything that is not protected.\par}
+  \keymsg{Without TLS, every router on the path reads the connection.}
+  \say{Krótko o atakującym: szyfrowanie Wi-Fi (WPA2, WPA3) kończy się na routerze. Dalej dane idą jawnie przez routery dostawcy internetu i kolejne węzły. Kto ma kontrolę nad którymkolwiek z nich, czyta wszystko, co nie jest chronione, i może też zmieniać dane albo udawać serwer. Sprawdzimy to na aplikacji sklepu, która mówi do swojego serwera API zwykłym HTTP.}
+\end{frame}
+
+\begin{frame}{Task 1: the attacker reads an app's connection}
+  \vfill
+  \taskgoal{run the shop's app through the attacker on the path, see what he reads, and let him use it.}
+  \taskready{\texttt{api\_server.py} (the shop's API, plain HTTP), \texttt{app.py} (the app), \texttt{attacker\_relay.py} (a router on the path that prints every byte), \texttt{use\_token.py}.}
+  \vfill
+  \opentask{Task1}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut, bez kodu. Serwer API na 8000, atakujący na 8080 (attacker\_relay.py 8080 8000), aplikacja: app.py 8080. Aplikacja loguje się (wymyślone hasło cat123), dostaje token i z nim pyta o zamówienia. W oknie atakującego: hasło, token. Potem use\_token.py z tokenem: atakujący czyta zamówienia Alice bez hasła. Podkreślić: tu nie ma przeglądarki ani kłódki; to zwykły program.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 1: what we saw}
+  % CHECKED 2026-12-01: Task1, api_server.py + attacker_relay.py 8080 8000 + app.py 8080 + use_token.py (python3 3.12)
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[attacker] client -> server, 215 bytes:
+      ...nt-Type: application/json..Connection: close....{"user": "alice"
+      , `"password": "cat123"`}
+[attacker] server -> client, 173 bytes:
+      ...t-Length: 29....{`"token": "49dff6a0b8aeadbf"`}
+...
+$ python3 use_token.py 49dff6a0b8aeadbf
+{"user": "alice", "orders": ["1001  1 cat bed  39.90", "1004  2 cans of tuna  5.80"]}
+\end{termout}
+  \vfill
+  \keymsg{The attacker reads the password and the token, and the token alone opens Alice's account.}
+  \say{Wynik sprawdzony. Hasło jest w pierwszym żądaniu aplikacji, token w odpowiedzi serwera i w każdym kolejnym żądaniu. Z samym tokenem atakujący czyta zamówienia Alice, bez hasła; z wymyślonym tokenem dostaje 401. Wniosek: trzeba chronić całe połączenie, nie tylko hasło, i nie ma znaczenia, czy łączy się przeglądarka, czy inny program.}
+\end{frame}
+
+% ======================================================================
+\section{Why TLS}
+% ======================================================================
+
+\begin{frame}{Can the program check the server the way SSH does?}
+  \vfill
+  \stepbox{\faTerminal\ The way of SSH}{at the first connection ssh shows the server key's \textbf{fingerprint}, a short hash of the key; a person compares it with the one the administrator published, and ssh remembers the key. This is \textbf{trust on first use (TOFU)}: trust the key seen the first time, refuse any other later.}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}
+      \stepbox{\faMobile*\ An app on a phone}{talks to the shop's API server}
+    \column{0.32\textwidth}
+      \stepbox{\faEnvelope\ A mail program}{talks to a mail server}
+    \column{0.32\textwidth}
+      \stepbox{\faGlobe\ A browser}{opens a shop it never visited}
+  \end{columns}
+  \vfill
+  {\centering Here nobody compares a fingerprint and nobody answers ``yes'': the first connection is exactly the moment of the attack.\par}
+  \keymsg{A program needs to know the right server key already at the first connection.}
+  \say{Jak to rozwiązuje SSH (krótko, dla tych, którzy nie pamiętają): przy pierwszym połączeniu ssh pokazuje fingerprint, krótki skrót klucza serwera; człowiek porównuje go z tym, który opublikował administrator, i ssh zapamiętuje klucz. To zaufanie przy pierwszym użyciu, TOFU: ufamy kluczowi z pierwszego razu, później każdy inny odrzucamy. Ale aplikacja z zadania 1 łączy się z serwerem API, program pocztowy z serwerem poczty, przeglądarka z nowym sklepem: nikt nie porówna fingerprintu, nikt nie odpowie yes. Pierwsze połączenie to właśnie moment, w którym atakujący na drodze wygrywa. Program musi znać właściwy klucz od razu.}
+\end{frame}
+
+\samedot
+\begin{frame}{Recall: key pairs and signatures}
+  \vfill
+  \bigdef{\textbf{Key pair}: a public key, which anybody may see, and a private key, which only its owner has.}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{\textcolor{sAmberText}{\faPen}\ Signing}{only the owner of the private key can make a signature over some data}
+    \column{0.48\textwidth}
+      \stepbox{\textcolor{sViolet}{\faKey}\ Checking}{anybody checks it with the public key; if the data changed by one bit, it does not fit}
+  \end{columns}
+  \vfill
+  \keymsg{A signature proves: the owner of this private key signed exactly these bytes.}
+  \say{Przypomnienie, bo zaraz będzie potrzebne dwa razy: przy certyfikacie i przy podpisie serwera w handshake'u. Para kluczy: publiczny może zobaczyć każdy, prywatny ma tylko właściciel. Podpis robi tylko właściciel klucza prywatnego, a sprawdza go każdy kluczem publicznym; zmiana jednego bitu danych psuje podpis.}
+\end{frame}
+
+\samedot
+\begin{frame}{A third party vouches for the key: a certificate}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \cert{c}{0,1}{sTeal}{5cm}{certificate: shop.example}{%
+        \textbf{Name:}\ shop.example\\[2pt]
+        \textbf{Public key:}\ \fcolorbox{sViolet}{sViolet!12}{\faKey\ the shop's key}\\[2pt]
+        \textcolor{sBrown}{\faStamp\ signed by Trusty CA}}
+      \node[draw=sIndigo, thick, dashed, rounded corners=4pt, minimum width=4.4cm, minimum height=1.8cm] (br) at (8,0) {};
+      \node[font=\scriptsize\bfseries, text=sIndigo, anchor=south west] at (br.north west) {\faLaptop\ the program};
+      \node[pubk, align=left] at (8,0) {\textcolor{sBrown}{\faLandmark}\ the CAs it trusts:\\ Trusty CA, \ldots};
+      \draw[data] (br.west) to node[above, font=\scriptsize, text=nInk] {checks} (c.east |- br.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering A \textbf{certificate} says: ``this name has this public key'', signed by a \textbf{certificate authority (CA)}.\\ The system or the program comes with a list of CAs it trusts.\par}
+  \keymsg{Instead of ``yes/no'', a CA that the program already trusts vouches for the key.}
+  \say{Rozwiązanie: ktoś trzeci sprawdza klucz za nas. Certyfikat to dokument ,,ta nazwa ma ten klucz publiczny'', podpisany przez urząd certyfikacji, CA. Przeglądarka (albo system) ma od producenta listę CA, którym ufa. Jak CA sprawdza nazwę, łańcuch certyfikatów, odwoływanie: to osobny temat; tu wystarczą te dwa zdania.}
+\end{frame}
+
+\samedot
+\begin{frame}{TLS: a protective layer under any protocol}
+  \bigdef{\textbf{TLS} (Transport Layer Security): a protective layer under any protocol (web, mail, databases, APIs):\\ \textbf{secrecy}, \textbf{integrity} (a change on the way is noticed) and \textbf{the right server} (proved with a certificate).}
+  \vfill
+  % CHECKED 2026-12-01 (fact-check): SSL 2.0 1995, SSL 3.0 1996, TLS 1.0 1999 (RFC 2246), 1.1 2006, 1.2 2008, 1.3 August 2018 (RFC 8446)
+    \begin{center}
+    \begin{tikzpicture}[x=0.45cm]
+      \draw[nInk, very thick, -{Stealth}] (0,0) -- (25,0);
+      \foreach \y/\lab in {1995/1995\,{,}\,96, 1999/1999, 2006/2006, 2008/2008, 2018/2018} {
+        \pgfmathsetmacro{\xx}{\y-1994}
+        \draw[nInk, thick] (\xx,-0.12) -- (\xx,0.12);
+        \node[font=\tiny, text=nInk, below=3pt] at (\xx,-0.1) {\lab};
+      }
+      \node[hw, font=\scriptsize, text=nLine] at (1.5,0.75) {SSL 2.0, 3.0 (Netscape)};
+      \node[hw, font=\scriptsize, text=nLine] at (8.5,0.75) {TLS 1.0, 1.1};
+      \node[hw, font=\scriptsize] at (14,0.75) {TLS 1.2};
+      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=3pt, font=\scriptsize\bfseries, text=nInk] at (24,0.75) {TLS 1.3};
+      \node[font=\tiny, text=nInk] at (5,1.35) {\nok\ all four withdrawn (TLS 1.0 and 1.1 in 2021)};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small The old name SSL is still common (``SSL certificate''); today it always means TLS.\par}
+  \say{TLS daje każdemu połączeniu trzy rzeczy: tajemnicę (czyta tylko druga strona), integralność (zmiana po drodze zostaje wykryta) i właściwy serwer (serwer dowodzi tożsamości certyfikatem). SSH daje to samo przy zdalnym logowaniu, ale z TOFU zamiast certyfikatu. Historia: Netscape zrobił SSL 2.0 w 1995 i SSL 3.0 w 1996, potem standard przejął IETF pod nazwą TLS: 1.0 (1999), 1.1 (2006), 1.2 (2008), 1.3 (sierpień 2018). SSL i TLS 1.0 i 1.1 są dziś wycofane; dziś używa się 1.2 i 1.3, a my będziemy mówić o 1.3. Stara nazwa SSL żyje w języku: ,,certyfikat SSL''.}
+\end{frame}
+
+% ======================================================================
+\section{TLS as a black box}
+% ======================================================================
+
+\begin{frame}{HTTP over TLS: HTTPS}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[draw=nInk, thick, fill=nFill, rounded corners=4pt, minimum width=7cm, minimum height=2.6cm] (out) at (0,0) {};
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=north west] at (out.north west) {\faLock\ TLS: outside, only noise};
+      \node[draw=nLine, thick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, text=nInk, align=left] (in) at (0,-0.3) {POST /login HTTP/1.1\\ \ldots\\ \{"user": "alice", "password": "cat123"\}};
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=south west] at (in.north west) {HTTP inside};
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk, anchor=west] at (4.6,0) {https://shop.example};
+      \node[font=\scriptsize, text=nInk, anchor=north west] at (4.6,-0.4) {port 443};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering The program sends the same HTTP requests, inside a TLS connection: this is \textbf{HTTPS},\\ port 443 instead of 80. The attacker on the path sees only noise.\par}
+  \say{HTTPS to nie nowy protokół: to te same żądania HTTP co w zadaniu 1, tylko włożone do połączenia TLS. Koperta w kopercie: w środku HTTP z hasłem i tokenem, na zewnątrz TLS, więc po drodze widać tylko szum. Port 443 zamiast 80. Inne protokoły robią to samo: następny slajd.}
+\end{frame}
+
+\samedot
+\begin{frame}{TLS under other protocols}
+  \vfill
+  \begin{center}
+    \small
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{What} & \textbf{Without TLS} & \textbf{With TLS}\\ \midrule
+      web pages, APIs & HTTP, port 80 & HTTPS, port 443\\
+      reading mail & IMAP, port 143 & IMAPS, port 993\\
+      sending mail & SMTP, port 25 & SMTP with TLS, port 465\\
+      a database (PostgreSQL) & port 5432 & the same port, TLS switched on at the start\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  {\centering The protocol inside stays the same; TLS only wraps it. The program asks its library for TLS,\\ as \texttt{client.py} in Task 2 will do.\par}
+  \keymsg{TLS is one protective layer that every protocol can use.}
+  \say{TLS nie jest tylko dla stron WWW. Ta sama warstwa pod pocztą (IMAPS 993, SMTP z TLS 465; także STARTTLS na 587, gdzie połączenie zaczyna się jawnie i przełącza na TLS), pod bazami danych (PostgreSQL włącza TLS na tym samym porcie na początku połączenia), pod API aplikacji. Protokół w środku się nie zmienia. Program prosi bibliotekę o TLS, tak jak nasz client.py w zadaniu 2 poprosi moduł ssl.}
+\end{frame}
+
+\begin{frame}{Task 2: what the attacker sees over TLS}
+  \vfill
+  \taskgoal{connect a small TLS client in Python to the shop's server through the attacker: what does the program learn, and what does the attacker see?}
+  \taskready{\texttt{shop\_https.py} with a certificate from a test CA (\texttt{ca.pem}), \texttt{attacker\_relay.py}; \texttt{client.py} to fill in.}
+  \vfill
+  \opentask{Task2}{about 10 minutes}
+  \vfill
+  \say{Około 10 minut. Serwer TLS na 8443, atakujący na 9443. client.py z TODO: kontekst z ca.pem, wrap\_socket z nazwą, wersja, cipher suite (to pojęcie wyjaśnimy za chwilę: nazwa zestawu algorytmów), nazwy z certyfikatu, żądanie GET. Potem zła nazwa (bank.localhost). Przeglądarka jako dodatkowy krok: ostrzega, bo nie zna testowego CA. Zapytać przed: czy atakujący zobaczy cokolwiek czytelnego?}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 2: what we saw}
+  % CHECKED 2026-12-01: Task2/solution/client.py through attacker_relay.py 9443 8443 (python3 3.12, OpenSSL 3.0.13)
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      {\small\textbf{The attacker's window}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[attacker] client -> server, 517 bytes:
+  ...........T.........i...:)..
+  ...=.<.5./.....u.........`localhost`...
+[attacker] server -> client, 811 bytes:
+  .z...v...g....F.U..J.c.....q.....
+\end{termout}
+    \column{0.47\textwidth}
+      {\small\textbf{client.py}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+version: TLSv1.3
+cipher suite: TLS_AES_256_GCM_SHA384
+names in the certificate:
+  (('DNS', 'shop.localhost'),
+   ('DNS', 'localhost'))
+first line of the answer:
+  HTTP/1.0 200 OK
+\end{termout}
+  \end{columns}
+  {\centering\small With \texttt{bank.localhost}: \texttt{certificate rejected: Hostname mismatch}.\\ The name stays visible on purpose: one IP address hosts many websites,\\ so the server must learn the name before it sends a certificate.\par}
+  \keymsg{The attacker sees only the server's name; the client checks the certificate and the name.}
+  \say{Wynik sprawdzony. W oknie atakującego czytelna jest tylko nazwa localhost w pierwszej wiadomości klienta; reszta, z żądaniem i odpowiedzią, to szum. Dlaczego nazwa jest jawna: jeden adres IP często obsługuje wiele stron, więc serwer musi poznać nazwę, zanim wyśle certyfikat; to się nazywa SNI. Python wynegocjował TLS 1.3 i zestaw TLS\_AES\_256\_GCM\_SHA384. Z nazwą bank.localhost klient odrzuca certyfikat: jest ważny i podpisany przez zaufane CA, ale dla innej nazwy.}
+\end{frame}
+
+% ======================================================================
+\section{Inside TLS}
+% ======================================================================
+
+\begin{frame}{The handshake in four steps}
+  \bigdef{\textbf{Handshake}: the conversation at the start of a TLS connection;\\ at its end, both sides have the same keys and the client knows who the server is.}
+  \vfill
+  \begin{center}\scalebox{0.75}{\hs{0}}\end{center}
+  \say{Teraz środek TLS 1.3, na poziomie protokołu, bez bajtów. Handshake to rozmowa na początku połączenia. Cztery kroki: uzgodnić algorytmy, uzgodnić wspólny sekret, serwer udowadnia, kim jest, obie strony sprawdzają, że nic nie zmieniono. Potem idą dane w rekordach. Ten jeden rysunek wypełniamy krok po kroku.}
+\end{frame}
+
+\samedot
+\begin{frame}{Step 1: agree on the algorithms}
+  \begin{center}\scalebox{0.75}{\hs{1}}\end{center}
+  {\centering\small The client and the server may know different algorithms: the client sends the list it knows, the server picks one.\par}
+  \bigdef{\textbf{Cipher suite}: the name of a set of algorithms that both sides use, e.g.\ \texttt{TLS\_AES\_128\_GCM\_SHA256}.}
+  \say{Krok 1. Problem: klient i serwer mogą znać różne algorytmy, starsze i nowsze. Rozwiązanie: klient wysyła w ClientHello listę zestawów, które zna, a serwer w ServerHello wybiera jeden. Zestaw algorytmów ma jedną nazwę: cipher suite. Jak czytać taką nazwę: następny slajd.}
+\end{frame}
+
+\begin{frame}{Reading a cipher suite}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \tikzset{part/.style={font=\ttfamily\large, text=nInk, inner sep=1pt, anchor=west}}
+      \node[part] (a) at (0,0) {TLS\_};
+      \node[part] (b) at (a.east) {AES\_128\_GCM};
+      \node[part] (c) at (b.east) {\_SHA256};
+      \foreach \nn/\tt in {b/{the cipher for the data: AES, 128-bit key, GCM (an AEAD: encrypts and checks)}, c/{the hash: to make keys, in Finished}} {
+        \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-2pt]\nn.south west) -- ([yshift=-2pt]\nn.south east);
+      }
+      \node[font=\scriptsize, text=nInk, anchor=north east, text width=4.6cm, align=right] at ([yshift=-0.3cm]b.south east) {the cipher for the data: AES with a 128-bit key in GCM mode, an AEAD (encrypts and checks integrity)};
+      \node[font=\scriptsize, text=nInk, anchor=north west, text width=3.6cm] at ([yshift=-0.3cm,xshift=0.25cm]c.south west) {the hash function that TLS uses inside the handshake};
+      \draw[decorate, decoration={brace, amplitude=4pt}, nLine, thick] ([yshift=2pt]a.north west) -- ([yshift=2pt]a.north east);
+      \node[font=\scriptsize, text=nInk, anchor=south] at ([yshift=0.3cm]a.north) {the protocol};
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at (-0.3,0) {TLS 1.3};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \tikzset{part/.style={font=\ttfamily\normalsize, text=nInk, inner sep=1pt, anchor=west}}
+      \node[part] (a) at (0,0) {TLS\_};
+      \node[part] (b) at (a.east) {ECDHE};
+      \node[part] (c) at (b.east) {\_RSA};
+      \node[part] (d) at (c.east) {\_WITH\_AES\_128\_GCM\_SHA256};
+      \foreach \nn in {b, c} \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-2pt]\nn.south west) -- ([yshift=-2pt]\nn.south east);
+      \node[font=\scriptsize, text=nInk, anchor=north east] at ([yshift=-0.3cm, xshift=0.3cm]b.south) {a key agreement (step 2)};
+      \node[font=\scriptsize, text=nInk, anchor=north west] at ([yshift=-0.75cm, xshift=-0.2cm]c.south) {the server signs with an RSA key};
+      \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-2pt, xshift=0.75cm]d.south west) -- ([yshift=-2pt]d.south east);
+      \node[font=\scriptsize, text=nInk, anchor=north] at ([yshift=-0.3cm, xshift=0.4cm]d.south) {as in TLS 1.3};
+      \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at (-0.3,0) {TLS 1.2};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small In TLS 1.3 the name lists only the cipher and the hash: the key agreement is always the same kind (step 2).\par}
+  \say{Rozkładamy nazwę. W TLS 1.3: AES\_128\_GCM to szyfr danych (AES z kluczem 128 bitów w trybie GCM, czyli AEAD: szyfruje i sprawdza integralność), SHA256 to funkcja skrótu, której TLS używa w handshake'u (do wyprowadzania kluczy i do sprawdzenia rozmowy; oba za chwilę). TLS\_ na początku to po prostu nazwa protokołu. W TLS 1.2 nazwa była dłuższa, bo opisywała też wymianę klucza i podpis: ECDHE (uzgadnianie klucza jawnie ze świeżymi połówkami: każda strona wysyła publiczną połowę, obie liczą ten sam sekret), RSA (serwer podpisuje kluczem RSA). W TLS 1.2 bywały też zestawy TLS\_RSA\_WITH\_..., bez ECDHE: wtedy klient szyfrował sekret kluczem RSA serwera, wrócimy do tego na końcu. TLS 1.3 ma tylko pięć zestawów.}
+\end{frame}
+
+\begin{frame}{Task 3 (on paper): which cipher suites are fine?}
+  \vfill
+  \begin{center}
+    \small
+    \begin{tabular}{@{}cl@{\qquad}cl@{}}
+      \bigbadge{1} & \texttt{TLS\_AES\_128\_GCM\_SHA256} & \bigbadge{4} & \texttt{TLS\_ECDHE\_RSA\_WITH\_NULL\_SHA}\\[3pt]
+      \bigbadge{2} & \texttt{TLS\_CHACHA20\_POLY1305\_SHA256} & \bigbadge{5} & \texttt{TLS\_RSA\_EXPORT\_WITH\_RC4\_40\_MD5}\\[3pt]
+      \bigbadge{3} & \texttt{TLS\_RSA\_WITH\_RC4\_128\_SHA} & &
+    \end{tabular}
+  \end{center}
+  \vfill
+  {\centering\small For each name: fine or not, and why?\par}
+  {\centering\footnotesize \textbf{CHACHA20\_POLY1305}: an AEAD cipher, like AES-GCM. \textbf{RC4}: a stream cipher from 1987; its output has known patterns.\\ \textbf{NULL}: the data is not encrypted. \textbf{EXPORT}, \textbf{40}: a 40-bit key, from the export rules of the 1990s.\\ \textbf{MD5}: a hash function from 1992; collisions can be found. \textbf{RSA\_WITH}: the client sends the secret encrypted with the server's RSA key.\par}
+  \onpaper{about 5 minutes}
+  \say{Na kartce, ok. 5 minut. Dla każdej nazwy: w porządku czy nie, i dlaczego, jednym zdaniem. Słowniczek mówi tylko, czym jest każda część; ocena należy do studentów. Wskazówka, jeśli trzeba: ile kluczy 40-bitowych da się sprawdzić po kolei?}
+\end{frame}
+
+\samedot
+\begin{frame}{Task 3: what we saw}
+  \vfill
+  \begin{center}
+    \small
+    \begin{tabular}{@{}cll@{}}
+      \toprule
+      & & \textbf{Why}\\ \midrule
+      \bigbadge{1} & \ok\ fine & TLS 1.3: AES-GCM, an AEAD cipher\\[2pt]
+      \bigbadge{2} & \ok\ fine & TLS 1.3: ChaCha20-Poly1305, an AEAD cipher\\[2pt]
+      \bigbadge{3} & \nok\ not fine & RC4: its known patterns let an attacker recover parts of the data\\[2pt]
+      \bigbadge{4} & \nok\ not fine & NULL: everything goes in clear text\\[2pt]
+      \bigbadge{5} & \nok\ not fine & a 40-bit key can be found by trying all of them; also RC4 and MD5\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  \keymsg{Two of five are fine, and both are TLS 1.3 suites: TLS 1.3 has none of the others.}
+  \say{Dwie w porządku, trzy nie. RC4: znane wzorce w strumieniu pozwalają odzyskać części danych (zakazany we wszystkich wersjach TLS od 2015, RFC 7465). NULL: brak szyfrowania. EXPORT 40: klucz 40-bitowy da się znaleźć, sprawdzając wszystkie (to około biliona prób); ataki FREAK i Logjam (2015) zmuszały stare serwery do takich zestawów. RSA\_WITH, czyli klient wysyła sekret zaszyfrowany kluczem RSA serwera: do tego wrócimy na końcu (forward secrecy). TLS 1.3 nie ma żadnej z tych złych nazw.}
+\end{frame}
+
+\begin{frame}{Step 2: agree on a shared secret}
+  \begin{center}\scalebox{0.75}{\hs{2}}\end{center}
+  {\centering A \textbf{key-agreement algorithm}, in TLS 1.3 usually \textbf{X25519}: each side sends only a public half,\\ and both compute the same secret. The attacker on the path sees both halves, but cannot compute it.\par}
+  \keymsg{A shared secret alone does not say who is on the other side: someone in the middle could swap the halves.}
+  \say{Krok 2. Klient wysyła swoją publiczną połowę już w ClientHello, serwer swoją w ServerHello. Z własnej losowej liczby i cudzej połowy obie strony liczą ten sam sekret; atakujący, który widzi obie połowy, go nie policzy. X25519 to nazwa algorytmu; jak działa, było przy krzywych eliptycznych, tu wystarczy, co daje. Ważne: atakujący w środku mógłby podmienić obie połówki i mieć osobny sekret z każdą stroną. Dlatego krok 3.}
+\end{frame}
+
+\samedot
+\begin{frame}{From one secret to many keys}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[privk, font=\small, align=center] (s) at (0,0) {one shared secret\\ \scriptsize bits not evenly random};
+      \node[hwmain, minimum width=2.4cm, minimum height=1cm] (h) at (4.2,0) {HKDF};
+      \node[privk, font=\small, align=center] (k) at (8.6,0) {independent keys\\ \scriptsize each with one job};
+      \draw[data] (s.east) -- (h.west); \draw[data] (h.east) -- (k.west);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Why not use the secret itself as the key? Its bits are not evenly random, and TLS needs\\ several independent keys: one per direction, separate ones for the handshake and the data.\\ A \textbf{key derivation function}, in TLS \textbf{HKDF}, makes all of them from the one secret, on both sides.\par}
+  \say{Z uzgodnienia klucza wychodzi jeden sekret, którego bity nie są równomiernie losowe (to punkt na krzywej). A potrzebujemy kilku niezależnych kluczy, każdy do jednej roboty: osobno dla każdego kierunku (obie strony liczą rekordy od zera, więc jeden klucz dla obu kierunków powtórzyłby nonce) i osobno dla handshake'u i dla danych. Robi to funkcja wyprowadzania kluczy, HKDF. Do HKDF wchodzi też skrót dotychczasowej rozmowy, więc klucze należą do tej jednej rozmowy. Kluczy nikt nie wysyła.}
+\end{frame}
+
+\samedot
+\begin{frame}{From here on, everything is encrypted}
+  \begin{center}\scalebox{0.75}{\hs{6}}\end{center}
+  {\centering In TLS 1.3 everything after the two Hello messages is encrypted, also the certificate:\\ the attacker on the path does not see which certificate the server sends.\\ The server's name still shows in the client's first message (Task 2).\par}
+  \say{Od tego miejsca wszystko jest szyfrowane kluczami handshake'u, także certyfikat serwera: atakujący na drodze nie widzi, jaki certyfikat przyszedł. Nazwa serwera i tak jest widoczna w pierwszej wiadomości klienta (zadanie 2). W TLS 1.2 certyfikat szedł jawnie.}
+\end{frame}
+
+\begin{frame}{But a certificate is public}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \devnode{br}{0,0}{sIndigo}{\faLaptop}{the program}
+      \attackernode{at}{5,0}
+      \servernode{shop}{10,0}{the real shop}
+      \draw[msg] (9.3,0) to node[above, font=\scriptsize, text=nInk] {anybody can download it} (5.7,0);
+      \draw[msg] (4.3,0) to node[above, font=\scriptsize, text=nInk] {``this is my certificate''} (0.7,0);
+      \node[draw=sTeal, thick, fill=white, rounded corners=2pt, font=\scriptsize, text=nInk] at (7.5,-0.45) {\textcolor{sTeal}{\faCertificate}\ shop.example};
+      \node[draw=sTeal, thick, fill=white, rounded corners=2pt, font=\scriptsize, text=nInk] at (2.5,-0.45) {\textcolor{sTeal}{\faCertificate}\ shop.example};
+      \node[text=AccentOrange, font=\Large\bfseries] at (-1,0.4) {?};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering The encryption hides it only on the way: anybody can connect to the shop,\\ download its certificate and send it on as his own.\\[3pt] \large What can the attacker \textbf{not} do?\par}
+  \say{Szyfrowanie ukrywa certyfikat tylko po drodze. Certyfikat i tak jest publiczny: każdy może go pobrać od prawdziwego sklepu i przesłać dalej jako swój. Pytanie do sali: czego atakujący nie umie? Podpisać czegoś kluczem prywatnym, którego nie ma.}
+\end{frame}
+
+\begin{frame}{Step 3: the server proves who it is}
+  \begin{center}\scalebox{0.75}{\hs{3}}\end{center}
+  {\centering\small The server sends its certificate, then \textbf{signs the conversation so far} with the certificate's private key.\\ Both public halves are in it: swapped halves break the signature.\par}
+  \keymsg{The certificate says who owns the key; the signature proves the server has the key now.}
+  \say{Krok 3. Serwer wysyła certyfikat (wiadomość Certificate), a potem podpisuje całą dotychczasową rozmowę kluczem prywatnym pasującym do certyfikatu (wiadomość CertificateVerify). Klient sprawdza: czy CA z jego listy podpisało certyfikat, czy nazwa się zgadza, czy certyfikat jest ważny, i czy podpis nad rozmową pasuje do klucza z certyfikatu. W rozmowie są obie połówki X25519, więc podmiana połówek psuje podpis. Skopiowany certyfikat bez klucza prywatnego nic atakującemu nie daje. Co klient sprawdza i co mówi, gdy coś nie pasuje: zadanie 4.}
+\end{frame}
+
+\begin{frame}{Step 4: nothing was changed: Finished}
+  \begin{center}\scalebox{0.75}{\hs{4}}\end{center}
+  {\centering Each side sends \textbf{Finished}: a check value over the whole conversation, made with a key from the shared secret.\\ It proves that both computed the same keys and that nobody changed a message on the way.\par}
+  \say{Krok 4. Każda strona wysyła Finished: wartość kontrolną (MAC, znacznik, który umie zrobić tylko ktoś z kluczem) nad całą rozmową, kluczem wyprowadzonym ze wspólnego sekretu. Dowodzi, że obie strony policzyły te same klucze i że nikt nie zmienił wiadomości po drodze. Finished klienta to jedyny dowód klienta dla serwera.}
+\end{frame}
+
+\samedot
+\begin{frame}{The whole handshake}
+  \vfill
+  \begin{center}\scalebox{0.75}{\hs{5}}\end{center}
+  \vfill
+  \keymsg{Algorithms, a shared secret, the right server, nothing changed: then the data.}
+  \say{Cały rysunek. Krok 1: algorytmy. Krok 2: wspólny sekret, z niego HKDF robi klucze. Krok 3: certyfikat mówi, czyj jest klucz, podpis nad rozmową dowodzi, że serwer ma go teraz. Krok 4: Finished, nic nie zmieniono. Potem dane w rekordach. Całość to jedna wymiana tam i z powrotem przed pierwszymi danymi.}
+\end{frame}
+
+\begin{frame}{The next connection is faster: resumption}
+  \vfill
+  \stepbox{The problem}{an app opens a new connection to the same server many times a day; the whole handshake each time, with the certificate and the signature, costs time}
+  \stepbox{What TLS 1.3 does}{at the end of a connection the server gives the client a \textbf{ticket}: a secret for the next time. The next handshake uses it instead of the certificate}
+  \stepbox{And still a fresh secret}{normally the client and the server also send new X25519 halves, so each connection still gets its own new secret}
+  \vfill
+  \keymsg{A ticket from the last connection replaces the certificate check, not the fresh key agreement.}
+  \say{Wznowienie sesji (resumption). Serwer na końcu połączenia daje klientowi bilet (session ticket) z sekretem na następny raz (w TLS 1.3 to tzw. PSK, pre-shared key). Następny handshake używa tego sekretu zamiast certyfikatu i podpisu. Zwykle obie strony wysyłają też nowe połówki X25519, więc każde połączenie ma nowy sekret (to ważne przy forward secrecy, na końcu wykładu); tryb tylko z biletem, bez nowych połówek, jest dozwolony, ale słabszy.}
+\end{frame}
+
+\samedot
+\begin{frame}{0-RTT: data in the very first message}
+  \vfill
+  \stepbox{The idea}{with a ticket, the client may send data at once, together with ClientHello, before any answer: \textbf{0-RTT} (zero round trips)}
+  \stepbox{The catch}{the attacker on the path can record this first message and \textbf{send it again}; the server cannot tell the copy from the original}
+  \stepbox{So}{only for requests that may safely happen twice (``show the page''), never for ``pay 100 euro''}
+  \vfill
+  \keymsg{Faster, but the first message can be replayed: servers allow it only for harmless requests.}
+  \say{0-RTT: klient z biletem wysyła dane od razu razem z ClientHello. Szybciej o całą wymianę tam i z powrotem. Cena: atakujący może nagrać tę pierwszą wiadomość i wysłać ją ponownie (replay); serwer nie odróżni kopii. Dlatego serwery przyjmują 0-RTT tylko dla żądań, które można bezpiecznie powtórzyć (np. GET strony), a nie dla płatności. Wiele serwerów po prostu go nie włącza.}
+\end{frame}
+
+\begin{frame}{Task 4: which servers does a TLS client accept?}
+  \vfill
+  \taskgoal{connect one TLS client to five test servers, A to E, and find out which it accepts and why; then see what an attacker gets from an app that checks nothing.}
+  \taskready{\texttt{test\_servers.py} (servers A to E), \texttt{ca.pem}, \texttt{attacker\_relay.py}, \texttt{careless\_app.py}; \texttt{check\_servers.py} to fill in.}
+  \vfill
+  \opentask{Task4}{about 15 minutes}
+  \vfill
+  \say{Około 15 minut. Nic nie piszemy z kryptografii. test\_servers.py uruchamia pięć serwerów TLS, A do E, na portach 8461 do 8465; co jest z nimi nie tak, mają odkryć studenci. check\_servers.py: TODO 1 kontekst z ca.pem, TODO 2 handshake z nazwą localhost, TODO 3 dwa rodzaje błędów. Krok 5: wyłączyć sprawdzanie (dwie linie). Krok 6: careless\_app.py przez attacker\_relay.py, który pokazuje własny certyfikat: atakujący czyta hasło; potem CHECK = True i odmowa.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 4: what we saw}
+  % CHECKED 2026-12-01: Task4/solution/check_servers.py with test_servers.py, attacker_relay.py, careless_app.py (python3 3.12, OpenSSL 3.0.13)
+  \vfill
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
+server A   certificate rejected: Hostname mismatch, certificate is not valid for 'localhost'.
+server B   `accepted, TLSv1.3`
+server C   certificate rejected: certificate has expired
+server D   handshake failed: TLSV1_ALERT_PROTOCOL_VERSION
+server E   certificate rejected: unable to get local issuer certificate
+\end{termout}
+  \vfill
+  {\centering\small A: a certificate for another name. \ C: valid only in 2024. \ D: speaks only TLS 1.0 and 1.1. \ E: an unknown CA.\par}
+  \keymsg{A client accepts a server only if a trusted CA vouches for this name today, over a TLS version that is still safe.}
+  \say{Wynik sprawdzony. Serwer A: poprawny certyfikat od zaufanego CA, ale dla other.example: certyfikat dowodzi jednej nazwy. B: dobry. C: CA podpisało go tylko na 2024 rok. D: zna tylko TLS 1.0 i 1.1, biblioteka odmawia, zanim sprawdzi certyfikat. E: podpisany przez CA spoza ca.pem; każdy może zrobić taki certyfikat. Okno serwerów pokazuje, że klient mówi serwerowi, dlaczego odchodzi (krótki komunikat alert).}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{A client that checks nothing}
+  % CHECKED 2026-12-01: Task4, careless_app.py (CHECK = False) through attacker_relay.py (python3 3.12)
+  \begin{columns}[T,onlytextwidth]
+    \column{0.42\textwidth}
+      \stepbox{Two lines ``for a test''}{\texttt{check\_hostname = False}\\ \texttt{verify\_mode = CERT\_NONE}\\ and the client accepts \textbf{any} certificate, also the attacker's own (Task 4, steps 5 and 6)}
+    \column{0.54\textwidth}
+      {\small\textbf{The attacker's window}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+[attacker] the client accepted MY certificate
+[attacker] client -> server, 87 bytes,
+           in plain text:
+      POST /login HTTP/1.0
+      ...
+      `user=alice&password=cat123`
+\end{termout}
+  \end{columns}
+  \vfill
+  {\centering The app says ``connected over TLSv1.3'': the connection is encrypted, but with the attacker.\par}
+  \keymsg{Encryption without checking the certificate protects against nobody on the path.}
+  \say{Wynik sprawdzony. Częsty błąd w prawdziwych aplikacjach: programista wyłącza sprawdzanie ,,na chwilę'', bo testowy serwer ma certyfikat bez zaufanego CA, i zapomina. W bibliotekach wygląda to podobnie (verify=False w requests, CERT\_NONE w ssl). Badanie aplikacji na Androida (Fahl i in., ACM CCS 2012): analiza statyczna znalazła kod potencjalnie podatny w 1074 z 13 500 popularnych aplikacji (8 procent), a ręczny audyt potwierdził atak w 41 ze 100 wybranych. Atakujący robi własny certyfikat na nazwę serwera i siedzi w środku: dwa połączenia TLS, w środku czysty tekst.}
+\end{frame}
+
+\samedot
+\begin{frame}{An app that knows its server: pinning}
+  \vfill
+  \stepbox{The problem}{the system trusts every CA on its list of root certificates; if one of them is tricked into signing a certificate for the shop's name, every check passes}
+  \stepbox{It happened}{DigiNotar, a Dutch CA, was broken into in 2011; fake certificates for google.com were used against users in Iran}
+  \stepbox{What an app can do}{its programmer builds the server's public key (or its hash) into the app: the app trusts \textbf{one key}, whatever CA signed it. The price: a new server key needs a new version of the app}
+  \vfill
+  \keymsg{Pinning: the app trusts one key, not every CA on the list.}
+  \say{Aplikacja ma przewagę nad przeglądarką: łączy się zawsze z tym samym serwerem. Może więc mieć wbudowany klucz serwera (albo jego skrót) i przyjąć tylko ten klucz. Chroni przed CA, które wydało certyfikat komuś niepowołanemu: DigiNotar (Holandia) został włamany w 2011, fałszywe certyfikaty dla google.com użyto przeciw użytkownikom w Iranie; Chrome miał wbudowany klucz Google i to wykrył. Cena: zmiana klucza wymaga nowej wersji aplikacji, a błąd blokuje wszystkich użytkowników; dlatego przeglądarki wycofały pinning w nagłówkach HTTP (HPKP, usunięte z Chrome 72 w styczniu 2019).}
+\end{frame}
+
+\begin{frame}{Records: the data in small boxes}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[hw, font=\small, minimum width=3cm] (d) at (0,0) {the data};
+      \foreach \k/\x in {0/4.6, 1/7.2, 2/9.8} {
+        \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, align=center, minimum width=2.2cm] (r\k) at (\x,0) {\faLock\ record \k};
+      }
+      \draw[data] (d) -- (r0);
+      \draw[data] (r0) -- (r1); \draw[data] (r1) -- (r2);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering After the handshake the data goes in \textbf{records}. Each is encrypted with an \textbf{AEAD} cipher\\ (AES-GCM or ChaCha20-Poly1305): it encrypts and at once detects any change.\par}
+  \say{Po handshake'u dane idą w rekordach, kawałkach do 16 KB. Każdy rekord jest szyfrowany szyfrem AEAD, czyli takim, który szyfruje i od razu wykrywa każdą zmianę. TLS 1.3 zna AES-GCM i ChaCha20-Poly1305. Format rekordu pomijamy.}
+\end{frame}
+
+\samedot
+\begin{frame}{A new nonce for every record}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \k/\x in {0/0, 1/3.4, 2/6.8} {
+        \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, minimum width=2.2cm] (r\k) at (\x,0) {\faLock\ record \k};
+        \node[hw, font=\scriptsize, anchor=north] at ([yshift=-0.35cm]r\k.south) {nonce from the number \k};
+      }
+      \node[font=\scriptsize, text=nInk, anchor=west] at (8.2,0) {\ldots};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering \textbf{Nonce}: a number that must never repeat with the same key. Both sides count the records,\\ from 0 for each key, and make the nonce from the count: it is never sent and never repeats.\par}
+  \keymsg{A lost, repeated or reordered record has the wrong number, so it is rejected.}
+  \say{AES-GCM i ChaCha20-Poly1305 potrzebują nonce: liczby, która z tym samym kluczem nigdy nie może się powtórzyć. TLS robi nonce z numeru rekordu (i stałej wartości z HKDF); numeracja zaczyna się od zera dla każdego klucza. Obie strony liczą same, więc nonce nie trzeba wysyłać. Zgubiony, powtórzony albo przestawiony rekord ma zły numer i odpada.}
+\end{frame}
+
+% ======================================================================
+\section{Attacks}
+% ======================================================================
+
+\begin{frame}{Alice types shop.example, not https://}
+  \vfill
+    \begin{center}
+    \begin{tikzpicture}
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk] (bar) at (0,0.9) {shop.example\textcolor{AccentOrange}{|}};
+      \devnode{br}{0,-0.5}{sIndigo}{\faGlobe}{Alice's browser}
+      \servernode{shop}{10,-0.5}{the shop}
+      \draw[msg] (0.7,-0.1) to node[above, font=\scriptsize\ttfamily, text=nInk] {\bigbadge{1}\ GET http://shop.example/\ \ (plain HTTP)} (9.3,-0.1);
+      \draw[msg] (9.3,-0.6) to node[above, font=\scriptsize\ttfamily, text=nInk] {\bigbadge{2}\ 301: go to https://shop.example/} (0.7,-0.6);
+      \draw[msg] (0.7,-1.1) to node[below, font=\scriptsize, text=nInk] {\bigbadge{3}\ \faLock\ TLS starts} (9.3,-1.1);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Without \texttt{https://} the browser starts with plain HTTP;\\ the shop answers ``go to https://'' and only then TLS starts.\par}
+  \keymsg{The very first request goes without TLS.}
+  \say{Opowiadam sytuację jeszcze raz: Alice w sieci, którą kontroluje atakujący; sklep ma już HTTPS. Ale Alice nie wpisuje https://, tylko shop.example. Przeglądarka zaczyna wtedy od zwykłego HTTP na porcie 80, sklep odpowiada przekierowaniem 301 na https://, i dopiero wtedy rusza TLS. Pierwsza prośba idzie bez ochrony.}
+\end{frame}
+
+\samedot
+\begin{frame}{Stripping HTTPS, step 1}
+  \vfill
+    \begin{center}\scalebox{1.05}{\strip{1}}\end{center}
+  \vfill
+  {\centering Alice's first request, in plain HTTP, reaches the attacker.\par}
+  \say{Seria trzech kroków na jednym rysunku. Atak nazywa się SSL stripping (SSL to dawna nazwa TLS; Moxie Marlinspike, Black Hat DC 2009, narzędzie sslstrip). Krok 1: atakujący ma kontrolę nad routerem po drodze, więc pierwsza, jawna prośba Alice trafia do niego.}
+\end{frame}
+
+\samedot
+\begin{frame}{Stripping HTTPS, step 2}
+  \vfill
+    \begin{center}\scalebox{1.05}{\strip{2}}\end{center}
+  \vfill
+  {\centering The attacker talks HTTPS to the shop and plain HTTP to Alice.\\ He changes every \texttt{https://} in the pages into \texttt{http://}.\par}
+  \say{Krok 2: atakujący nie przekazuje Alice przekierowania na https. Sam łączy się ze sklepem po HTTPS (sklep jest prawdziwy, certyfikat w porządku) i odsyła Alice stronę po zwykłym HTTP, zamieniając każde https:// na http://. Przeglądarka Alice nigdy nie zaczyna TLS, więc nie ma czego sprawdzać: żadnego ostrzeżenia o certyfikacie.}
+\end{frame}
+
+\samedot
+\begin{frame}{Stripping HTTPS, step 3}
+  \vfill
+    \begin{center}\scalebox{1.05}{\strip{3}}\end{center}
+  \vfill
+  {\centering Alice logs in over plain HTTP. The attacker reads the password,\\ and sends it on to the shop over HTTPS. The only sign: no padlock.\par}
+  \keymsg{TLS cannot protect a connection that never starts TLS.}
+  \say{Krok 3: Alice wysyła formularz po HTTP. Atakujący czyta hasło i przekazuje je sklepowi po HTTPS, więc sklep też niczego nie zauważa. Jedyny ślad: w pasku adresu http:// i brak kłódki; mało kto patrzy. Obrona musi sprawić, żeby przeglądarka w ogóle nie zaczynała od HTTP.}
+\end{frame}
+
+\begin{frame}{HSTS, the problem: the first request}
+  \vfill
+  \stepbox{Without \texttt{https://}, the first request goes as plain HTTP}{and that is the request the attacker strips}
+  \stepbox{New browsers try HTTPS first}{but if HTTPS fails, many quietly fall back to HTTP: the attacker blocks HTTPS, and stripping works again}
+  \vfill
+  \keymsg{The browser must know, before the first request, that this site speaks only HTTPS.}
+  \say{Problem: dopóki przeglądarka zaczyna od zwykłego HTTP, atakujący ma pierwszą prośbę i może zdjąć HTTPS. Nowe przeglądarki próbują najpierw HTTPS, ale gdy HTTPS nie działa, wiele z nich po cichu wraca do HTTP; atakujący blokuje HTTPS i jesteśmy w punkcie wyjścia. Przeglądarka musi wiedzieć z góry, że ta strona mówi tylko HTTPS.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{HSTS, the solution: ``only HTTPS to me''}
+  \vfill
+  \begin{center}\terminal{Strict-Transport-Security: max-age=31536000}\end{center}
+  \vfill
+  {\centering The server says, over HTTPS: ``for one year, talk to me only over HTTPS''. The browser remembers it,\\ and never again sends a plain HTTP request to this name. The first visit ever? A built-in \textbf{preload list}.\par}
+  \keymsg{With HSTS the browser never asks this name over plain HTTP, so there is nothing to strip.}
+  \say{Obrona: HSTS (RFC 6797, 2012). Serwer, rozmawiając już po HTTPS, wysyła nagłówek Strict-Transport-Security z czasem w sekundach (31536000 to rok). Przeglądarka zapamiętuje nazwę i od tej pory sama zamienia http:// na https://, zanim cokolwiek wyśle, a przy błędzie certyfikatu nie pozwala kliknąć ,,dalej''. Nagłówek przyjęty po zwykłym HTTP się nie liczy. Słaby punkt: pierwsza wizyta; dlatego lista preload wbudowana w przeglądarkę (hstspreload.org, lista Chrome; Firefox, Safari i Edge budują z niej swoje).}
+\end{frame}
+
+\begin{frame}{Task 5: strip the shop}
+  \vfill
+  \taskgoal{strip HTTPS from a toy browser's connection; then add HSTS to the browser and run the attack again.}
+  \taskready{\texttt{shop.py} (HTTPS with HSTS, HTTP that redirects), \texttt{strip\_relay.py}, \texttt{toy\_browser.py} without HSTS.}
+  \vfill
+  \opentask{Task5}{about 8 minutes}
+  \vfill
+  \say{Około 8 minut. Trzy uruchomienia toy\_browser.py: w sieci atakującego (--attacker) bez HSTS, w domu (uczy się HSTS, gdy TODO 1 zrobione), znowu w sieci atakującego (TODO 2 zmienia http na https przed wysłaniem). Okno atakującego pokazuje, co dostał. Kod TODO: kilka linii w dwóch funkcjach.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{Task 5: what we saw}
+  % CHECKED 2026-12-01: Task5, shop.py + strip_relay.py + solution/toy_browser.py (python3 3.12)
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+      {\small\textbf{On the attacker's network, without HSTS}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+GET http://shop.localhost/
+  over HTTP (plain text) -> 200
+POST http://shop.localhost/login
+  over HTTP (plain text) -> 303
+The password went over HTTP!
+[attacker] Alice sent:
+  `user=alice&password=cat123`
+\end{termout}
+    \column{0.47\textwidth}
+      {\small\textbf{The same, after one visit at home}\par}
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
+HSTS: shop.localhost is HTTPS only,
+  so https://shop.localhost/ instead
+GET https://shop.localhost/
+  over HTTPS (encrypted) -> 200
+POST https://shop.localhost/login
+  over HTTPS (encrypted) -> 303
+The password went over HTTPS.
+\end{termout}
+  \end{columns}
+  \vfill
+  \keymsg{TLS protects only the connections that use it.}
+  \say{Wynik sprawdzony; linie przełamane, żeby zmieściły się w dwóch kolumnach. Bez HSTS atakujący dostał hasło i cookie (token logowania, który przeglądarka trzyma i wysyła z każdym żądaniem), a toy\_browser przyznaje, że hasło poszło po HTTP. Po jednej wizycie w domu (HSTS zapamiętane w hsts.txt) ta sama sieć z atakującym już nic nie daje: przeglądarka idzie od razu po HTTPS, a okno atakującego jest puste. Gdyby atakujący przechwycił też połączenie HTTPS, nie skończy handshake'u bez klucza prywatnego sklepu.}
+\end{frame}
+
+% ======================================================================
+\section{TLS 1.3 and SSH}
+% ======================================================================
+
+\begin{frame}{Recorded today, read next year?}
+  \vfill
+  \stepbox{\faVideo\ Today}{the attacker records Alice's encrypted connections; he cannot read them}
+  \stepbox{\faKey\ Next year}{he steals the server's private key (a break-in, a bug, a careless backup)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \stepbox{\nok\ Old TLS (RSA key transport)}{the secret of each connection was sent encrypted with the server's key: the stolen key opens \textbf{every recording}}
+    \column{0.48\textwidth}
+      \stepbox{\ok\ TLS 1.3 (fresh X25519 halves)}{every connection had its own secret, thrown away after it; the server's key only signed: he reads \textbf{nothing}}
+  \end{columns}
+  \vfill
+  \bigdef{\textbf{Forward secrecy}: a key stolen tomorrow does not open the conversations of today.}
+  \say{Historia: atakujący nagrywa dziś zaszyfrowane połączenia Alice, nie umie ich odczytać. Za rok kradnie klucz prywatny serwera. W starym TLS (zestawy TLS\_RSA\_WITH) klient wysyłał sekret połączenia zaszyfrowany kluczem RSA serwera, więc skradziony klucz otwiera wszystkie nagrania. W TLS 1.3 każde połączenie ma świeże połówki X25519, wyrzucane po połączeniu; klucz serwera tylko podpisuje, więc jego kradzież pozwala potem udawać serwer, ale nie otwiera starych nagrań. To forward secrecy. TLS 1.3 ze świeżymi połówkami i SSH mają ją zawsze (wyjątki w TLS 1.3: wznowienie samym PSK i 0-RTT).}
+\end{frame}
+
+\samedot
+\begin{frame}{SSH and TLS side by side}
+  \vfill
+  \begin{center}
+    \footnotesize
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+      \toprule
+      & \textbf{SSH} & \textbf{TLS}\\ \midrule
+      Who uses it & a person who logs in to a server & any program: apps, mail, browsers, databases\\[3pt]
+      The shared secret & key agreement, X25519 & the same\\[3pt]
+      The data & an AEAD cipher, messages numbered & the same, in numbered records\\[3pt]
+      The server proves itself & its host key signs the conversation & the key in its certificate signs the conversation\\[3pt]
+      Why the client trusts that key & a person compared the fingerprint at the first connection (TOFU) & a CA from the system's list signed the certificate\\ \bottomrule
+    \end{tabular}
+  \end{center}
+  \vfill
+  \keymsg{The same building blocks; the difference is who vouches for the server's key.}
+  \say{Na koniec oba protokoły obok siebie. Ten sam wspólny sekret z X25519, te same szyfry AEAD z numerowanymi wiadomościami, ta sama idea podpisu serwera nad całą rozmową. Różnica: kto ręczy za klucz serwera. W SSH człowiek porównał fingerprint przy pierwszym połączeniu (TOFU), bo loguje się do kilku znanych serwerów. W TLS ręczy CA z listy systemu, bo programy łączą się z serwerami, których nikt nie sprawdzał. Gdyby ktoś pytał: TLS też umie sprawdzać klienta certyfikatem (mutual TLS), np. między serwerami w firmie.}
+\end{frame}
+
+\end{document}
