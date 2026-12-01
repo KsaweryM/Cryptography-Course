@@ -324,6 +324,10 @@
       \draw[msg] (9.8,-2.6) to node[hw, font=\footnotesize, inner sep=2pt] {CertificateVerify: \textcolor{sAmberText}{\faPen}\ signature over the conversation} (0.2,-2.6);}
     \hsrow{4}{#1}{-3.3}{\draw[msg] (9.8,-3.1) to node[hw, font=\footnotesize, inner sep=2pt] {Finished: a check value over the conversation} (0.2,-3.1);
       \draw[msg] (0.2,-3.55) to node[hw, font=\footnotesize, inner sep=2pt] {Finished} (9.8,-3.55);}
+    \ifnum#1=7
+      \foreach \y/\t [count=\n] in {0/{1: which algorithms?}, -1.0/{2: a shared secret}, -2.35/{3: the right server?}, -3.3/{4: nothing changed?}}
+        \node[font=\scriptsize\bfseries, text=AccentOrange, anchor=west] at (10.7,\y) {\t};
+    \fi
     \ifnum#1=5
       \draw[msg, very thick, DeepBlue] (0.2,-4.15) to node[fill=white, font=\scriptsize, text=nInk, inner sep=2pt] {records: the data, encrypted} (9.8,-4.15);
       \foreach \y/\t in {0/{the algorithms}, -1.0/{a shared secret}, -2.35/{the right server}, -3.3/{nothing was changed}}
@@ -383,7 +387,7 @@
     rounded corners=3pt, anchor=north, inner sep=2pt] (#1h) at (#2) {\faListUl\ the browser's HSTS list};
   \node[draw=sIndigo, line width=0.9pt, fill=white, text=nInk, font=\scriptsize, minimum width=4.6cm, text width=4.3cm,
     anchor=north, align=left, inner sep=4pt, rounded corners=2pt] (#1) at ([yshift=0.02cm]#1h.south)
-    {\texttt{shop.example}: only HTTPS,\\ until 1 December 2027};}
+    {\texttt{shop.example}: only HTTPS,\\ for one year from today};}
 
 \title{Cryptography}
 \subtitle{TLS}
@@ -465,7 +469,7 @@ $ python3 use_token.py 49dff6a0b8aeadbf
 
 \begin{frame}{Can the program check the server the way SSH does?}
   \vfill
-  \stepbox{\faTerminal\ The way of SSH}{at the first connection ssh shows the server key's \textbf{fingerprint}, a short hash of the key; a person compares it with the one the administrator published, and ssh remembers the key. This is \textbf{trust on first use (TOFU)}: trust the key seen the first time, refuse any other later.}
+  \stepbox{\faTerminal\ The way of SSH}{ssh is the program a person uses to log in to a remote server. At the first connection ssh shows the server key's \textbf{fingerprint}, a short hash of the key; a person compares it with the one the administrator published, and ssh remembers the key. This is \textbf{trust on first use (TOFU)}: trust the key seen the first time, refuse any other later.}
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}
       \stepbox{\faMobile*\ An app on a phone}{talks to the shop's API server}
@@ -534,7 +538,7 @@ $ python3 use_token.py 49dff6a0b8aeadbf
       \node[hw, font=\scriptsize, text=nLine] at (8.5,0.75) {TLS 1.0, 1.1};
       \node[hw, font=\scriptsize] at (14,0.75) {TLS 1.2};
       \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=3pt, font=\scriptsize\bfseries, text=nInk] at (24,0.75) {TLS 1.3};
-      \node[font=\tiny, text=nInk] at (5,1.35) {\nok\ all four withdrawn (TLS 1.0 and 1.1 in 2021)};
+      \node[font=\tiny, text=nInk] at (5,1.35) {\nok\ SSL 2.0, SSL 3.0, TLS 1.0 and TLS 1.1 are all withdrawn (the last two in 2021)};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -554,8 +558,8 @@ $ python3 use_token.py 49dff6a0b8aeadbf
       \node[font=\scriptsize\bfseries, text=nInk, anchor=north west] at (out.north west) {\faLock\ TLS: outside, only noise};
       \node[draw=nLine, thick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, text=nInk, align=left] (in) at (0,-0.3) {POST /login HTTP/1.1\\ \ldots\\ \{"user": "alice", "password": "cat123"\}};
       \node[font=\scriptsize\bfseries, text=nInk, anchor=south west] at (in.north west) {HTTP inside};
-      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk, anchor=west] at (4.6,0) {https://shop.example};
-      \node[font=\scriptsize, text=nInk, anchor=north west] at (4.6,-0.4) {port 443};
+      \node[draw=nLine, fill=nFill, rounded corners=2pt, font=\small\ttfamily, text=nInk, anchor=west, align=center] (url) at (4.6,0) {https://shop.example\\ {\scriptsize\rmfamily (port 443)}};
+      \draw[-{Stealth}, thick, nLine] (url.west) -- (out.east);
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -619,7 +623,7 @@ first line of the answer:
 \end{termout}
   \end{columns}
   {\centering\small With \texttt{bank.localhost}: \texttt{certificate rejected: Hostname mismatch}.\\ The name stays visible on purpose: one IP address hosts many websites,\\ so the server must learn the name before it sends a certificate.\par}
-  \keymsg{The attacker sees only the server's name; the client checks the certificate and the name.}
+  \keymsg{Of the content the attacker reads only the server's name (he still sees the addresses and how much data flows);\\ the client checks the certificate and the name.}
   \say{Wynik sprawdzony. W oknie atakującego czytelna jest tylko nazwa localhost w pierwszej wiadomości klienta; reszta, z żądaniem i odpowiedzią, to szum. Dlaczego nazwa jest jawna: jeden adres IP często obsługuje wiele stron, więc serwer musi poznać nazwę, zanim wyśle certyfikat; to się nazywa SNI. Python wynegocjował TLS 1.3 i zestaw TLS\_AES\_256\_GCM\_SHA384. Z nazwą bank.localhost klient odrzuca certyfikat: jest ważny i podpisany przez zaufane CA, ale dla innej nazwy.}
 \end{frame}
 
@@ -630,7 +634,8 @@ first line of the answer:
 \begin{frame}{The handshake in four steps}
   \bigdef{\textbf{Handshake}: the conversation at the start of a TLS connection;\\ at its end, both sides have the same keys and the client knows who the server is.}
   \vfill
-  \begin{center}\scalebox{0.75}{\hs{0}}\end{center}
+  \begin{center}\scalebox{0.64}{\hs{7}}\end{center}
+  {\centering\footnotesize The four steps, one by one on the next slides; each step answers one question (on the right).\par}
   \say{Teraz środek TLS 1.3, na poziomie protokołu, bez bajtów. Handshake to rozmowa na początku połączenia. Cztery kroki: uzgodnić algorytmy, uzgodnić wspólny sekret, serwer udowadnia, kim jest, obie strony sprawdzają, że nic nie zmieniono. Potem idą dane w rekordach. Ten jeden rysunek wypełniamy krok po kroku.}
 \end{frame}
 
@@ -654,7 +659,7 @@ first line of the answer:
         \draw[decorate, decoration={brace, mirror, amplitude=4pt}, nLine, thick] ([yshift=-2pt]\nn.south west) -- ([yshift=-2pt]\nn.south east);
       }
       \node[font=\scriptsize, text=nInk, anchor=north east, text width=4.6cm, align=right] at ([yshift=-0.3cm]b.south east) {the cipher for the data: AES with a 128-bit key in GCM mode, an AEAD (encrypts and checks integrity)};
-      \node[font=\scriptsize, text=nInk, anchor=north west, text width=3.6cm] at ([yshift=-0.3cm,xshift=0.25cm]c.south west) {the hash function that TLS uses inside the handshake};
+      \node[font=\scriptsize, text=nInk, anchor=north west, text width=3.6cm] at ([yshift=-0.3cm,xshift=0.25cm]c.south west) {the hash function that TLS uses inside the handshake (for HKDF and for Finished)};
       \draw[decorate, decoration={brace, amplitude=4pt}, nLine, thick] ([yshift=2pt]a.north west) -- ([yshift=2pt]a.north east);
       \node[font=\scriptsize, text=nInk, anchor=south] at ([yshift=0.3cm]a.north) {the protocol};
       \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at (-0.3,0) {TLS 1.3};
@@ -678,6 +683,7 @@ first line of the answer:
   \end{center}
   \vfill
   {\centering\small In TLS 1.3 the name lists only the cipher and the hash: the key agreement is always the same kind (step 2).\par}
+  {\centering\footnotesize In TLS 1.2 names, \texttt{RSA} has two meanings. After \texttt{ECDHE\_} it is the key the server signs with. Right after \texttt{TLS\_} (\texttt{TLS\_RSA\_WITH\_\ldots}) there is no key agreement at all: the client sends the secret encrypted with the server's RSA key (no forward secrecy: slide 44).\par}
   \say{Rozkładamy nazwę. W TLS 1.3: AES\_128\_GCM to szyfr danych (AES z kluczem 128 bitów w trybie GCM, czyli AEAD: szyfruje i sprawdza integralność), SHA256 to funkcja skrótu, której TLS używa w handshake'u (do wyprowadzania kluczy i do sprawdzenia rozmowy; oba za chwilę). TLS\_ na początku to po prostu nazwa protokołu. W TLS 1.2 nazwa była dłuższa, bo opisywała też wymianę klucza i podpis: ECDHE (uzgadnianie klucza jawnie ze świeżymi połówkami: każda strona wysyła publiczną połowę, obie liczą ten sam sekret), RSA (serwer podpisuje kluczem RSA). W TLS 1.2 bywały też zestawy TLS\_RSA\_WITH\_..., bez ECDHE: wtedy klient szyfrował sekret kluczem RSA serwera, wrócimy do tego na końcu. TLS 1.3 ma tylko pięć zestawów.}
 \end{frame}
 
@@ -708,9 +714,9 @@ first line of the answer:
       & & \textbf{Why}\\ \midrule
       \bigbadge{1} & \ok\ fine & TLS 1.3: AES-GCM, an AEAD cipher\\[2pt]
       \bigbadge{2} & \ok\ fine & TLS 1.3: ChaCha20-Poly1305, an AEAD cipher\\[2pt]
-      \bigbadge{3} & \nok\ not fine & RC4: its known patterns let an attacker recover parts of the data\\[2pt]
+      \bigbadge{3} & \nok\ not fine & RC4: its known patterns let an attacker recover parts of the data;\\ & & and \texttt{RSA\_WITH}: no key agreement, so no forward secrecy (slide 44)\\[2pt]
       \bigbadge{4} & \nok\ not fine & NULL: everything goes in clear text\\[2pt]
-      \bigbadge{5} & \nok\ not fine & a 40-bit key can be found by trying all of them; also RC4 and MD5\\ \bottomrule
+      \bigbadge{5} & \nok\ not fine & a 40-bit key can be found by trying all of them; also RC4, MD5 and \texttt{RSA}\\ \bottomrule
     \end{tabular}
   \end{center}
   \vfill
@@ -719,8 +725,8 @@ first line of the answer:
 \end{frame}
 
 \begin{frame}{Step 2: agree on a shared secret}
-  \begin{center}\scalebox{0.75}{\hs{2}}\end{center}
-  {\centering A \textbf{key-agreement algorithm}, in TLS 1.3 usually \textbf{X25519}: each side sends only a public half,\\ and both compute the same secret. The attacker on the path sees both halves, but cannot compute it.\par}
+  \begin{center}\scalebox{0.66}{\hs{2}}\end{center}
+  {\centering\small A \textbf{key-agreement algorithm}, in TLS 1.3 usually \textbf{X25519}: each side sends only a public half\\ (its X25519 public key), and both compute the same secret. The attacker on the path sees both halves, but cannot compute it.\par}
   \keymsg{A shared secret alone does not say who is on the other side: someone in the middle could swap the halves.}
   \say{Krok 2. Klient wysyła swoją publiczną połowę już w ClientHello, serwer swoją w ServerHello. Z własnej losowej liczby i cudzej połowy obie strony liczą ten sam sekret; atakujący, który widzi obie połowy, go nie policzy. X25519 to nazwa algorytmu; jak działa, było przy krzywych eliptycznych, tu wystarczy, co daje. Ważne: atakujący w środku mógłby podmienić obie połówki i mieć osobny sekret z każdą stroną. Dlatego krok 3.}
 \end{frame}
@@ -768,15 +774,17 @@ first line of the answer:
 \end{frame}
 
 \begin{frame}{Step 3: the server proves who it is}
-  \begin{center}\scalebox{0.75}{\hs{3}}\end{center}
-  {\centering\small The server sends its certificate, then \textbf{signs the conversation so far} with the certificate's private key.\\ Both public halves are in it: swapped halves break the signature.\par}
+  \begin{center}\scalebox{0.58}{\hs{3}}\end{center}
+  {\centering\small The server sends its certificate, then \textbf{signs the conversation so far} with the certificate's private key. Both public halves are in it: swapped halves break the signature. This is what the attacker \textbf{cannot} do: he can send the shop's certificate, but without its private key he cannot make this signature.\par}
+  {\centering\footnotesize The client checks: the certificate is signed by a CA it trusts, is for the name it asked for, is valid today, and the signature over the conversation fits the key in the certificate.\par}
   \keymsg{The certificate says who owns the key; the signature proves the server has the key now.}
   \say{Krok 3. Serwer wysyła certyfikat (wiadomość Certificate), a potem podpisuje całą dotychczasową rozmowę kluczem prywatnym pasującym do certyfikatu (wiadomość CertificateVerify). Klient sprawdza: czy CA z jego listy podpisało certyfikat, czy nazwa się zgadza, czy certyfikat jest ważny, i czy podpis nad rozmową pasuje do klucza z certyfikatu. W rozmowie są obie połówki X25519, więc podmiana połówek psuje podpis. Skopiowany certyfikat bez klucza prywatnego nic atakującemu nie daje. Co klient sprawdza i co mówi, gdy coś nie pasuje: zadanie 4.}
 \end{frame}
 
 \begin{frame}{Step 4: nothing was changed: Finished}
-  \begin{center}\scalebox{0.75}{\hs{4}}\end{center}
-  {\centering Each side sends \textbf{Finished}: a check value over the whole conversation, made with a key from the shared secret.\\ It proves that both computed the same keys and that nobody changed a message on the way.\par}
+  \begin{center}\scalebox{0.6}{\hs{4}}\end{center}
+  {\centering\small Each side sends \textbf{Finished}: a MAC over the whole conversation, made with a key from the shared secret. It proves that both computed the same keys and that nobody changed a message on the way.\par}
+  {\centering\footnotesize Why, after the signature of step 3? That signature comes only from the server, and only when it sends a certificate. Finished comes from \textbf{both} sides, also in a resumed connection, where there is no certificate. Example: the attacker deletes the strong cipher suites from ClientHello, so that a weak one is chosen; the two sides saw different conversations, and Finished does not fit.\par}
   \say{Krok 4. Każda strona wysyła Finished: wartość kontrolną (MAC, znacznik, który umie zrobić tylko ktoś z kluczem) nad całą rozmową, kluczem wyprowadzonym ze wspólnego sekretu. Dowodzi, że obie strony policzyły te same klucze i że nikt nie zmienił wiadomości po drodze. Finished klienta to jedyny dowód klienta dla serwera.}
 \end{frame}
 
@@ -792,7 +800,7 @@ first line of the answer:
 \begin{frame}{The next connection is faster: resumption}
   \vfill
   \stepbox{The problem}{an app opens a new connection to the same server many times a day; the whole handshake each time, with the certificate and the signature, costs time}
-  \stepbox{What TLS 1.3 does}{at the end of a connection the server gives the client a \textbf{ticket}: a secret for the next time. The next handshake uses it instead of the certificate}
+  \stepbox{What TLS 1.3 does}{at the end of a connection the server gives the client a \textbf{ticket}: a secret for the next time. The next handshake uses it instead of the certificate: only the server from the last, fully checked connection knows this secret, so it proves to be the same server}
   \stepbox{And still a fresh secret}{normally the client and the server also send new X25519 halves, so each connection still gets its own new secret}
   \vfill
   \keymsg{A ticket from the last connection replaces the certificate check, not the fresh key agreement.}
@@ -803,7 +811,7 @@ first line of the answer:
 \begin{frame}{0-RTT: data in the very first message}
   \vfill
   \stepbox{The idea}{with a ticket, the client may send data at once, together with ClientHello, before any answer: \textbf{0-RTT} (zero round trips)}
-  \stepbox{The catch}{the attacker on the path can record this first message and \textbf{send it again}; the server cannot tell the copy from the original}
+  \stepbox{The catch}{the attacker on the path can record this first message and \textbf{send it again}; the data goes out before the server has added anything fresh to the conversation, so the copy looks exactly like the original}
   \stepbox{So}{only for requests that may safely happen twice (``show the page''), never for ``pay 100 euro''}
   \vfill
   \keymsg{Faster, but the first message can be replayed: servers allow it only for harmless requests.}
@@ -884,7 +892,7 @@ server E   certificate rejected: unable to get local issuer certificate
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering After the handshake the data goes in \textbf{records}. Each is encrypted with an \textbf{AEAD} cipher\\ (AES-GCM or ChaCha20-Poly1305): it encrypts and at once detects any change.\par}
+  {\centering The data can be of any length, and a program wants to use it as it arrives, not after the last byte.\\ So TLS cuts it into \textbf{records} (up to 16 KB each). Each record is encrypted with an \textbf{AEAD} cipher\\ (AES-GCM or ChaCha20-Poly1305, Lecture 2), so it can be checked for changes as soon as it arrives.\par}
   \say{Po handshake'u dane idą w rekordach, kawałkach do 16 KB. Każdy rekord jest szyfrowany szyfrem AEAD, czyli takim, który szyfruje i od razu wykrywa każdą zmianę. TLS 1.3 zna AES-GCM i ChaCha20-Poly1305. Format rekordu pomijamy.}
 \end{frame}
 
@@ -902,7 +910,7 @@ server E   certificate rejected: unable to get local issuer certificate
   \end{center}
   \vfill
   {\centering \textbf{Nonce}: a number that must never repeat with the same key. Both sides count the records,\\ from 0 for each key, and make the nonce from the count: it is never sent and never repeats.\par}
-  \keymsg{A lost, repeated or reordered record has the wrong number, so it is rejected.}
+  \keymsg{A lost, repeated or reordered record has the wrong number: with the wrong nonce the AEAD check fails, so it is rejected.}
   \say{AES-GCM i ChaCha20-Poly1305 potrzebują nonce: liczby, która z tym samym kluczem nigdy nie może się powtórzyć. TLS robi nonce z numeru rekordu (i stałej wartości z HKDF); numeracja zaczyna się od zera dla każdego klucza. Obie strony liczą same, więc nonce nie trzeba wysyłać. Zgubiony, powtórzony albo przestawiony rekord ma zły numer i odpada.}
 \end{frame}
 
@@ -948,7 +956,7 @@ server E   certificate rejected: unable to get local issuer certificate
   \vfill
     \begin{center}\scalebox{0.92}{\strip{2}}\end{center}
   \vfill
-  {\centering The attacker talks HTTPS to the shop and plain HTTP to Alice.\\ He changes every \texttt{https://} in the pages into \texttt{http://}.\par}
+  {\centering\small The shop answers ``go to https://'', but the attacker \textbf{never passes this on}: he follows it himself and talks HTTPS to the shop, plain HTTP to Alice, changing every \texttt{https://} in the pages into \texttt{http://}. Alice's browser never starts TLS, so there is no certificate to check and no warning.\par}
   \say{Krok 2: atakujący nie przekazuje Alice przekierowania na https. Sam łączy się ze sklepem po HTTPS (sklep jest prawdziwy, certyfikat w porządku) i odsyła Alice stronę po zwykłym HTTP, zamieniając każde https:// na http://. Przeglądarka Alice nigdy nie zaczyna TLS, więc nie ma czego sprawdzać: żadnego ostrzeżenia o certyfikacie.}
 \end{frame}
 
@@ -988,7 +996,7 @@ server E   certificate rejected: unable to get local issuer certificate
     \end{tikzpicture}
   \end{center}
   \vfill
-  \stepbox{HSTS (HTTP Strict Transport Security)}{a rule that a website gives the browser: \emph{talk to this name only over HTTPS}}
+  \stepbox{HSTS (HTTP Strict Transport Security)}{a rule that a website gives the browser: \emph{talk to this name only over HTTPS}. The rule encrypts nothing by itself: it changes what the browser does at the next visits}
   \stepbox{\texttt{max-age}: for how long, in seconds}{31\,536\,000 seconds is one year; every visit starts the year again}
   \say{Co to jest HSTS: reguła, którą strona daje przeglądarce. Sklep, już po HTTPS, dokleja do każdej odpowiedzi nagłówek Strict-Transport-Security z max-age w sekundach (31536000 to rok). Przeglądarka zapisuje nazwę na swojej liście HSTS razem z datą, do kiedy reguła obowiązuje; każda kolejna wizyta przesuwa tę datę. Sama reguła nic jeszcze nie szyfruje: zmienia zachowanie przeglądarki przy następnych wizytach. Ten rysunek to Alice w domu, w uczciwej sieci; następny slajd: ta sama Alice w sieci atakującego. RFC 6797, 2012.}
 \end{frame}
@@ -1012,7 +1020,7 @@ server E   certificate rejected: unable to get local issuer certificate
     \end{tikzpicture}}
   \end{center}
   \vfill
-  {\centering\small \bigbadge{1}\ Alice types \texttt{shop.example}\quad \bigbadge{2}\ the name is on the list, so the browser itself\\ changes \texttt{http://} into \texttt{https://} before it sends anything\quad \bigbadge{3}\ the first byte is already TLS\par}
+  {\small \bigbadge{1}\ Alice types \texttt{shop.example}.\quad \bigbadge{2}\ The name is on the list, so the browser itself changes \texttt{http://} into \texttt{https://} before it sends anything.\quad \bigbadge{3}\ The first byte is already TLS. Posing as the shop does not help the attacker: without the shop's private key he cannot finish the handshake.\par}
   \vfill
   \keymsg{With HSTS the browser never sends a plain HTTP request to this name, so there is nothing to strip.}
   \say{Ta sama Alice, tydzień później, w sieci atakującego. Krok 1: wpisuje shop.example, bez https. Krok 2: zanim przeglądarka cokolwiek wyśle, sprawdza swoją listę HSTS; shop.example tam jest, więc sama zamienia http:// na https://. Krok 3: pierwsza wiadomość to już początek TLS. Atakujący nie dostaje żadnej jawnej prośby, więc nie ma czego zdejmować; może tylko przekazywać szum. Gdyby próbował udawać sklep, musiałby pokazać certyfikat na shop.example, a bez klucza prywatnego sklepu nie skończy handshake'u.}
@@ -1022,8 +1030,9 @@ server E   certificate rejected: unable to get local issuer certificate
 \begin{frame}{HSTS: three rules that make it work}
   \vfill
   \stepbox{\faLock\ The rule counts only when it comes over HTTPS}{over plain HTTP the attacker could add the header or remove it, so the browser ignores it there}
-  \stepbox{\faBan\ No ``continue anyway''}{for a name on the list, a certificate error stops the page: otherwise the attacker shows his own certificate, and Alice clicks through}
-  \stepbox{\faListUl\ The very first visit: the preload list}{the first answer can still be stripped, so browsers ship a built-in list of names that are HTTPS only from the start}
+  \stepbox{\faBan\ No way back to plain HTTP}{for a name on the list the browser never falls back to HTTP: if the attacker blocks HTTPS, the page does not load. He can stop Alice, but he cannot read her}
+  \stepbox{\faExclamationTriangle\ No ``continue anyway''}{a browser shows a warning page when a certificate does not fit; for a name on the list this page has no ``continue'' button. Otherwise the attacker shows his own certificate, and Alice clicks through}
+  \stepbox{\faListUl\ The very first visit: the preload list}{the first answer can still be stripped, so browsers ship a built-in list of names that are HTTPS only from the start, for example \texttt{google.com} and every \texttt{.dev} name; a site owner asks to be added at hstspreload.org}
   \vfill
   \keymsg{The weak moment is the first visit, as with trust on first use in SSH; the preload list closes it.}
   \say{Trzy zasady, bez których HSTS by nie działał. Po pierwsze: nagłówek liczy się tylko po HTTPS; po zwykłym HTTP atakujący mógłby go dopisać albo usunąć (w zadaniu 5 strip\_relay go usuwa). Po drugie: dla nazwy z listy błąd certyfikatu blokuje stronę bez przycisku ,,dalej''; inaczej atakujący pokazałby własny certyfikat, a Alice by kliknęła. Po trzecie: pierwsza wizyta jest słaba, bo przeglądarka jeszcze nie zna reguły; dlatego lista preload wbudowana w przeglądarkę (hstspreload.org, lista Chrome; Firefox, Safari i Edge budują z niej swoje). To ten sam słaby moment co zaufanie przy pierwszym połączeniu w SSH.}
@@ -1072,7 +1081,7 @@ The password went over HTTPS.
 \end{frame}
 
 % ======================================================================
-\section{TLS 1.3 and SSH}
+\section{Forward secrecy and SSH}
 % ======================================================================
 
 \begin{frame}{Recorded today, read next year?}
@@ -1081,12 +1090,12 @@ The password went over HTTPS.
   \stepbox{\faKey\ Next year}{he steals the server's private key (a break-in, a bug, a careless backup)}
   \begin{columns}[T,onlytextwidth]
     \column{0.48\textwidth}
-      \stepbox{\nok\ Old TLS (RSA key transport)}{the secret of each connection was sent encrypted with the server's key: the stolen key opens \textbf{every recording}}
+      \stepbox{\nok\ Old TLS (\texttt{TLS\_RSA\_WITH\_\ldots} suites)}{the secret of each connection was sent encrypted with the server's key: the stolen key opens \textbf{every recording}}
     \column{0.48\textwidth}
       \stepbox{\ok\ TLS 1.3 (fresh X25519 halves)}{every connection had its own secret, thrown away after it; the server's key only signed: he reads \textbf{nothing}}
   \end{columns}
   \vfill
-  \bigdef{\textbf{Forward secrecy}: a key stolen tomorrow does not open the conversations of today.}
+  \bigdef{Recall from Lecture 4: \textbf{forward secrecy}: a key stolen tomorrow does not open the conversations of today.}
   \say{Historia: atakujący nagrywa dziś zaszyfrowane połączenia Alice, nie umie ich odczytać. Za rok kradnie klucz prywatny serwera. W starym TLS (zestawy TLS\_RSA\_WITH) klient wysyłał sekret połączenia zaszyfrowany kluczem RSA serwera, więc skradziony klucz otwiera wszystkie nagrania. W TLS 1.3 każde połączenie ma świeże połówki X25519, wyrzucane po połączeniu; klucz serwera tylko podpisuje, więc jego kradzież pozwala potem udawać serwer, ale nie otwiera starych nagrań. To forward secrecy. TLS 1.3 ze świeżymi połówkami i SSH mają ją zawsze (wyjątki w TLS 1.3: wznowienie samym PSK i 0-RTT).}
 \end{frame}
 
@@ -1101,8 +1110,8 @@ The password went over HTTPS.
       Who uses it & a person who logs in to a server & any program: apps, mail, browsers, databases\\[6pt]
       The shared secret & key agreement, X25519 & the same\\[6pt]
       The data & an AEAD cipher, messages numbered & the same, in numbered records\\[6pt]
-      The server proves itself & its host key signs the conversation & the key in its certificate signs the conversation\\[6pt]
-      Why the client trusts that key & a person compared the fingerprint at the first connection (TOFU) & a CA from the system's list signed the certificate\\ \bottomrule
+      The server proves itself & its own key signs the conversation (no certificate) & the key in its certificate signs the conversation\\[6pt]
+      Why the client trusts that key & a person compared the fingerprint at the first connection (TOFU, slide 6) & a CA from the system's list signed the certificate\\ \bottomrule
     \end{tabular}
   \end{center}
   \vfill
