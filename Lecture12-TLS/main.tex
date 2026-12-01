@@ -296,7 +296,7 @@
 \newcommand{\hsrow}[4]{% step, current, y, content
   \ifnum#2=5\relax #4\else\ifnum#2=6\relax \ifnum#1<3\relax #4\else\begin{scope}[opacity=0.15]#4\end{scope}\fi\else
   \ifnum#1<#2\relax #4\else\ifnum#1=#2\relax
-    \fill[AccentOrange!10, rounded corners=3pt] (-1.3,{#3-0.42}) rectangle (11.3,{#3+0.42});
+    \fill[AccentOrange!10, rounded corners=3pt] (-1.3,{#3-0.42}) rectangle (11.3,{#3+0.34});
     \node[circle, fill=AccentOrange, text=white, font=\bfseries\scriptsize, inner sep=1.5pt] at (-1.05,#3) {#1};
     #4\else
     \begin{scope}[opacity=0.15]#4\end{scope}\fi\fi\fi\fi}
@@ -402,7 +402,8 @@
       \fi
     \fi
     \ifnum#1=2
-      \node[font=\small, text=nInk, anchor=north, align=center] at (6.5,-1.3) {found on the list: the browser itself\\ writes \texttt{https://}, before it sends anything};
+      \node[font=\small, text=nInk, anchor=west, align=left] (note) at (3.0,-2.0) {found on the list: the browser itself\\ writes \texttt{https://}, before it sends anything};
+      \draw[-{Stealth}, thick, AccentOrange] (note.west) -- ([xshift=0.15cm]list.east);
     \fi
     \ifnum#1=3
       \draw[msg, sTeal] (0.75,0.3) to node[above, font=\scriptsize, text=sTealText] {\faLock\ TLS from the first byte} (5.75,0.3);
@@ -763,7 +764,7 @@ first line of the answer:
   {\centering\footnotesize\begin{tabular}{@{}ll@{\qquad}ll@{}}
     \texttt{CHACHA20\_POLY1305} & AEAD, like AES-GCM & \texttt{NULL} & no encryption\\
     \texttt{RC4} & stream cipher, known patterns & \texttt{EXPORT\_\ldots\_40} & a 40-bit key\\
-    \texttt{MD5} & collisions can be found & \texttt{TLS\_RSA\_WITH} & no key agreement
+    \texttt{MD5} & an old, broken hash & \texttt{TLS\_RSA\_WITH} & no key agreement
   \end{tabular}\par}
   \onpaper{about 5 minutes}
   \say{Na kartce, ok. 5 minut. Dla każdej nazwy: w porządku czy nie, i dlaczego, jednym zdaniem. Słowniczek mówi tylko, czym jest każda część; ocena należy do studentów. Wskazówka, jeśli trzeba: ile kluczy 40-bitowych da się sprawdzić po kolei?}
@@ -781,7 +782,7 @@ first line of the answer:
       \bigbadge{2} & \ok\ fine & TLS 1.3: ChaCha20-Poly1305, an AEAD cipher\\[2pt]
       \bigbadge{3} & \nok\ not fine & RC4: its known patterns let an attacker recover parts of the data;\\ & & and \texttt{RSA\_WITH}: no key agreement, so no forward secrecy (last part)\\[2pt]
       \bigbadge{4} & \nok\ not fine & NULL: everything goes in clear text\\[2pt]
-      \bigbadge{5} & \nok\ not fine & a 40-bit key can be found by trying all of them; also RC4, MD5 and \texttt{RSA}\\ \bottomrule
+      \bigbadge{5} & \nok\ not fine & a 40-bit key can be found by trying all of them;\\ & & also RC4, MD5 and no key agreement (\texttt{RSA\_WITH})\\ \bottomrule
     \end{tabular}
   \end{center}
   \vfill
@@ -1354,14 +1355,18 @@ The password went over HTTPS.
 \samedot
 \begin{frame}{Forward secrecy: key transport or fresh halves}
   \vfill
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-      \stepbox{\nok\ \texttt{TLS\_RSA\_WITH\_\ldots} suites (TLS 1.2 and older)}{the secret of each connection was sent encrypted with the server's key: the stolen key opens \textbf{every recording}}
-    \column{0.48\textwidth}
-      \stepbox{\ok\ Fresh halves: ECDHE in TLS 1.2, always in TLS 1.3}{every connection had its own secret, thrown away after it; the server's key only signed: he reads \textbf{nothing}}
-  \end{columns}
+  \begin{center}
+    \scalebox{0.86}{\begin{tikzpicture}
+      \foreach \y/\lab/\res in {0/{\texttt{TLS\_RSA\_WITH\_\ldots} (TLS 1.2 and older):\\ the secret travelled encrypted with the server's key}/{\textcolor{aWrite}{opens every recording}}, -1.9/{fresh halves (ECDHE in TLS 1.2, always in TLS 1.3):\\ each secret was thrown away; the key only signed}/{\textcolor{aExec}{opens nothing}}} {
+        \node[font=\small, text=nInk, align=left, anchor=west] at (-3.2,\y) {\lab};
+        \node[privk, font=\scriptsize] at (5.6,\y) {\textcolor{sAmberText}{\faKey}\ stolen key};
+        \foreach \k in {0,1,2} \node[hw, font=\scriptsize] at ({7.6+\k*1.25},\y) {\faVideo\ rec \k};
+        \node[font=\small\bfseries, anchor=west] at (10.9,\y) {\res};
+      }
+    \end{tikzpicture}}
+  \end{center}
   \vfill
-  \bigdef{Recall from Lecture 4: \textbf{forward secrecy}: a key stolen tomorrow does not open the conversations of today.}
+  \bigdef{Recall from Lecture 4: \textbf{forward secrecy}: a key stolen tomorrow does not open today's conversations.}
 \end{frame}
 
 \samedot

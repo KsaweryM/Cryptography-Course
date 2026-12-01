@@ -349,8 +349,8 @@
   \begin{center}
     \begin{tikzpicture}
       \foreach \ic/\t [count=\k from 0] in {
-          {\faTerminal}/{Watch your own password leak, then log in to a computer safely with SSH.},
-          {\faUserCheck}/{See how SSH knows it talks to the right server: host keys and fingerprints.},
+          {\faTerminal}/{Watch a password leak, then log in safely with SSH.},
+          {\faUserCheck}/{See how SSH knows the right server: host keys, fingerprints.},
           {\faKey}/{Look inside SSH, then use more of OpenSSH: an agent for keys, tunnels, certificates.}} {
         \node[circle, fill=DeepBlue, text=white, minimum size=1.3cm, font=\LARGE] at (0,{-1.9*\k}) {\ic};
         \node[anchor=west, text width=12cm, font=\large, align=left, execute at begin node={\hyphenpenalty=10000 }] at (1.0,{-1.9*\k}) {\t};
@@ -956,6 +956,7 @@ Host key verification failed.
   \end{center}
   \vfill
   \begin{center}\bigbadge{2}\ \ only if the answer is yes:\quad \terminal{ssh-keygen -R server.company.example}\end{center}
+  \begin{center}\bigbadge{3}\ \ connect again and compare the new fingerprint with the one the administrator gives\end{center}
   \vfill
   \stepbox{A real case}{on 24 March 2023 GitHub replaced its RSA host key, and many users saw exactly this warning}
   \keymsg{Never answer a changed key with ``yes'' before checking it.}
@@ -1064,9 +1065,9 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
       \begin{center}
         {\small\bfseries He forwards the real host key}\\[4pt]
         \begin{tikzpicture}[scale=0.8, every node/.style={transform shape}]
-          \devnode{l1}{0,0}{sIndigo}{\faLaptop}{Alice}
+          \devnode{l1}{0,0}{sIndigo}{\faLaptop}{\small Alice}
           \attackernode{a1}{3.2,0}
-          \servernode{s1}{6.4,0}{server}
+          \servernode{s1}{6.4,0}{\small server}
           \draw[msg] (5.7,0) -- (3.9,0); \draw[msg] (2.5,0) to node[above, font=\small, text=sViolet] {real key} (0.7,0);
           \node[font=\small, text=nInk, align=center, anchor=north] at (3.2,-1.3) {his halves are in the conversation,\\ he cannot sign it: \nok\ ssh stops};
         \end{tikzpicture}
@@ -1075,9 +1076,9 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
       \begin{center}
         {\small\bfseries He sends his own host key}\\[4pt]
         \begin{tikzpicture}[scale=0.8, every node/.style={transform shape}]
-          \devnode{l2}{0,0}{sIndigo}{\faLaptop}{Alice}
+          \devnode{l2}{0,0}{sIndigo}{\faLaptop}{\small Alice}
           \attackernode{a2}{3.2,0}
-          \servernode{s2}{6.4,0}{server}
+          \servernode{s2}{6.4,0}{\small server}
           \draw[msg, sPink] (2.5,0) to node[above, font=\small, text=sPinkText] {his key} (0.7,0);
           \node[font=\small, text=nInk, align=center, anchor=north] at (3.2,-1.3) {not the key in \texttt{known\_hosts}:\\ \nok\ the warning};
         \end{tikzpicture}
@@ -1209,12 +1210,12 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
 \end{frame}
 
 \samedot
-\begin{frame}{Even a fake server learns nothing it can use again}
+\begin{frame}{With a key, a fake server learns nothing it can use again}
   \vfill
   \begin{center}
-    \scalebox{0.88}{\begin{tikzpicture}
+    \scalebox{0.83}{\begin{tikzpicture}
       \foreach \y/\lab in {0/{with a password}, -1.8/{with a key}} {
-        \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at (-0.9,\y) {\lab};
+        \node[font=\small\bfseries, text=nInk, anchor=east] at (-0.9,\y) {\lab};
         \node[person=sIndigo, minimum size=0.75cm, font=\normalsize] at (0,\y) {\faLaptop};
         \node[person=sPink, minimum size=0.75cm, font=\normalsize] at (5.5,\y) {\faUserSecret};
         \node[circle, fill=sTeal, text=white, minimum size=0.75cm, font=\normalsize, inner sep=0pt] at (11,\y) {\faServer};
@@ -1469,7 +1470,8 @@ id    user    item             price
       \node[anchor=west, font=\small, text=nInk, align=left] at (4,0.4) {ssh checks:\\[2pt]
         \ok\ the CA's signature (the CA key from \texttt{known\_hosts})\\
         \ok\ the name is the server it connects to\\
-        \ok\ valid today};
+        \ok\ valid today\\
+        \ok\ the server signs the conversation with this host key};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -1492,7 +1494,7 @@ id    user    item             price
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering Each server trusts the CA with one line in its configuration (\texttt{TrustedUserCAKeys}),\\ checks the CA's signature, the user name and the dates: no \texttt{authorized\_keys} lists.\par}
+  {\centering Each server trusts the CA with one line in its configuration (\texttt{TrustedUserCAKeys}),\\ checks the CA's signature, the user name and the dates, and Alice still signs\\ the session identifier with her private key: a copied certificate alone opens nothing.\par}
   \keymsg{One CA line on each server, instead of 500 lists of keys.}
 \end{frame}
 
