@@ -79,7 +79,7 @@ password. Stop the programs with Ctrl+C when you are done.
 
 The start of the attacker's window (shortened). The version lines and the lists of names depend on your `ssh`:
 an older client, like the OpenSSH 8.1 of Windows 10, does not offer `sntrup761x25519-sha512@openssh.com`
-or `kex-strict-c-v00@openssh.com`; the rest looks the same.
+(a newer key exchange, not part of this course) or `kex-strict-c-v00@openssh.com`; the rest looks the same.
 
 ```
 [attacker] a new connection: client <-> attacker <-> server (port 2222)

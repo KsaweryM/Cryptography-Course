@@ -279,7 +279,7 @@
 \newcommand{\termbox}[5]{%
   \node[draw=nLine, thick, fill=nFill, rounded corners=3pt, anchor=north west, text width=#3, inner sep=4pt,
     font=\ttfamily\scriptsize, text=nInk, align=left] (#1) at (#2) {#5};
-  \node[fill=nLine, text=white, font=\tiny\bfseries, anchor=south west, inner sep=2pt, rounded corners=1pt] at (#1.north west) {#4};}
+  \node[fill=nLine, text=white, font=\scriptsize\bfseries, anchor=south west, inner sep=2pt, rounded corners=1pt] at (#1.north west) {#4};}
 \tikzset{
   wire/.style={nLine, very thick},
   copyarrow/.style={-{Stealth}, thick, sPink, dashed},
@@ -299,11 +299,11 @@
     \draw[data] (lap) -- (at); \draw[data] (at) -- (srv);
     \node[pubk, font=\scriptsize] (ak) at (5.2,1.35) {\textcolor{sViolet}{\faKey}\ the attacker's host key};
     \draw[msg, sPink] (ak.west) -| ([xshift=0.25cm]lap.north);
-    \node[draw=nLine, thick, fill=nFill, rounded corners=2pt, font=\tiny\ttfamily, text=nInk, align=left, anchor=north] (scr) at (0,-0.95) {ED25519 key fingerprint is\\ SHA256:gVf95fbM9S7h...\\ Are you sure (yes/no)?\ifnum#1=2\ \textbf{yes}\fi};
+    \node[draw=nLine, thick, fill=nFill, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, align=left, anchor=north] (scr) at (0,-0.95) {ED25519 key fingerprint is\\ SHA256:gVf95fbM9S7h...\\ Are you sure (yes/no)?\ifnum#1=2\ \textbf{yes}\fi};
     \ifnum#1=1
-      \node[draw=nLine, dashed, rounded corners=2pt, font=\tiny, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: empty};
+      \node[draw=nLine, dashed, rounded corners=2pt, font=\scriptsize, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: empty};
     \else
-      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=2pt, font=\tiny, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: \textcolor{sPinkText}{the attacker's key}};
+      \node[draw=AccentOrange, line width=1.2pt, fill=AccentOrange!10, rounded corners=2pt, font=\scriptsize, text=nInk, anchor=north] at ([yshift=-0.1cm]scr.south) {known\_hosts: \textcolor{sPinkText}{the attacker's key}};
       \pkt{2.6,0.35}{cat123}
       \pkt{7.8,0.35}{cat123}
       \node[font=\scriptsize, text=sPinkText, align=center] at (5.2,-1.6) {reads the password,\\passes it on};
@@ -374,7 +374,7 @@
       \foreach \ic/\t [count=\k from 0] in {\faDownload/install updates, \faUserPlus/make accounts for new people, \faFile/read the error logs} {
         \node[hw, anchor=west, minimum width=5.4cm, text width=5cm, align=left, font=\small] at (3.6,{0.85-0.85*\k}) {\ic\quad \t};
       }
-      \node[font=\small\bfseries, text=nInk, anchor=south west] at (3.6,1.35) {her job: keep the company's computer running};
+      \node[font=\small\bfseries, text=nInk, anchor=south west] at (3.6,1.35) {her job: keep the company's server running};
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -518,7 +518,7 @@ website restarted: OK
       \draw[data] (lap) -- (net); \draw[data] (net) -- (srv);
       \pkt{2.4,0.35}{password: cat123}
       \attackernode{ev}{5,-1.9}
-      \draw[copyarrow] (2.4,0.1) |- node[pos=0.75, above, font=\scriptsize, text=sPinkText] {reads every packet} (ev.west);
+      \draw[copyarrow] (2.4,0.1) |- node[pos=0.3, right, font=\scriptsize, text=sPinkText] {reads every packet} (ev.west);
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -654,8 +654,8 @@ website restarted: OK
       v...d].....}.....E>n..w..0.{,8r....x...IW.K......+...5.M.=;rh...
 \end{termout}
   \vspace{0.12cm}
-  {\centering\small Clear: the program names and the algorithms they offer, all of them from earlier lectures:\\ \texttt{curve25519-sha256} is the key agreement X25519, \texttt{ssh-ed25519} a key type for Ed25519 signatures,\\ \texttt{chacha20-poly1305} an AEAD cipher. Then only noise: the password is somewhere in it.\\ Still visible: who talks to which server, when, and roughly how much.\par}
-  \keymsg{Same password, same attacker, nothing to read.}
+  {\centering\small Clear: the program names and the lists of algorithms: X25519 (\texttt{curve25519-sha256}), Ed25519,\\ the AEAD cipher ChaCha20-Poly1305. Then only noise: the password is somewhere in it.\par}
+  \keymsg{Same password, nothing to read. Still visible: who talks to which server, when, and how much.}
   \say{Wynik sprawdzony (klient OpenSSH 9.6 i serwer asyncssh). Jawnie idą tylko dwie linie wersji i listy algorytmów, które każda strona umie: algorytm wymiany klucza curve25519-sha256, rodzaj klucza ssh-ed25519, szyfry chacha20-poly1305 i AES-GCM. Te nazwy poznamy dziś po kolei. Potem już szum: hasło cat123 przeszło w którymś z tych kawałków, ale atakujący go nie przeczyta. Plik skopiowany przez scp też jest w szumie. Pytanie na później: ssh zapytał o yes/no, o co właściwie?}
 \end{frame}
 
@@ -663,13 +663,12 @@ website restarted: OK
   \vspace{-0.1cm}
   {\centering\small A password can be guessed, people use it in many places, and the server sees it in clear text at every login.\par}
   \vspace{0.15cm}
-\begin{termout}[basicstyle=\color{nInk}\ttfamily\scriptsize]
-Dec  1 03:12:07 server sshd[4121]: Failed password for root from 203.0.113.45 port 51122 ssh2
-Dec  1 03:12:09 server sshd[4121]: Failed password for root from 203.0.113.45 port 51122 ssh2
-Dec  1 03:12:15 server sshd[4127]: Invalid user admin from 198.51.100.7 port 40218
-Dec  1 03:12:22 server sshd[4131]: Invalid user oracle from 192.0.2.88 port 33870
+\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
+03:12:07 sshd: Failed password for root from 203.0.113.45
+03:12:09 sshd: Failed password for root from 203.0.113.45
+03:12:15 sshd: Invalid user admin from 198.51.100.7
 \end{termout}
-  {\centering\scriptsize The log of \texttt{sshd}, the SSH server program, on a server with port 22 open to the internet (an example; the addresses are made up).\par}
+  {\centering\footnotesize The log of \texttt{sshd}, the SSH server program (made-up addresses).\par}
   \vfill
   % CHECKED 2026-12-01 (fact-check): arXiv 0704.0858 (about 1,900 tries a day on a monitored server), SANS ISC diary 33086
   \keymsg{Every server on the internet is attacked by bots guessing passwords,\\ hundreds to thousands of times a day: so log in with a key.}
@@ -789,8 +788,6 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
 
 \samedot
 \begin{frame}{The server proves itself with a signature}
-  \vspace*{2pt}
-  {\centering The attacker on the path can answer in the server's place. How does the laptop know it talks to the real server?\par}
   \bigdef{\textbf{Host key}: the key pair of the server itself. Only the real server has the private host key.}
   \vfill
   \begin{center}
@@ -805,23 +802,26 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering ssh checks the signature with the public host key. The signature covers this one connection only\\ (how: in \emph{Inside SSH}), so a signature recorded yesterday is useless to the attacker.\par}
+  {\centering ssh checks the signature with the public host key; it covers only this connection (how: \emph{Inside SSH}).\par}
   \say{Problem: atakujący na drodze może odpowiadać zamiast serwera. Obrona: serwer ma swoją parę kluczy, klucz hosta. Na początku połączenia wysyła klucz publiczny i podpisuje to połączenie swoim prywatnym kluczem hosta; zrobić to może tylko prawdziwy serwer. ssh sprawdza podpis kluczem publicznym. Podpis dotyczy tylko tego jednego połączenia (jak, zobaczymy w części Inside SSH), więc nagrany wczoraj podpis atakującemu nic nie daje. W zadaniu 2 to były pliki ssh\_host\_key i ssh\_host\_key.pub obok ssh\_server.py (klucze testowe, opublikowane na GitHubie). Pytanie ,,yes/no'' dotyczyło właśnie tego klucza.}
 \end{frame}
 
 \samedot
 \begin{frame}{But is this public key the real one?}
   \vfill
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-      \stepbox{The attacker's trick}{he sends \textbf{his own} public key and signs with his own private key: the signature fits that key}
-    \column{0.48\textwidth}
-      \stepbox{So Alice must know the real key}{but a public key is long (68 characters for Ed25519): nobody compares it by eye}
-  \end{columns}
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \attackernode{at}{6,0}
+      \draw[msg, sPink] (5.3,0.25) to node[above, pubk, inner sep=2pt] {\textcolor{sViolet}{\faKey}\ \textbf{his own} public key} (0.75,0.25);
+      \draw[msg, sPink] (5.3,-0.25) to node[below, privk, inner sep=2pt] {\textcolor{sAmberText}{\faPen}\ his own signature} (0.75,-0.25);
+      \node[font=\small, text=nInk, anchor=west] at (7,0) {the signature fits his key: \ok};
+      \node[font=\small, text=nInk, anchor=west] at (7,-0.6) {but is it the server's key? \textcolor{AccentOrange}{\textbf{?}}};
+    \end{tikzpicture}
+  \end{center}
   \vfill
-  {\centering A human compares a short hash of the key, the \textbf{fingerprint},\\ with the one the administrator published.\par}
-  \keymsg{The signature proves that the server holds the private key of the key it sent;\\ the fingerprint proves that this key is the right one.}
-  \say{Ale skąd Alice wie, że klucz publiczny jest prawdziwy? Atakujący może wysłać własny klucz publiczny i podpisać swoim kluczem prywatnym: podpis będzie pasował, tylko do niewłaściwego klucza. Alice musi więc znać prawdziwy klucz serwera. Klucz ma kilkadziesiąt znaków, nikt go nie porówna wzrokiem; dlatego porównujemy krótki skrót klucza, fingerprint, z tym, który opublikował administrator.}
+  {\centering Alice must know the real key. A public key is long:\\ a person compares a short hash of it, the \textbf{fingerprint}, with the one the administrator published.\par}
+  \keymsg{The signature proves that the server holds the key; the fingerprint proves that it is the right key.}
 \end{frame}
 
 \samedot
@@ -830,7 +830,7 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
   \begin{center}
     \begin{tikzpicture}
       \node[pubk, font=\scriptsize\ttfamily, text width=4.2cm, align=left] (k) at (0,0) {ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\\AAAAIANP64Y9bA1WIiSWNxPxfw526T\\sMhG8Be138oydborGY};
-      \node[font=\tiny, text=nInk, below=0.05cm of k] {the public key: too long to compare};
+      \node[font=\scriptsize, text=nInk, below=0.05cm of k] {the public key: too long to compare};
       \node[hwmain, minimum width=1.8cm] (h) at (4.6,0) {hash};
       \node[draw=AccentOrange, line width=1.2pt, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, text=nInk, align=left, anchor=west] (f) at (6.4,0) {SHA256:R1vIFDr/Wjs90lUuV\\Qis4j5xVRoSlHuULqWGEf4mMHE};
       \draw[data] (k.east) -- (h.west); \draw[data] (h.east) -- (f.west);
@@ -846,21 +846,24 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
 \samedot
 \begin{frame}{How to check a fingerprint}
   \vfill
-  \stepbox{Compare it with a fingerprint from another channel}{the administrator gives it on the phone, on the company's intranet, on paper}
-  \vfill
   % CHECKED 2026-12-01: ssh-keyscan -t ed25519,rsa,ecdsa github.com | ssh-keygen -lf -
-  \plainbox{\textbf{A real example:} GitHub publishes the fingerprints of its host keys on its documentation website.\\[3pt]
-    \texttt{SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU} \ (Ed25519, \texttt{github.com})}
+  \begin{center}
+    \begin{tikzpicture}
+      \termbox{tw}{0,0.9}{5.6cm}{ssh, first connection to github.com}{ED25519 key fingerprint is\\ SHA256:+DiY3wvvV6TuJJhbpZisF/\\ zLDA0zPMSvHdkr4UvCOqU}
+      \node[font=\huge\bfseries, text=AccentOrange] at (6.8,0.2) {=};
+      \termbox{pb}{7.6,0.9}{5.6cm}{\faGlobe\ GitHub's documentation website}{Ed25519 fingerprint of github.com:\\ SHA256:+DiY3wvvV6TuJJhbpZisF/\\ zLDA0zPMSvHdkr4UvCOqU}
+    \end{tikzpicture}
+  \end{center}
   \vfill
+  {\centering Compare it with a fingerprint from \textbf{another channel}: a website, the phone, the company's intranet.\par}
   \keymsg{Check the fingerprint once, through a channel the attacker does not control.}
-  \say{Obrona przed atakiem przy pierwszym połączeniu: porównać fingerprint z wartością, którą dostaliśmy inną drogą, której atakujący na drodze nie kontroluje: telefon do administratora, firmowy intranet, kartka. Prawdziwy przykład: GitHub publikuje fingerprinty swoich kluczy hosta w dokumentacji (strona ,,GitHub's SSH key fingerprints''). Wartość dla Ed25519 sprawdzona 1 grudnia 2026 przez ssh-keyscan; strona: docs.github.com, ,,GitHub's SSH key fingerprints''. Firmy z wieloma serwerami robią to inaczej: certyfikaty SSH, pod koniec wykładu.}
 \end{frame}
 
 \begin{frame}{Where ssh remembers it: known\_hosts}
   \vfill
     \begin{center}
     \begin{tikzpicture}
-      \node[font=\small, text=nInk, anchor=east] (yes) at (-0.3,-0.75) {you type \texttt{yes}};
+      \node[font=\small, text=nInk, anchor=east] (yes) at (-0.3,-0.98) {you type \texttt{yes}};
       \node[draw=nLine, thick, fill=white, rounded corners=3pt, anchor=north west, inner sep=0pt] (tab) at (0,0) {%
         \begin{tabular}{@{\ }lll@{\ }}
           \multicolumn{3}{@{\ }l}{\scriptsize\bfseries\faFile\ known\_hosts}\\ \hline
@@ -868,7 +871,7 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
           \scriptsize\ttfamily\textbf{[localhost]:9022} & \scriptsize\ttfamily\textbf{ssh-ed25519} & \scriptsize\ttfamily\textbf{AAAAC3NzaC1lZDI1NTE5AAAAIANP64Y9...}\\
           \scriptsize the name & \scriptsize the type & \scriptsize the public host key
         \end{tabular}};
-      \draw[hlarrow] (yes.east) -- (0,-0.75);
+      \draw[hlarrow] (yes.east) -- (0,-0.98);
     \end{tikzpicture}
   \end{center}
   \vfill
@@ -912,7 +915,7 @@ Warning: Permanently added '[localhost]:9022' (ED25519) to the list of known hos
   \vfill
     \begin{center}\weakmoment{2}\end{center}
   \vfill
-  {\centering Alice types ``yes'': now \texttt{known\_hosts} holds the attacker's key, and the attacker gets her password.\\ Every later connection through this network looks normal: the key matches what ssh remembers.\par}
+  {\centering Alice types ``yes'': now \texttt{known\_hosts} holds the attacker's key, and the attacker gets her password.\par}
   \keymsg{TOFU is only as safe as the first connection.}
   \say{Krok 2: Alice wpisuje yes. known\_hosts pamięta teraz klucz atakującego, więc przy kolejnych połączeniach przez tę samą sieć ssh nie zauważy niczego dziwnego. Atakujący dostaje hasło i może je przekazać prawdziwemu serwerowi, więc Alice zobaczy normalną sesję. Wniosek: TOFU jest tak bezpieczne, jak pierwsze połączenie. Jak się bronić: następny slajd.}
 \end{frame}
@@ -936,14 +939,26 @@ Host key verification failed.
     \column{0.48\textwidth}
       \stepbox{Dangerous}{the attacker is in the middle}
   \end{columns}
-  {\centering\footnotesize ssh cannot tell the two apart, so it refuses to connect.\par}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-      \stepbox{What to do}{ask the administrator through another channel (phone, the company's chat) whether the key changed; only then remove the old line: \texttt{ssh-keygen -R <server>}}
-    \column{0.48\textwidth}
-      \stepbox{A real case}{on 24 March 2023 GitHub replaced its RSA host key, and many users saw exactly this warning}
-  \end{columns}
+  \keymsg{ssh cannot tell the two apart, so it refuses to connect.}
   \say{Gdy klucz w known\_hosts nie zgadza się z tym, który przysłał serwer, ssh pokazuje to ostrzeżenie i odmawia połączenia. Dwie możliwe przyczyny: niewinna (serwer przeinstalowany, nowa maszyna, nowy klucz) albo atak. ssh nie umie ich odróżnić, więc decyzję zostawia człowiekowi: zapytać administratora i dopiero potem usunąć starą linię (ssh-keygen -R). Prawdziwy przykład niewinnej przyczyny: GitHub 24 marca 2023 wymienił swój klucz hosta RSA, bo jego klucz prywatny przez chwilę był w publicznym repozytorium; tysiące ludzi zobaczyło wtedy to ostrzeżenie.}
+\end{frame}
+
+\samedot
+\begin{frame}[fragile]{The key changed: what to do}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \personnode{adm}{10,0}{sTeal}{the administrator}
+      \draw[msg, dashed] (0.75,0) to node[above, font=\small, text=nInk] {\bigbadge{1}\ ask through another channel: phone, the company's chat}
+        node[below=2pt, font=\small\itshape, text=nInk] {``did the server get a new key?''} (9.25,0);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\bigbadge{2}\ \ only if the answer is yes:\quad \terminal{ssh-keygen -R server.company.example}\end{center}
+  \vfill
+  \stepbox{A real case}{on 24 March 2023 GitHub replaced its RSA host key, and many users saw exactly this warning}
+  \keymsg{Never answer a changed key with ``yes'' before checking it.}
 \end{frame}
 
 \begin{frame}{Task 4: fingerprints and known\_hosts}
@@ -969,7 +984,7 @@ mail.company.example remembered SHA256:Mv7w/sTK... today SHA256:jLX2495W...  `CH
 web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  same
 \end{termout}
   \vfill
-  {\centering\small And with \texttt{-{}-new-host-key}: \texttt{WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!}, \texttt{Host key verification failed.}\par}
+  {\centering\small And with \texttt{-{}-new-host-key}: ssh shows the warning about a changed key and refuses to connect.\par}
   \vfill
   \keymsg{SSH trusts the first key it sees, then refuses any other.}
   \say{Wynik sprawdzony; fingerprinty skrócone na slajdzie. Fingerprint z ssh-keygen jest ten sam, co pokazał ssh przy pierwszym połączeniu. Zmienił się klucz mail.company.example: zanim ktoś zaakceptuje nowy, powinien zapytać administratora, czy serwer był przeinstalowany. Po --new-host-key prawdziwy ssh odmówił połączenia. Pytanie przejściowe: skoro serwer pokazuje swój klucz publiczny każdemu, co przeszkadza atakującemu po prostu go skopiować i pokazać Alice? Odpowiedź: musi jeszcze podpisać połączenie kluczem prywatnym, którego nie ma; jak dokładnie, w następnej części.}
@@ -1037,7 +1052,6 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering If the attacker swapped a half, the conversation Alice saw is not the one the server signed:\\ the signature does not fit, and ssh stops.\par}
   \keymsg{The host key signs the key exchange, so an attacker in the middle is detected.}
   \say{Jak SSH łączy uzgadnianie klucza z kluczem hosta: serwer podpisuje całą dotychczasową rozmowę, razem z obiema publicznymi połówkami, swoim prywatnym kluczem hosta. Ściślej: podpisuje skrót tej rozmowy; ten skrót zaraz wróci jako identyfikator sesji. Alice sprawdza podpis kluczem z known\_hosts. Jeśli atakujący podmienił połówki, rozmowa, którą widziała Alice, jest inna niż ta, którą podpisał serwer, i podpis nie pasuje. Każde połączenie ma nowe połówki, więc i inną rozmowę: stąd podpis z wczoraj dziś nie pasuje.}
 \end{frame}
@@ -1046,10 +1060,28 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
 \begin{frame}{Why the attacker fails now}
   \vfill
   \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-      \stepbox{He forwards the server's public host key}{The conversation now contains his halves, and he has no private host key to sign it: \nok\ ssh stops.}
-    \column{0.48\textwidth}
-      \stepbox{He sends his own host key}{He can sign, but the key is not the one in \texttt{known\_hosts}:\\ \nok\ the warning of the last section.}
+    \column{0.49\textwidth}
+      \begin{center}
+        {\small\bfseries He forwards the real host key}\\[4pt]
+        \begin{tikzpicture}[scale=0.8, every node/.style={transform shape}]
+          \devnode{l1}{0,0}{sIndigo}{\faLaptop}{Alice}
+          \attackernode{a1}{3.2,0}
+          \servernode{s1}{6.4,0}{server}
+          \draw[msg] (5.7,0) -- (3.9,0); \draw[msg] (2.5,0) to node[above, font=\small, text=sViolet] {real key} (0.7,0);
+          \node[font=\small, text=nInk, align=center, anchor=north] at (3.2,-1.3) {his halves are in the conversation,\\ he cannot sign it: \nok\ ssh stops};
+        \end{tikzpicture}
+      \end{center}
+    \column{0.49\textwidth}
+      \begin{center}
+        {\small\bfseries He sends his own host key}\\[4pt]
+        \begin{tikzpicture}[scale=0.8, every node/.style={transform shape}]
+          \devnode{l2}{0,0}{sIndigo}{\faLaptop}{Alice}
+          \attackernode{a2}{3.2,0}
+          \servernode{s2}{6.4,0}{server}
+          \draw[msg, sPink] (2.5,0) to node[above, font=\small, text=sPinkText] {his key} (0.7,0);
+          \node[font=\small, text=nInk, align=center, anchor=north] at (3.2,-1.3) {not the key in \texttt{known\_hosts}:\\ \nok\ the warning};
+        \end{tikzpicture}
+      \end{center}
   \end{columns}
   \vfill
   \keymsg{Without the server's private host key, the attacker is caught one way or the other.}
@@ -1068,8 +1100,8 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering As in Lecture 5: the secret is not used as a key directly (its bits are not evenly random),\\ and SSH needs a separate key for each direction. A \textbf{key derivation function} makes them\\ from the secret and the session identifier, on both sides. Nobody sends them.\\ The halves are new in every connection, so a host key stolen later opens no recorded session: \textbf{forward secrecy} (Lecture 4).\par}
-  \keymsg{Every key of the session comes from the shared secret, computed on both sides.}
+  {\centering As in Lecture 5: a \textbf{key derivation function} makes one key for each direction\\ from the secret and the session identifier, on both sides. Nobody sends them.\par}
+  \keymsg{New halves in every connection: a host key stolen later opens no recorded session (forward secrecy).}
   \say{Przypomnienie z wykładu 5: z uzgodnionego sekretu nie bierzemy klucza wprost: jego bity nie są równomiernie losowe (to punkt na krzywej), a potrzebujemy osobnych kluczy dla kierunku Alice do serwera i serwer do Alice. Funkcja wyprowadzania kluczy (w SSH oparta na SHA-256) robi je wszystkie z jednego sekretu i skrótu rozmowy. Kluczy nikt nie wysyła. Gdy szyfr to AEAD (ChaCha20-Poly1305, AES-GCM, nazwy z listy w zadaniu 2), szyfrowanie i sprawdzanie zmian robi jeden algorytm.}
 \end{frame}
 
@@ -1090,8 +1122,8 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering The cipher of SSH is an \textbf{AEAD} cipher (ChaCha20-Poly1305 or AES-GCM, from Lecture 2): it encrypts\\ every message and adds a \textbf{tag} made with the session key. Without the key the attacker cannot make\\ a tag that fits, so the \texttt{ls} from Problem 2 cannot become \texttt{rm -r *} unnoticed.\par}
-  \keymsg{A changed message is noticed, and ssh ends the connection: integrity, need 2.}
+  {\centering The cipher of SSH is \textbf{AEAD} (Lecture 2): every message gets a \textbf{tag} made with the session key.\\ Without the key, no tag fits: \texttt{ls} cannot become \texttt{rm -r *} unnoticed.\par}
+  \keymsg{A changed message is noticed, and ssh ends the connection.}
   \say{Odpowiedź na problem 2 ze slajdu o zmianie polecenia. Szyfr w SSH to AEAD (ChaCha20-Poly1305 albo AES-GCM, poznane w wykładzie 2): każda wiadomość jest zaszyfrowana i ma znacznik (tag) policzony kluczem sesji. Atakujący może zmienić kilka bajtów, ale nie umie policzyć pasującego znacznika, bo nie zna klucza. Serwer sprawdza znacznik, odrzuca wiadomość i zamyka połączenie. Starsze szyfry SSH (np. AES-CTR) używają osobnego MAC, efekt jest ten sam.}
 \end{frame}
 
@@ -1099,7 +1131,7 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
 \begin{frame}{Every message has a number}
   \vfill
   \begin{center}
-    \scalebox{0.85}{\begin{tikzpicture}
+    \scalebox{0.95}{\begin{tikzpicture}
       \node[font=\scriptsize\bfseries, text=sTealText, anchor=east] at (-1.5,0) {the server receives:};
       \foreach \k/\x/\t in {1/0/{\texttt{ls}}, 2/3.4/{\texttt{restart}}} {
         \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (m\k) at (\x,0)
@@ -1109,11 +1141,15 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
         {message 3?\\ \faLock\ \texttt{restart} again\ \ \nok};
       \draw[data] (m1.east) -- (m2.west); \draw[data] (m2.east) -- (m3.west);
       \draw[-{Stealth}, thick, sPink, dashed] (m2.north) to[bend left=25] node[above, font=\scriptsize, text=sPinkText] {\faUserSecret\ the attacker records it and sends it again} (m3.north);
-      \node[font=\scriptsize, text=nInk, align=left, anchor=west] at (8.3,-0.6) {its tag was made for number 2,\\ the server expects number 3};
+      \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (n1) at (0,-2.2) {message 1\\ \faLock\ \texttt{ls}\ \ \ok};
+      \node[draw=sPink, thick, fill=sPink!8, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (n3) at (3.4,-2.2) {sealed as 3\\ \faLock\ \texttt{restart}\ \ \nok};
+      \draw[data] (n1.east) -- (n3.west);
+      \node[font=\small, text=nInk, anchor=west] at (5.2,-2.2) {message 2 removed: the server expects 2};
+      \node[font=\small, text=nInk, align=center, anchor=north] at (6.8,-0.6) {its tag is for number 2,\\ the server expects 3: \nok\ connection closed};
     \end{tikzpicture}}
   \end{center}
   \vfill
-  {\centering Both sides count the messages from the start of the connection. The number is never sent,\\ but it is part of what the AEAD cipher checks (like the nonce in Lecture 2):\\ a copy, a gap or a swap makes the tag fail.\par}
+  {\centering Both sides count the messages. The number is never sent, but the tag covers it.\par}
   \keymsg{A removed, repeated or reordered message has the wrong number, so it is noticed.}
   \say{Problem: atakujący nie umie odczytać ani zmienić wiadomości, ale mógłby jedną usunąć, powtórzyć albo zamienić kolejność. Obrona: obie strony same liczą wiadomości od początku połączenia, a numer wchodzi do sprawdzenia integralności. Numeru nie trzeba wysyłać. Wiadomość nie na swoim miejscu nie przechodzi sprawdzenia i połączenie się kończy.}
 \end{frame}
@@ -1145,7 +1181,7 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering Alice signs the \textbf{session identifier} (with her user name) using her private key;\\ the server checks the signature with her public key from \texttt{authorized\_keys}.\\ Nothing secret travels over the network.\par}
+  {\centering Alice signs the session identifier with her private key. Nothing secret travels over the network.\par}
   \say{Klient podpisuje swoim kluczem prywatnym identyfikator sesji (razem z nazwą użytkownika i swoim kluczem publicznym). Identyfikator sesji to skrót rozmowy, który podpisał serwer, inny w każdym połączeniu. Serwer sprawdza podpis kluczem z authorized\_keys. Przez sieć nie idzie nic tajnego: klucz publiczny i podpis, a jedno i drugie może zobaczyć każdy.}
 \end{frame}
 
@@ -1174,19 +1210,17 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
 
 \samedot
 \begin{frame}{Even a fake server learns nothing it can use again}
-  \vspace*{-0.15cm}
-  {\centering\footnotesize At her first connection Alice typed ``yes'' to the attacker's host key. Now she has a session with \textbf{him}, and he has his own session with the real server: two sessions, two different session identifiers.\par}
   \vfill
   \begin{center}
-    \scalebox{0.8}{\begin{tikzpicture}
+    \scalebox{0.88}{\begin{tikzpicture}
       \foreach \y/\lab in {0/{with a password}, -1.8/{with a key}} {
         \node[font=\scriptsize\bfseries, text=nInk, anchor=east] at (-0.9,\y) {\lab};
         \node[person=sIndigo, minimum size=0.75cm, font=\normalsize] at (0,\y) {\faLaptop};
         \node[person=sPink, minimum size=0.75cm, font=\normalsize] at (5.5,\y) {\faUserSecret};
         \node[circle, fill=sTeal, text=white, minimum size=0.75cm, font=\normalsize, inner sep=0pt] at (11,\y) {\faServer};
       }
-      \node[font=\scriptsize, text=nInk] at (2.75,0.85) {session \textbf{A}: Alice and the attacker};
-      \node[font=\scriptsize, text=nInk] at (8.25,0.85) {session \textbf{B}: the attacker and the server};
+      \node[font=\footnotesize, text=nInk] at (2.75,0.85) {session \textbf{A}: Alice and the attacker};
+      \node[font=\footnotesize, text=nInk] at (8.25,0.85) {session \textbf{B}: the attacker and the server};
       % the password
       \draw[msg] (0.5,0) -- (5,0); \draw[msg, sPink] (6,0) -- (10.5,0);
       \pkt{2.75,0.3}{cat123}
@@ -1196,13 +1230,33 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
       \draw[msg] (0.5,-1.8) -- (5,-1.8); \draw[msg, sPink] (6,-1.8) -- (10.5,-1.8);
       \node[privk, font=\scriptsize, inner sep=2pt] at (2.75,-1.45) {\textcolor{sAmberText}{\faPen}\ signature over A};
       \node[privk, font=\scriptsize, inner sep=2pt] at (8.25,-1.45) {\textcolor{sAmberText}{\faPen}\ the same signature over A};
-      \node[font=\scriptsize, text=nInk, anchor=west, align=left] at (11.5,-1.8) {\nok\ the server expects\\ a signature over B};
+      \node[font=\footnotesize, text=nInk, anchor=west, align=left] at (11.5,-1.8) {\nok\ the server expects\\ a signature over B};
     \end{tikzpicture}}
   \end{center}
   \vfill
-  {\centering\small The password works in any session, so he passes it on. Alice's signature fits only session A, his session with her.\par}
-  \keymsg{A key login gives away nothing that the attacker can use again. But session A is still with the attacker, and he reads\\ everything Alice types in it: what protects her from that is the host-key check of the last section.}
+  {\centering Alice typed ``yes'' to the attacker's host key: now there are \textbf{two sessions}, A and B.\par}
+  \keymsg{A password works in any session; Alice's signature fits only session A.}
   \say{Przypadek z problemu 3: Alice łączy się z fałszywym serwerem, bo przy pierwszym połączeniu wpisała yes przy kluczu atakującego (słaby moment TOFU). Są wtedy dwie sesje: Alice z atakującym (identyfikator A) i atakujący z prawdziwym serwerem (identyfikator B). Hasło działa w każdej sesji, więc atakujący po prostu je przekazuje i jest zalogowany. Podpis Alice jest nad identyfikatorem A; serwer w sesji B oczekuje podpisu nad B, więc przekazany podpis nie pasuje. Atakujący nie może też wymusić, żeby obie sesje miały ten sam identyfikator: każda strona losuje swoje połówki X25519. To główny powód, dla którego administratorzy wolą klucze.}
+\end{frame}
+
+\samedot
+\begin{frame}{But session A is still the attacker's}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \devnode{lap}{0,0}{sIndigo}{\faLaptop}{Alice}
+      \attackernode{at}{6,0}
+      \servernode{srv}{12,0}{the real server}
+      \draw[msg] (0.75,0) to node[above, font=\scriptsize, text=nInk] {session A} (5.3,0);
+      \draw[msg, nLight] (6.7,0) to node[above, font=\scriptsize, text=nInk] {session B: refused} (11.25,0);
+      \node[font=\Large, text=aWrite] at (9,-0.4) {\nok};
+      \node[draw=sPink, thick, fill=sPink!8, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, align=left, anchor=north] at (6,-1.45)
+        {\textcolor{sPinkText}{\faEye\ \rmfamily reads:}\\ ls\\ cat notes.txt\\ restart};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering The attacker cannot log in to the real server, but Alice still talks to \textbf{him}: he reads everything she types.\par}
+  \keymsg{A key protects the login, not the session: only the host-key check keeps the attacker out.}
 \end{frame}
 
 % ======================================================================
@@ -1211,11 +1265,20 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
 
 \begin{frame}{A passphrase at every connection}
   \vfill
-  \stepbox{A private key file should be locked with a passphrase}{then a thief who copies the file from Alice's laptop still cannot use it}
-  \stepbox{But then ssh asks for the passphrase at every connection}{Alice logs in to servers thirty times a day: thirty times the passphrase}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[privk, font=\small] (kf) at (0,0) {\textcolor{sAmberText}{\faKey}\ \texttt{id\_ed25519}\ \faLock};
+      \node[font=\scriptsize, text=nInk, anchor=north] at (0,-0.45) {locked with a passphrase};
+      \node[person=sPink, minimum size=0.9cm, font=\large] (th) at (3.6,0) {\faUserSecret};
+      \draw[copyarrow] (kf.east) to node[above, font=\scriptsize, text=sPinkText] {copies} (th.west);
+      \node[font=\small, text=nInk, anchor=north] at (3.6,-0.6) {cannot use it \nok};
+      \foreach \k in {0,1,2} \node[hw, font=\scriptsize\ttfamily, anchor=west] at (7.2,{0.7-\k*0.62}) {Enter passphrase: \_};
+      \node[font=\small\bfseries, text=AccentOrange, anchor=west] at (10.8,0.08) {$\times$ 30 a day};
+    \end{tikzpicture}
+  \end{center}
   \vfill
+  {\centering A locked key is safe, but ssh asks for the passphrase at every connection.\par}
   \keymsg{Safe keys should not cost a passphrase per connection.}
-  \say{Problem: klucz prywatny w pliku warto zabezpieczyć hasłem (passphrase), żeby kradzież pliku z laptopa nie wystarczyła. Ale wtedy ssh pyta o to hasło przy każdym połączeniu, a administrator łączy się z serwerami kilkadziesiąt razy dziennie. Ludzie reagują na to tak, że zdejmują hasło z klucza. Lepsze rozwiązanie: następny slajd.}
 \end{frame}
 
 \samedot
@@ -1250,43 +1313,72 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering\small The company's database speaks plain text and listens only on the server itself, so nobody outside can reach it. Alice needs the orders at home. Open the database to the internet? \textbf{No:} the orders and the database password would travel as plain text past every router, and bots would start guessing the password, as with SSH.\par}
+  {\centering The orders database listens only on the server itself: nobody outside can reach it.\\ But Alice needs the orders at home.\par}
   \say{Problem z życia: baza danych zamówień działa na serwerze firmy. Mówi zwykłym tekstem, bez szyfrowania, i słucha tylko na adresie samego serwera (localhost), żeby nikt z zewnątrz się do niej nie połączył. Alice potrzebuje listy zamówień w domu. Otwarcie bazy na internet byłoby złym pomysłem: hasło do bazy i dane szłyby jawnie, a boty zaczęłyby zgadywać hasła. Rozwiązanie: następny slajd.}
 \end{frame}
 
 \samedot
+\begin{frame}{Why not open the database to the internet?}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \node[hw, font=\scriptsize, align=center] (db) at (0,0) {\faDatabase\\ orders database};
+      \boxnode{r1}{3.4,0}{\faNetworkWired}{a router}
+      \boxnode{r2}{6.4,0}{\faNetworkWired}{a router}
+      \devnode{lap}{9.6,0}{sIndigo}{\faLaptop}{Alice}
+      \draw[data] (db.east) -- (r1.west); \draw[data] (r1.east) -- (r2.west); \draw[data] (r2.east) -- (lap.west);
+      \pkt{4.9,0.55}{1001 alice 1 cat bed 39.90}
+      \foreach \x in {1.2,2.4,3.6} \node[circle, fill=sPink, text=white, minimum size=0.7cm, inner sep=0pt] at ({\x-1},-1.9) {\faRobot};
+      \draw[-{Stealth}, thick, sPink, dashed] (1.4,-1.5) to node[right, font=\scriptsize, text=sPinkText] {guess the password} (0.3,-0.5);
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering The database speaks plain text: the orders and its password would pass every router as they are.\par}
+  \keymsg{A plain-text service must not face the internet: bots guess, routers read.}
+\end{frame}
+
+\samedot
 \begin{frame}{ssh -L: a tunnel through the SSH connection}
+  \bigdef{\textbf{Tunnel} (port forwarding), a part of OpenSSH: ssh carries another program's\\ connection inside the encrypted SSH connection.}
+  \vfill
   \begin{center}
     \terminal{ssh -N -L 15433:localhost:5433 alice@server.company.example}\\[4pt]
-    {\footnotesize\begin{tabular}{@{}ll@{}}
+    {\small\begin{tabular}{@{}ll@{}}
       \texttt{-N} & no shell: only the tunnel\\
       \texttt{-L 15433:localhost:5433} & port 15433 on the laptop leads to \texttt{localhost:5433} as the server sees it\\
       \texttt{alice@server.company.example} & the SSH connection that carries the tunnel
     \end{tabular}}
   \end{center}
   \vfill
+  \say{Tunel, czyli przekazywanie portów, to część OpenSSH. Polecenie ssh -L: port 15433 na laptopie, localhost:5433 tak, jak widzi go serwer. -N: bez powłoki, tylko tunel. Program na laptopie łączy się z localhost:15433, ssh niesie to połączenie w szyfrowanym połączeniu SSH, a serwer otwiera połączenie do bazy u siebie. Baza nie musi być otwarta na świat ani umieć szyfrować. W zadaniu 5 zobaczymy, co widzi atakujący z tunelem i bez.}
+\end{frame}
+
+\samedot
+\begin{frame}{ssh -L: the way of the data}
+  \vfill
   \begin{center}
     \scalebox{0.95}{\begin{tikzpicture}
       \node[container, minimum width=5.4cm, minimum height=1.6cm] (lb) at (0,0) {};
       \node[font=\scriptsize\bfseries, text=sIndigo, anchor=north west] at (lb.north west) {\faLaptop\ Alice's laptop};
       \node[hw, font=\scriptsize] (cl) at (-1.4,-0.2) {\texttt{db\_client}};
-      \node[hw, font=\scriptsize, align=center] (p) at (1.4,-0.2) {ssh, listens\\ on 15433};
+      \node[hw, font=\footnotesize, align=center] (p) at (1.4,-0.2) {ssh, listens\\ on 15433};
       \node[container, minimum width=5.4cm, minimum height=1.6cm] (sb) at (10.6,0) {};
       \node[font=\scriptsize\bfseries, text=sTealText, anchor=north west] at (sb.north west) {\faServer\ the server};
-      \node[hw, font=\scriptsize, align=center] (q) at (9.2,-0.2) {the SSH\\ server};
-      \node[hw, font=\scriptsize, align=center] (db) at (12,-0.2) {database,\\ \texttt{localhost:5433}};
-      \draw[data] (cl.east) to node[above, font=\tiny, text=nInk] {plain} (p.west);
+      \node[hw, font=\footnotesize, align=center] (q) at (9.2,-0.2) {the SSH\\ server};
+      \node[hw, font=\footnotesize, align=center] (db) at (12,-0.2) {database,\\ \texttt{localhost:5433}};
+      \draw[data] (cl.east) to node[above, font=\scriptsize, text=nInk] {plain} (p.west);
       \draw[nInk, line width=5pt] (p.east) -- (q.west);
       \draw[white, line width=3pt] (p.east) -- (q.west);
       \draw[data] (p.east) -- (q.west);
       \node[font=\scriptsize, text=nInk] at (5.3,0.15) {\faLock\ inside the SSH connection};
-      \draw[data] (q.east) to node[above, font=\tiny, text=nInk] {plain} (db.west);
+      \draw[data] (q.east) to node[above, font=\scriptsize, text=nInk] {plain} (db.west);
       \node[font=\scriptsize, text=sPinkText] at (5.3,-0.55) {the attacker on the path: only SSH noise};
     \end{tikzpicture}}
   \end{center}
   \vfill
-  {\centering\small A \textbf{tunnel} (port forwarding), a part of OpenSSH: a program on the laptop connects to \texttt{localhost:15433}; ssh carries the connection through the encrypted SSH connection, and the SSH server opens \texttt{localhost:5433} for it. Plain text remains only inside the laptop and inside the server, never on the network.\par}
-  \say{Tunel, czyli przekazywanie portów, to część OpenSSH. Polecenie ssh -L: port 15433 na laptopie, localhost:5433 tak, jak widzi go serwer. -N: bez powłoki, tylko tunel. Program na laptopie łączy się z localhost:15433, ssh niesie to połączenie w szyfrowanym połączeniu SSH, a serwer otwiera połączenie do bazy u siebie. Baza nie musi być otwarta na świat ani umieć szyfrować. W zadaniu 5 zobaczymy, co widzi atakujący z tunelem i bez.}
+  \vfill
+  {\centering \texttt{db\_client} connects to \texttt{localhost:15433}; the SSH server opens \texttt{localhost:5433} for it.\par}
+  \keymsg{Plain text only inside the laptop and inside the server, never on the network.}
 \end{frame}
 
 \begin{frame}{Task 5: a tunnel to the database}
@@ -1331,11 +1423,20 @@ id    user    item             price
 
 \begin{frame}{500 servers, 500 fingerprints}
   \vfill
-  \stepbox{A company with 500 servers}{every new employee would have to compare 500 fingerprints, and every reinstalled server sends everybody a warning}
-  \stepbox{In practice}{nobody compares anything: everybody types ``yes'', and TOFU's weak moment comes back 500 times}
+  \begin{center}
+    \begin{tikzpicture}
+      \foreach \r in {0,1} \foreach \c in {0,1,2,3,4} {
+        \node[circle, fill=sTeal, text=white, minimum size=0.75cm, inner sep=0pt] at ({\c*1.7},{-\r*1.5}) {\faServer};
+        \node[font=\tiny\ttfamily, text=nInk] at ({\c*1.7},{-\r*1.5-0.6}) {SHA256:?};
+      }
+      \node[font=\small, text=nInk] at (8.4,-0.75) {\ldots\ 500};
+      \personnode{em}{11,-0.75}{sIndigo}{a new employee}
+      \node[draw=nLine, fill=white, rounded corners=2pt, font=\scriptsize\ttfamily, text=nInk, anchor=south] at (11,0.0) {yes, yes, yes, \ldots};
+    \end{tikzpicture}
+  \end{center}
   \vfill
-  \keymsg{With many servers, trust on first use does not scale.}
-  \say{Problem: firma ma 500 serwerów. Każdy nowy pracownik musiałby porównać 500 fingerprintów, a po każdej reinstalacji serwera wszyscy dostają ostrzeżenie. W praktyce nikt niczego nie porównuje i wszyscy wpisują yes: słaby punkt TOFU wraca 500 razy. Rozwiązanie: następny slajd.}
+  {\centering Nobody compares 500 fingerprints, and every reinstalled server sends everybody a warning.\par}
+  \keymsg{With many servers, trust on first use does not scale: everybody just types ``yes''.}
 \end{frame}
 
 \samedot
@@ -1343,7 +1444,7 @@ id    user    item             price
 \begin{frame}{SSH certificates: the company's own CA}
   \vfill
   \begin{center}
-    \scalebox{0.78}{\begin{tikzpicture}
+    \scalebox{0.93}{\begin{tikzpicture}
       \canode{ca}{0,0}{sBrown}{the company's CA}
       \foreach \k/\y in {1/1.1, 2/0, 3/-1.1} {
         \node[hw, font=\scriptsize, anchor=west] (s\k) at (3,\y) {\faServer\ server \k: host key \textcolor{sBrown}{\faStamp\ signed by the CA}};
@@ -1354,9 +1455,45 @@ id    user    item             price
     \end{tikzpicture}}
   \end{center}
   \vfill
-  {\centering\footnotesize \textbf{SSH certificates}, a part of OpenSSH: the company runs its own \textbf{CA}, like the CAs of Lecture 10, and signs every host key with it (\texttt{ssh-keygen -s ca\_key -h} on each server's public key). Each laptop trusts the CA once, with the one line on the right (\texttt{*.company.example}: every name that ends in \texttt{.company.example}); The certificate holds the host key, the server's name and a validity period; ssh checks the CA's signature and that the name matches the server it connects to. A reinstalled server gets a newly signed key: no warning, nothing to compare. The same works for users: the CA signs Alice's key, and the servers trust the CA instead of 500 \texttt{authorized\_keys} files.\par}
+  {\centering\small \textbf{SSH certificates}, a part of OpenSSH: the company's CA (like the CAs of Lecture 10)\\ signs every host key; each laptop trusts the CA once, with the one line on the right.\par}
   \keymsg{Trust one CA key once, instead of 500 fingerprints.}
   \say{Certyfikaty SSH to część OpenSSH (od wersji 5.4). Administrator podpisuje klucz hosta każdego serwera kluczem CA firmy (ssh-keygen -s, opcja -h znaczy: klucz hosta), serwer wysyła certyfikat zamiast gołego klucza (HostCertificate w sshd\_config), a laptop ufa jednemu kluczowi CA (linia @cert-authority w known\_hosts). Ten sam problem jest w drugą stronę: 500 serwerów, na każdym authorized\_keys z kluczami wszystkich pracowników; rozwiązanie to certyfikaty użytkowników, podpisane tym samym sposobem (TrustedUserCAKeys na serwerze).}
+\end{frame}
+
+\samedot
+\begin{frame}{What a host certificate says}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \cert{hc}{0,1.3}{sBrown}{6.2cm}{host certificate}{host key: \texttt{ssh-ed25519 AAAAC3Nz\ldots}\\ name: \texttt{server1.company.example}\\ valid: 1 January 2026 to 1 January 2027\\ \textcolor{sBrown}{\faStamp}\ signed by the company's CA}
+      \node[anchor=west, font=\small, text=nInk, align=left] at (4,0.4) {ssh checks:\\[2pt]
+        \ok\ the CA's signature (the CA key from \texttt{known\_hosts})\\
+        \ok\ the name is the server it connects to\\
+        \ok\ valid today};
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering\small In \texttt{known\_hosts}, \texttt{@cert-authority *.company.example} means: every name that ends in \texttt{.company.example}.\par}
+  \keymsg{A reinstalled server gets a newly signed key: no warning, nothing to compare.}
+\end{frame}
+
+\samedot
+\begin{frame}{The same for users}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}
+      \canode{ca}{0,0}{sBrown}{the company's CA}
+      \cert{uc}{4.6,1.25}{sBrown}{4.9cm}{user certificate}{key: Alice's public key\\ user name: \texttt{alice}\\ valid: 1 January 2026 to 1 July 2026\\ \textcolor{sBrown}{\faStamp}\ signed by the company's CA}
+      \draw[data] (ca.east) to node[above, font=\scriptsize, text=nInk] {signs} (2.1,0);
+      \foreach \k/\y in {1/1.0, 2/0, 3/-1.0} {
+        \node[hw, font=\scriptsize, anchor=west] (s\k) at (9.2,\y) {\faServer\ server \k};
+        \draw[data] (7.1,0) -- (s\k.west);
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\centering Each server trusts the CA with one line in its configuration (\texttt{TrustedUserCAKeys}),\\ checks the CA's signature, the user name and the dates: no \texttt{authorized\_keys} lists.\par}
+  \keymsg{One CA line on each server, instead of 500 lists of keys.}
 \end{frame}
 
 \begin{frame}{SSH in one picture}
