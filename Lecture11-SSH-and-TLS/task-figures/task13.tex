@@ -1,0 +1,16 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 13: SSL stripping in the toy network
+  \devnode{br}{0,0}{sIndigo}{\faGlobe}{toy\_browser.py\ (Alice)}
+  \attackernode{at}{5.5,0}
+  \node[font=\small, text=nInk] at (5.5,-1.5) {\texttt{attacker\_relay.py}, port 8082};
+  \servernode{sh}{11,0}{\texttt{shop.py}}
+  \node[font=\small, text=nInk, align=center] at (11,-1.7) {https: 8445\ http: 8002 (redirect)};
+  \draw[msg] (0.7,0.2) -- node[above, font=\small\ttfamily] {http://shop.localhost/} (4.8,0.2);
+  \draw[msg] (6.2,0.2) -- node[above, font=\small] {\faLock\ HTTPS} (10.3,0.2);
+  \node[todo] at (5.5,-2.9) {does the password go over HTTP or HTTPS? and with HSTS?};
+\end{tikzpicture}
+\end{document}

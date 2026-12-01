@@ -1,0 +1,10 @@
+{
+  "about": "Login request of session 1, as the server received it (recorded on 2026-12-01).",
+  "session_id": "93523cd30bd609512e37fc515f1fa19e8659ac4d2775d66d0200b0f726ca452d",
+  "user": "alice",
+  "service": "ssh-connection",
+  "method": "publickey",
+  "algorithm": "ssh-ed25519",
+  "key": "0000000b7373682d6564323535313900000020de7cfd267e19fbda423d065826399b0ea852bfcd52ca4d01e1db1adadcf4d24d",
+  "signature": "0000000b7373682d6564323535313900000040219eb90755d4bbbfaee7cb7fb7228b13f6d29f566302566363497502579edc52784ca7539eef8cc3cd455175321b817a2628737b0c8e3281055bcb0318a9a100"
+}

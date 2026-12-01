@@ -192,7 +192,7 @@ Points). It only prints the list: it does not check its signature.
 | `s_client` | needs `-showcerts` to print every certificate | always prints every certificate |
 | `s_client` | prints the PEM blocks; to save them, you copy them into files yourself | also saves `0.pem`, `1.pem`, ... |
 | `s_client` | waits for your input after connecting; quit with `Q` and Enter | quits by itself |
-| `s_client` | prints more about the TLS connection (the key exchange, the signature of the server, the session) | leaves that out: it is not about certificates (Lecture 11) |
+| `s_client` | prints more about the TLS connection (the key exchange, the signature of the server, the session) | leaves that out: it is not about certificates |
 | `s_client` | the lines `depth=...` go to the error output and may come before `CONNECTED` | all on the normal output, after `CONNECTED` |
 | `crl` | without options prints only the PEM block; `-noout -text` prints the list | prints the list (`-noout -text`) |
 | `x509` | without options prints only the PEM block; `-noout` leaves it out | without options prints the whole certificate (`-noout -text`); `-pem` adds the PEM block |

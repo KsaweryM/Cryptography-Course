@@ -1,0 +1,17 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 12: two records of RFC 8448
+  \node[hw, font=\small\ttfamily, anchor=west] (h1) at (0,0) {17 03 03 02 a2};
+  \node[hw, font=\small, anchor=west, minimum width=5cm] at (h1.east) {674 bytes of noise};
+  \node[font=\small, text=nInk, anchor=west] at (0,-0.7) {record 1: record number 0, the server's handshake key and IV};
+  \node[todo, anchor=west] at (9,0) {inside: ?};
+  \node[hw, font=\small\ttfamily, anchor=west] (h2) at (0,-1.6) {17 03 03 00 43};
+  \node[hw, font=\small, anchor=west, minimum width=5cm] at (h2.east) {67 bytes of noise};
+  \node[font=\small, text=nInk, anchor=west] at (0,-2.3) {record 2: record number 1, the server's application key and IV};
+  \node[todo, anchor=west] at (9,-1.6) {inside: ?};
+  \node[font=\small, text=nInk] at (5.5,-3.1) {nonce = IV $\oplus$ the record number};
+\end{tikzpicture}
+\end{document}

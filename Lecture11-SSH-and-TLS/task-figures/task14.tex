@@ -1,0 +1,15 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 14: the toy heartbeat
+  \devnode{cl}{0,0}{sIndigo}{\faLaptop}{\texttt{bleed.py}}
+  \servernode{sv}{11,0}{\texttt{heartbleed\_server.py}\ port 4430}
+  \draw[msg] (0.7,0.3) -- node[above, hw, font=\small] {type 1 \ length 4 \ bird} (10.3,0.3);
+  \draw[msg] (10.3,-0.3) -- node[below, hw, font=\small] {bird} (0.7,-0.3);
+  \draw[msg] (0.7,-1.6) -- node[above, hw, font=\small, draw=aWrite, line width=2pt] {type 1 \ length 700 \ bird} (10.3,-1.6);
+  \draw[msg] (10.3,-2.2) -- node[below, todo] {bird + ?} (0.7,-2.2);
+  \node[hw, font=\small, align=left, anchor=north] at (11,-2.8) {memory: older requests,\ cookies, a key ...};
+\end{tikzpicture}
+\end{document}

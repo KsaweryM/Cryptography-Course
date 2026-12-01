@@ -1,0 +1,18 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth, scale=1.3, every node/.append style={scale=1.3}]
+% Task 6: three logins; values from Task6/login_*.json
+  \servernode{sv}{0,0}{you: the server}
+  \node[pubk, anchor=north] at (0,-1.1) {\faFile\ \texttt{authorized\_keys}: Alice's key};
+  \node[hw, anchor=west, font=\small, minimum width=8.6cm, align=left] (l1) at (3,1.2) {\texttt{login\_1.json}: session \texttt{93 52 3c \ldots}, Alice's key};
+  \draw[msg] (l1.west) -- (1.1,0);
+    \node[hw, anchor=west, font=\small, minimum width=8.6cm, align=left] (l2) at (3,0) {\texttt{login\_2.json}: session \texttt{2c ca a2 \ldots}, Alice's key};
+  \draw[msg] (l2.west) -- (1.1,0);
+    \node[hw, anchor=west, font=\small, minimum width=8.6cm, align=left] (l3) at (3,-1.2) {\texttt{login\_3.json}: session \texttt{91 52 d0 \ldots}, another key};
+  \draw[msg] (l3.west) -- (1.1,0);
+    \foreach \n in {1,2,3} \node[font=\small\bfseries, text=AccentOrange, right=0.2cm] at (l\n.east) {?};
+  \node[todo] at (6,-2.6) {key in \texttt{authorized\_keys}? \ signature fits this session? \ ACCEPT or REJECT};
+\end{tikzpicture}
+\end{document}

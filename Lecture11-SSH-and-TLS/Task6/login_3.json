@@ -1,0 +1,10 @@
+{
+  "about": "Session 3: somebody logs in as alice with another key (recorded on 2026-12-01).",
+  "session_id": "9152d0fc8442463c2513e49fc2e91867f30f78af01ffdaaaa6e122c7cfb0d33d",
+  "user": "alice",
+  "service": "ssh-connection",
+  "method": "publickey",
+  "algorithm": "ssh-ed25519",
+  "key": "0000000b7373682d6564323535313900000020e293e599171c0ec3733187f01c330899c20736f67efff8a00c15c4854a982e86",
+  "signature": "0000000b7373682d6564323535313900000040e191f274c61dbb90cb1e765a5c2dfad645ce90b860ddc1b147cffb5bd3c54bae91c5d685cd23de750a2e498d6587d81ea898fcebb8a46f8354a56aba86550509"
+}

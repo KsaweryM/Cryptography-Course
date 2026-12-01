@@ -1,0 +1,18 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 11: RFC 8448 section 3, the messages of the handshake
+  \node[hw, minimum width=6cm, font=\small] at (0,0) {ClientHello};
+  \node[hw, minimum width=6cm, font=\small] at (0,-0.8) {ServerHello};
+  \node[hw, minimum width=6cm, font=\small] at (0,-1.6) {EncryptedExtensions};
+  \node[hw, minimum width=6cm, font=\small] at (0,-2.4) {Certificate (CN=rsa, RSA key)};
+
+  \node[hw, minimum width=6cm, font=\small, draw=sAmber] at (0,-3.2) {CertificateVerify: a signature};
+  \node[hw, minimum width=6cm, font=\small] at (0,-4.0) {Finished: a MAC};
+  \draw[decorate, decoration={brace, amplitude=6pt}, nInk, thick] (3.2,0.3) -- node[right=8pt, font=\small, text width=4.6cm] {the transcript: hashed and signed in CertificateVerify} (3.2,-2.7);
+  \draw[decorate, decoration={brace, mirror, amplitude=6pt}, nInk, thick] (-3.2,0.3) -- node[left=8pt, font=\small, text width=3.4cm, align=right] {the transcript of Finished} (-3.2,-3.5);
+  \node[todo] at (0,-5.1) {does the signature fit? does the MAC fit? and after one changed byte?};
+\end{tikzpicture}
+\end{document}

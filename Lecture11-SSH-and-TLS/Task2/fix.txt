@@ -1,0 +1,1 @@
+Fixed: the website uses less memory now.

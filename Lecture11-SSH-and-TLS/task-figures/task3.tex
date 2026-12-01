@@ -1,0 +1,16 @@
+\documentclass[12pt,tikz,border=6pt]{standalone}
+\input{common}
+\begin{document}
+\pagecolor{white}
+\begin{tikzpicture}[>=Stealth]
+% Task 3: a key pair, authorized_keys, a login without a password
+  \devnode{al}{0,0}{sIndigo}{\faLaptop}{Alice}
+  \node[privk, anchor=west] (pk) at (-1.2,-1.8) {\faKey\ \texttt{task\_key} (private: stays here)};
+  \node[pubk, anchor=west] (pub) at (-1.2,-2.7) {\faKey\ \texttt{task\_key.pub}: \texttt{ssh-ed25519 AAAA...}};
+  \servernode{sv}{10,0}{\texttt{ssh\_server.py}, port 2223}
+  \node[hw, anchor=west, font=\small, align=left] (ak) at (7.6,-2.7) {\texttt{authorized\_keys}\ \textit{add the line here}};
+  \draw[msg, dashed] (pub.east) -- (ak.west);
+  \draw[msg] (al) -- node[above, font=\small\ttfamily] {ssh -i ./task\_key -p 2223 alice@localhost} (sv);
+  \node[todo] at (5,-4) {does the server ask for a password?};
+\end{tikzpicture}
+\end{document}
