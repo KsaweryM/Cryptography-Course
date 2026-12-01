@@ -1017,7 +1017,7 @@ the same key: @False@
   \end{columns}
   {\centering\small This check is called \textbf{http-01}; you will pass it yourself in Task 8.\par}
   \keymsg{The CA trusts the website, not the request: only who controls bob.example can show the token there.}
-  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. Tak wygląda sprawdzenie samej domeny, w pełni automatyczne: za chwilę nazwiemy je DV. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta metoda nazywa się http-01; zautomatyzowana protokołem ACME (stąd acme-challenge w ścieżce) wróci w sekcji Expiry and automation, a studenci przejdą ją sami w zadaniu 8. Pytanie do sali, 1 do 2 minut: kto jeszcze, poza Bobem, mógłby położyć plik na bob.example? Oczekiwane odpowiedzi: firma hostingowa, u której stoi serwer; ktoś, kto przejął (zhakował) serwer; ktoś, kto dostał stary adres IP, na który wciąż wskazuje nazwa. Wszyscy oni kontrolują serwer, nie domenę. To przygotowuje slajd o zapomnianym rekordzie DNS: http-01 dowodzi kontroli nad serwerem, na który wskazuje nazwa, a nie własności domeny.}
+  \say{CA pobiera plik spod adresu http://bob.example/.well-known/acme-challenge/token i porównuje z tokenem. Robi to z kilku miejsc w internecie naraz (Multi-Perspective Issuance Corroboration, ballot SC-067, wymagane od 2025), żeby atakujący, który przejął trasę w jednym miejscu sieci, nie oszukał CA. Atakujący ze swoim CSR dla bob.example nie ma dostępu do serwera Boba, więc nie położy tam tokenu i nie dostanie certyfikatu. Tak wygląda sprawdzenie samej domeny, w pełni automatyczne: za chwilę nazwiemy je DV. Przed wystawieniem CA sprawdza jeszcze rekord CAA domeny w DNS (RFC 8659): właściciel domeny może tam wpisać, które CA wolno wystawiać dla niej certyfikaty. Ta metoda nazywa się http-01; zautomatyzowana protokołem ACME (stąd acme-challenge w ścieżce) wróci w sekcji Expiry and automation, a studenci przejdą ją sami w zadaniu 8. Pytanie do sali, 1 do 2 minut: kto jeszcze, poza Bobem, mógłby położyć plik na bob.example? Oczekiwane odpowiedzi: firma hostingowa, u której stoi serwer; ktoś, kto przejął (zhakował) serwer; ktoś, kto dostał stary adres IP, na który wciąż wskazuje nazwa. Wszyscy oni kontrolują serwer, nie domenę. Wniosek: http-01 dowodzi kontroli nad serwerem, na który wskazuje nazwa, a nie własności domeny.}
 \end{frame}
 
 \begin{frame}{Three levels of checking: DV, OV, EV}
@@ -2426,37 +2426,7 @@ X509v3 CRL Distribution Points:
   \keymsg{A short certificate expires before most problems matter.}
   % CHECKED 2026-11-25 (search summary of letsencrypt.org/2025/12/02/from-90-to-45, letsencrypt.org/2026/10/07/64-day-certs,
   %   letsencrypt.org/2026/01/15/6day-and-ip-general-availability): 64 days from 2027-02-10, 45 days from 2028-02-16, 6-day GA January 2026
-  \say{Zła nazwa albo pomyłka CA żyje krócej; skradziony klucz działa krócej; nowe algorytmy szybciej trafiają do wszystkich certyfikatów. Najważniejszy powód znamy z sekcji Revocation: odwołanie działa słabo, a krótki certyfikat wygasa sam, zanim ktokolwiek musi go odwoływać. Let's Encrypt idzie dalej: od stycznia 2026 każdy może wziąć certyfikat 6-dniowy, a domyślne 90 dni skraca się do 64 dni w lutym 2027 i do 45 dni w lutym 2028. Cena: dużo częstsze odnawianie. O tym po zadaniu 9.}
-\end{frame}
-
-\begin{frame}{Task 9: is this validity allowed?}
-  \vfill
-  \taskgoal{check eight certificates against the limit on the day each was issued.}
-  \taskready{\texttt{cert\_ready.py} (\texttt{validity\_days}) and \texttt{certs/}: 8 certificates, 2 of them real.}
-  \vfill
-  \opentask{Task9}{about 8 minutes}
-  \vfill
-  \say{Około 8 minut. Limity są na slajdzie Validity is getting shorter i w README. Student pisze max\_days (dwie pierwsze reguły są w README, trzy dopisuje sam) i porównanie; liczenie dni robi gotowe validity\_days, które liczy jak Baseline Requirements (definicja Validity Period i 6.3.2): od notBefore do notAfter włącznie, czyli różnica plus jedna sekunda, a każda rozpoczęta doba liczy się jako cała.}
-\end{frame}
-
-\samedot
-\begin{frame}[fragile]{Task 9: what we saw}
-  % CHECKED: Task9/solution/check_validity.py, 19 Nov 2026
-\begin{termout}[basicstyle=\color{nInk}\ttfamily\footnotesize]
-coventry.pem    2026-10-13   91 days, limit 200 : (*\ok*) OK
-python-org.pem  2026-01-13  397 days, limit 398 : (*\ok*) OK
-shop-2019.pem   2019-05-01  731 days, limit 825 : (*\ok*) OK
-shop-2021.pem   2021-03-01  731 days, limit 398 : (*\nok*) @TOO LONG@
-api-2026.pem    2026-04-01  398 days, limit 200 : (*\nok*) @TOO LONG@
-blog-2026.pem   2026-11-01  200 days, limit 200 : (*\ok*) OK
-mail-2027.pem   2027-04-01  101 days, limit 100 : (*\nok*) @TOO LONG@
-vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
-\end{termout}
-  \vfill
-  {\centering\small mail-2027: 100 times 24 hours plus the last second is more than 100 days.\\
-    \footnotesize\textcolor{gray}{Coventry was ``90 days'' in Lecture 9 and Task 4, and 91 here: the rules count both ends and every started day.}\par}
-  \keymsg{The limit depends on the issue date: the same 397 days were fine in January 2026 and too long from 15 March.}
-  \say{Zapytać salę o krok 3: dlaczego python.org jest dobry, a mail-2027 za długi? python.org: notAfter to 13:03:45, sekunda przed pełną dobą, więc z dodaną sekundą dokładnie 397 dni. Wystawiony w styczniu 2026, tuż przed zmianą, więc jeszcze dobrze; ten sam okres w kwietniu 2026 jest za długi. mail-2027 ma równo 100 razy 24 godziny, ale z sekundą końcową to już 101 dni: za długi. Coventry liczy się jako 91 dni (w zadaniu 4 i na wykładzie 9 było 90: tam to różnica dat zaokrąglona do dni), bo jego notBefore jest prawie godzinę wcześniej niż okrągłe 90 dni. Nawet 90 dni Let's Encrypt nie wystarczy w 2029 roku.}
+  \say{Zła nazwa albo pomyłka CA żyje krócej; skradziony klucz działa krócej; nowe algorytmy szybciej trafiają do wszystkich certyfikatów. Najważniejszy powód znamy z sekcji Revocation: odwołanie działa słabo, a krótki certyfikat wygasa sam, zanim ktokolwiek musi go odwoływać. Let's Encrypt idzie dalej: od stycznia 2026 każdy może wziąć certyfikat 6-dniowy, a domyślne 90 dni skraca się do 64 dni w lutym 2027 i do 45 dni w lutym 2028. Cena: dużo częstsze odnawianie.}
 \end{frame}
 
 % CHECKED 2026-11-30: python3: 365 / 47 = 7.77, so at least 8 renewals a year at 47 days
@@ -2635,121 +2605,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \vfill
   \begin{center}\begin{minipage}{0.6\textwidth}\stepbox{A new key at every renewal}{a key that may have leaked stops working with the old certificate.}\end{minipage}\end{center}
   \keymsg{With short validity, renewal must be automatic and early, with time left to fix a failure.}
-  \say{Etap 7 życia certyfikatu, zaraz po zadaniu 8. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME, które studenci właśnie przeszli. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne. Na koniec sekcji jeszcze słaby punkt http-01: zapomniany rekord DNS.}
-\end{frame}
-
-% source: https://learn.microsoft.com/en-us/azure/security/fundamentals/subdomain-takeover (read 29 Nov 2026: a DNS record
-%   that points to a deprovisioned resource is a "dangling DNS" entry; "a threat actor can use the hijacked subdomain to apply for
-%   and receive a valid SSL certificate"); https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Subdomain_takeover
-%   the story and the address 198.51.100.7 (RFC 5737) are made up
-% source (read 30 Nov 2026): Borgolte, Fiebig, Hao, Kruegel, Vigna, "Cloud Strife: Mitigating the Security Risks of Domain-Validated
-%   Certificates", NDSS 2018; blog.apnic.net/2019/01/09/be-careful-where-you-point-to-the-dangers-of-stale-dns-records: the authors
-%   "repeatedly freed and allocated new addresses", got a target address back "within 27 minutes and 55 seconds", 702,180 domains vulnerable
-% the forgotten DNS record in four steps: \dnspic{k}; the element that changes in step k is framed in orange
-\newcommand{\dnspic}[1]{%
-  \begin{tikzpicture}[>=Stealth]
-    % the DNS record of Bob's domain
-    \node[font=\scriptsize\bfseries, text=nInk] at (0,2.35) {DNS record of bob.example};
-    \node[draw=nLine, thick, fill=white, rounded corners=2pt, font=\small\ttfamily, text=nInk, inner sep=4pt]
-      (rec) at (0,1.6) {shop.bob.example $\rightarrow$ 198.51.100.7};
-    % the cloud with the address and the server behind it
-    \node[container, minimum width=4.6cm, minimum height=3.7cm] (cloud) at (5.6,0.55) {};
-    \node[font=\small\bfseries, text=nInk, anchor=north west] at ([shift={(0.1,-0.05)}]cloud.north west) {\faCloud\ the cloud};
-    \node[hw, font=\small\ttfamily] (adr) at (5.6,1.6) {198.51.100.7};
-    \draw[data] (rec.east) -- (adr.west);
-    \ifcase#1\or
-      \node[actor=sTeal, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faServer\ Bob's shop};
-      \draw[data] (adr) -- (srv);
-    \or
-      \node[suspended=sTeal, minimum width=3.4cm, font=\small] (srv) at (5.6,-0.45) {\faServer\ deleted: nobody};
-      \draw[data, nLine, dashed] (adr) -- (srv);
-      \draw[annot] ([shift={(-0.08,-0.08)}]rec.south west) rectangle ([shift={(0.08,0.08)}]rec.north east);
-      \node[font=\small\bfseries, text=AccentOrange, below=0.12cm of rec] {forgotten: still points there};
-    \or
-      \node[actor=sPink, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faUserSecret\ the attacker's server};
-      \draw[data] (adr) -- (srv);
-      \draw[annot] ([shift={(-0.08,-0.08)}]srv.south west) rectangle ([shift={(0.08,0.08)}]srv.north east);
-      \node[font=\small\bfseries, text=AccentOrange, below=0.12cm of srv] {the next customer};
-    \or
-      \node[actor=sPink, minimum width=3.4cm, font=\small\bfseries] (srv) at (5.6,-0.45) {\faUserSecret\ the attacker's server};
-      \draw[data] (adr) -- (srv);
-      \node[actor=sBrown, minimum width=2.6cm, font=\small\bfseries] (ca) at (11.0,1.6) {\faLandmark\ a CA};
-      \draw[hlarrow] (ca.south) |- node[pos=0.75, below, font=\scriptsize, text=AccentOrange, align=center] {http-01 for\\shop.bob.example} (srv.east);
-      \node[fill=sPink, draw=sPink, text=white, font=\small\bfseries, rounded corners=3pt, align=center, inner sep=4pt]
-        (crt) at (11.0,-1.75) {\faCertificate\ shop.bob.example\\\scriptsize\mdseries the attacker's key};
-      \draw[annot] ([shift={(-0.08,-0.08)}]crt.south west) rectangle ([shift={(0.08,0.08)}]crt.north east);
-      \node[font=\small\bfseries, text=aExec, left=0.15cm of crt] {\ok\ valid};
-    \fi
-  \end{tikzpicture}}
-
-\begin{frame}{A forgotten DNS record, step 1: Bob's shop}
-  \vfill
-  \begin{center}\scalebox{0.82}{\dnspic{1}}\end{center}
-  \vfill
-  \begin{center}\small Bob runs \texttt{shop.bob.example} on a server in the cloud, at the address 198.51.100.7.\\
-    His DNS record sends the name to that address (DNS: the phone book of the internet, name $\rightarrow$ IP address).\end{center}
-  \keymsg{The name reaches Bob's shop only through the DNS record.}
-  \say{Słaby punkt http-01, krok po kroku. Firma Boba ma sklep shop.bob.example na serwerze w chmurze, pod adresem 198.51.100.7. Żeby nazwa prowadziła do serwera, Bob ma w DNS swojej domeny rekord: shop.bob.example wskazuje na 198.51.100.7. Przypomnienie z walidacji: DNS zamienia nazwę na adres IP. Adres nie należy do Boba na zawsze: chmura mu go przydzieliła, dopóki ma serwer.}
-\end{frame}
-
-\samedot
-\begin{frame}{A forgotten DNS record, step 2: Bob deletes the server, not the record}
-  \vfill
-  \begin{center}\scalebox{0.82}{\dnspic{2}}\end{center}
-  \vfill
-  \begin{center}\small Bob closes the shop and gives the address back to the cloud,\\ but forgets the DNS record: it still points to 198.51.100.7.\end{center}
-  \keymsg{A record that points to an address you no longer have is a dangling record.}
-  \say{Bob zamyka sklep: usuwa serwer, adres wraca do chmury. Ale rekord DNS zostaje, bo to osobne miejsce (u rejestratora albo w usłudze DNS) i łatwo o nim zapomnieć. Taki rekord, który wskazuje na adres, którego już nie mamy, to wiszący rekord DNS (dangling DNS record). Domena bob.example się nie zwalnia: wciąż należy do Boba.}
-\end{frame}
-
-\samedot
-\begin{frame}{A forgotten DNS record, step 3: the address goes to someone else}
-  \vfill
-  \begin{center}\scalebox{0.82}{\dnspic{3}}\end{center}
-  \vfill
-  \begin{center}\small The cloud gives the free address to its next customer: here, the attacker.\\
-    Now \texttt{shop.bob.example} leads to the attacker's server.\end{center}
-  \keymsg{Whoever gets the address answers for the name.}
-  \say{Chmura wkłada wolny adres z powrotem do puli i daje go następnemu klientowi. Atakujący nie musi czekać na szczęście: może w chmurze brać i oddawać adresy, aż trafi na taki, na który wskazuje czyjś zapomniany rekord; badacze (Cloud Strife, NDSS 2018) odzyskali w ten sposób wybrany adres w niecałe pół godziny i znaleźli ponad 700 tysięcy podatnych domen. Od teraz każdy, kto wpisze shop.bob.example, trafia na serwer atakującego.}
-\end{frame}
-
-\samedot
-\begin{frame}{A forgotten DNS record, step 4: the attacker gets a certificate}
-  \vfill
-  \begin{center}\scalebox{0.82}{\dnspic{4}}\end{center}
-  \vfill
-  \begin{center}\small The attacker asks a CA for \texttt{shop.bob.example}. The CA checks http-01 at that name,\\
-    reaches the attacker's server, finds the right token and signs: a real certificate with the attacker's key.\end{center}
-  \keymsg{http-01 proves control of the server the name points to, not ownership of the domain.}
-  \say{Atakujący zamawia certyfikat dla shop.bob.example, tak jak Bob w ACME, kroki 2 do 5: kładzie plik z tokenem na swoim serwerze, CA pyta DNS, trafia pod 198.51.100.7, czyli do atakującego, znajduje token i wystawia prawdziwy certyfikat z kluczem atakującego. CA nie zrobiła błędu: sprawdziła kontrolę nad serwerem, na który wskazuje nazwa. To się nazywa przejęcie subdomeny (subdomain takeover). Częściej zdarza się z rekordami CNAME, które wskazują na usługę w chmurze, ale idea jest ta sama. Jak się bronić: następny slajd.}
-\end{frame}
-
-% source (read 30 Nov 2026): RFC 8657, "CAA Record Extensions for Account URI and ACME Method Binding", November 2019 (accounturi,
-%   validationmethods); letsencrypt.org/docs/caa: Let's Encrypt supports accounturi ("control which ACME Accounts can request issuance
-%   for the domain") and validationmethods (http-01, dns-01, tls-alpn-01)
-\samedot
-\begin{frame}{Defence: DNS first, then the server}
-  \vfill
-  \begin{center}
-    \begin{tikzpicture}[>=Stealth]
-      \foreach \y/\a/\b/\r/\c in {0.55/delete the DNS record/give the address back/\ok\ nothing points to it/aExec,
-          -0.55/give the address back/delete the DNS record/\nok\ a gap for the attacker/aWrite} {
-        \node[hw, minimum width=3.9cm, font=\small] (a) at (0,\y) {\a};
-        \node[hw, minimum width=3.9cm, font=\small] (b) at (5.3,\y) {\b};
-        \draw[data] (a) -- (b);
-        \node[font=\small\bfseries, text=\c, anchor=west] at (7.6,\y) {\r};
-      }
-      \node[font=\scriptsize\bfseries, text=nInk, anchor=south] at (0,1.0) {first};
-      \node[font=\scriptsize\bfseries, text=nInk, anchor=south] at (5.3,1.0) {then};
-    \end{tikzpicture}
-  \end{center}
-  \vfill
-  \begin{columns}[t,onlytextwidth]
-    \column{0.48\textwidth}\stepbox{1 Prevent}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright delete the record first; check DNS records that point to addresses you no longer have.}}
-    \column{0.48\textwidth}\stepbox{2 Detect}{\parbox[t][2\baselineskip][t]{\dimexpr\linewidth-6pt\relax}{\raggedright Bob's CT monitor shows a certificate he did not ask for (section Certificate Transparency).}}
-  \end{columns}
-  \keymsg{Delete the DNS record before you give the address back; the CT logs tell you if you forgot.}
-  \say{Kolejność ma znaczenie: najpierw rekord DNS, dopiero potem adres. Odwrotnie powstaje okno, w którym nazwa Boba wskazuje na adres, który może dostać ktoś inny. Warto też co jakiś czas przejrzeć rekordy DNS i usunąć te, które wskazują na adresy, których już nie mamy. Jeśli mimo to ktoś dostanie certyfikat, monitor CT Boba (slajdy Certificate Transparency, step 5 i Bob's monitor in practice) pokaże certyfikat, o który Bob nie prosił. Zastrzeżenie: atakujący z tym adresem i tak serwuje swoją stronę pod nazwą Boba po HTTP; certyfikat daje mu tylko kłódkę. Dodatkowa obrona, gdyby ktoś pytał: rekord CAA z parametrem accounturi (RFC 8657) pozwala wydawać certyfikaty tylko jednemu kontu ACME; Let's Encrypt to obsługuje. Wtedy atakujący z własnym kontem nie dostanie certyfikatu, nawet jeśli przejdzie http-01.}
+  \say{Etap 7 życia certyfikatu, zaraz po zadaniu 8. Odnowienie to po prostu nowy certyfikat, zdobyty tymi samymi pięcioma krokami ACME, które studenci właśnie przeszli. Zapas jednej trzeciej daje czas na kilka prób, gdy coś nie działa. Nowy klucz przy każdym odnowieniu: klucz, który mógł wyciec, nie żyje latami przez kolejne odnowienia. Uwaga: kto przypina klucz (pinning, wykład 11), musi wtedy zmieniać pin. Przy 47 dniach nikt nie zrobi tego ręcznie, więc odnowienie musi być automatyczne i wczesne.}
 \end{frame}
 
 % ======================================================================
@@ -2790,7 +2646,7 @@ vpn-2029.pem    2029-06-01   91 days, limit  47 : (*\nok*) @TOO LONG@
   \end{center}
   \vfill
   \plainbox{\textbf{Next, Lecture 11:} how the browser checks all of this when it connects: the path and the checks one by one, certificates in TLS 1.3, mutual TLS and pinning.}
-  \say{Trzy punkty z agendy i jeden wynik każdego. Łańcuch: serwer wysyła swój certyfikat i pośrednie CA, a root jest już na komputerze (zadanie 1). Własne PKI: root offline podpisuje pośrednie CA, a ono strony (zadanie 2). Życie certyfikatu: CSR i walidacja, logi CT, odwołanie, które działa słabo, i krótkie certyfikaty odnawiane przez ACME (zadania 3 do 9). Na wykładzie 11: jak przeglądarka sprawdza to wszystko przy połączeniu, krok po kroku, gdzie certyfikaty jadą w TLS 1.3, certyfikaty klienta (mutual TLS) i pinning w aplikacjach.}
+  \say{Trzy punkty z agendy i jeden wynik każdego. Łańcuch: serwer wysyła swój certyfikat i pośrednie CA, a root jest już na komputerze (zadanie 1). Własne PKI: root offline podpisuje pośrednie CA, a ono strony (zadanie 2). Życie certyfikatu: CSR i walidacja, logi CT, odwołanie, które działa słabo, i krótkie certyfikaty odnawiane przez ACME (zadania 3 do 8). Na wykładzie 11: jak przeglądarka sprawdza to wszystko przy połączeniu, krok po kroku, gdzie certyfikaty jadą w TLS 1.3, certyfikaty klienta (mutual TLS) i pinning w aplikacjach.}
 \end{frame}
 
 \end{document}
