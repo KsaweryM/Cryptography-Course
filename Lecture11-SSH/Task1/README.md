@@ -85,7 +85,7 @@ Part of the attacker's window (a dot is a byte that is not a letter, here the en
       Service Unavailable..
 ```
 
-- The attacker sees the user name, the password and every command, letter by letter, and every answer of the
+- The attacker sees the user name, the password and every command in full, and every answer of the
   server.
 - Hiding the password on Alice's screen protects it only from somebody looking over her shoulder, not
   from the network.

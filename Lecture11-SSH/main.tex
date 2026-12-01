@@ -378,7 +378,7 @@
     \end{tikzpicture}
   \end{center}
   \vfill
-  \begin{center}\large Alice works in the IT department of a small company. The company's website and e-mail\\ run on one server in a server room in another city: no screen, no keyboard, nobody walks up to it.\end{center}
+  \begin{center}\large Alice works in the IT department of a small company. The company's website and e-mail\\ run on one server in another city: no screen, no keyboard, nobody walks up to it.\end{center}
   \vfill
   \say{Poznajemy Alice. Pracuje w dziale IT małej firmy. Na jednym komputerze działa strona firmy i poczta. Alice instaluje poprawki, zakłada konta nowym pracownikom, czyta dzienniki błędów, gdy coś przestaje działać. Serwer stoi w serwerowni w innym mieście, bez monitora i klawiatury. Ta historia prowadzi nas przez cały wykład.}
 \end{frame}
@@ -501,7 +501,7 @@ website restarted: OK
 \end{termout}
     \column{0.46\textwidth}
       \stepbox{Alice's screen}{the password is not shown while she types it}
-      \stepbox{The attacker's screen}{the login, the password and every command, letter by letter; a dot is a byte that is not a letter (here: the end of the line)}
+      \stepbox{The attacker's screen}{the login, the password and every command, in full; a dot is a byte that is not a letter (here: the end of the line)}
   \end{columns}
   \vfill
   \keymsg{Without encryption, everyone on the way reads everything.}
@@ -1142,9 +1142,9 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
       \draw[data] (m1.east) -- (m2.west); \draw[data] (m2.east) -- (m3.west);
       \draw[-{Stealth}, thick, sPink, dashed] (m2.north) to[bend left=25] node[above, font=\scriptsize, text=sPinkText] {\faUserSecret\ the attacker records it and sends it again} (m3.north);
       \node[draw=nInk, thick, fill=nFill, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (n1) at (0,-2.2) {message 1\\ \faLock\ \texttt{ls}\ \ \ok};
-      \node[draw=sPink, thick, fill=sPink!8, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (n3) at (3.4,-2.2) {sealed as 3\\ \faLock\ \texttt{restart}\ \ \nok};
+      \node[draw=sPink, thick, fill=sPink!8, rounded corners=3pt, font=\scriptsize, minimum width=2.6cm, align=center] (n3) at (3.4,-2.2) {message 3: \texttt{cat log}\\ \faLock\ sealed as 3\ \ \nok};
       \draw[data] (n1.east) -- (n3.west);
-      \node[font=\small, text=nInk, anchor=west] at (5.2,-2.2) {message 2 removed: the server expects 2};
+      \node[font=\small, text=nInk, anchor=west, align=left] at (5.2,-2.2) {message 2 (\texttt{restart}) removed:\\ the server expects 2};
       \node[font=\small, text=nInk, align=center, anchor=north] at (6.8,-0.6) {its tag is for number 2,\\ the server expects 3: \nok\ connection closed};
     \end{tikzpicture}}
   \end{center}
@@ -1295,7 +1295,7 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
     \end{tikzpicture}
   \end{center}
   \vfill
-  {\centering \textbf{ssh-agent}, a part of OpenSSH, keeps the unlocked key in memory for the session.\\ Type the passphrase once: \texttt{ssh-add \textasciitilde/.ssh/id\_ed25519}; then every \texttt{ssh} asks the agent for signatures.\par}
+  {\centering \textbf{ssh-agent}, a part of OpenSSH, keeps the unlocked key in memory for the session.\\ Type the passphrase once: \texttt{ssh-add \textasciitilde/.ssh/id\_ed25519}; then every \texttt{ssh} asks the agent to sign.\par}
   \keymsg{The passphrase once per session; the key never leaves the agent.}
   \say{ssh-agent to program z OpenSSH. Uruchamia się raz na sesję (na Linuksie i macOS zwykle sam, na Windows jako usługa OpenSSH Authentication Agent, domyślnie wyłączona). Polecenie ssh-add odblokowuje klucz hasłem raz; agent trzyma go w pamięci, a ssh przy każdym połączeniu prosi agenta o podpis. Sam klucz nie trafia do ssh. Uwaga na ssh -A (przekazanie agenta na inny serwer): administrator tamtego serwera może prosić naszego agenta o podpisy.}
 \end{frame}
@@ -1343,9 +1343,9 @@ web.company.example  remembered SHA256:PDC3q+0e... today SHA256:PDC3q+0e...  sam
   \vfill
   \begin{center}
     \terminal{ssh -N -L 15433:localhost:5433 alice@server.company.example}\\[4pt]
-    {\small\begin{tabular}{@{}ll@{}}
+    {\small\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.4cm}@{}}
       \texttt{-N} & no shell: only the tunnel\\
-      \texttt{-L 15433:localhost:5433} & port 15433 on the laptop leads to \texttt{localhost:5433} as the server sees it\\
+      \texttt{-L 15433:localhost:5433} & port 15433 on the laptop leads to \texttt{localhost:5433}, as the server sees it\\
       \texttt{alice@server.company.example} & the SSH connection that carries the tunnel
     \end{tabular}}
   \end{center}
@@ -1427,7 +1427,7 @@ id    user    item             price
     \begin{tikzpicture}
       \foreach \r in {0,1} \foreach \c in {0,1,2,3,4} {
         \node[circle, fill=sTeal, text=white, minimum size=0.75cm, inner sep=0pt] at ({\c*1.7},{-\r*1.5}) {\faServer};
-        \node[font=\tiny\ttfamily, text=nInk] at ({\c*1.7},{-\r*1.5-0.6}) {SHA256:?};
+        \node[font=\footnotesize\ttfamily, text=nInk] at ({\c*1.7},{-\r*1.5-0.6}) {SHA256:?};
       }
       \node[font=\small, text=nInk] at (8.4,-0.75) {\ldots\ 500};
       \personnode{em}{11,-0.75}{sIndigo}{a new employee}
