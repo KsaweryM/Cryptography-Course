@@ -9,7 +9,8 @@
 # went over HTTP or HTTPS.
 # The toy network: shop.localhost is this computer; port 8002 plays port 80 (http), port 8445 plays
 # port 443 (https), and the attacker listens on port 8082.
-# HSTS is missing: fill in TODO 1 and TODO 2. The steps are in README.md.
+# HSTS is missing: you add it in two functions, remember_hsts and upgrade.
+# Steps are in README.md. You fill in the None's; everything else is ready. Run the file after every step.
 
 import os
 import socket
@@ -52,27 +53,50 @@ def save_hsts(names):
 def remember_hsts(url, headers):
     # called after every answer. url: the address we asked; headers: the answer's headers, names in
     # lower case, e.g. headers["strict-transport-security"] == "max-age=31536000"
-    parts = urllib.parse.urlsplit(url)
-    # -----------------------------------------------------------------------------------------------
-    # TODO 1: if the answer came over HTTPS and has the header "strict-transport-security", remember the
-    #   name (parts.hostname) in the HSTS list (load_hsts(), save_hsts()), once, and print
-    #   "   HSTS: remember that <name> is HTTPS only".
-    #   (A header that came over plain HTTP must be ignored: anybody on the way could have added it.)
-    if parts.scheme == "https" and "strict-transport-security" in headers:
-        print("   (the answer has an HSTS header, but this browser ignores it: not done yet: TODO 1)")
-    # -----------------------------------------------------------------------------------------------
-    return
+    parts = urllib.parse.urlsplit(url)        # e.g. parts.scheme == "https", parts.hostname == "shop.localhost"
+
+    # Step 2: True if the answer came over HTTPS and has the header strict-transport-security, else False
+    sets_hsts = None
+
+    if sets_hsts is None:
+        if parts.scheme == "https":
+            print("   (HSTS: not done yet: step 2)")
+        return
+    if not sets_hsts:
+        return
+    names = load_hsts()                       # Ready: the HSTS list, as a list of names
+
+    # Step 3: the list with parts.hostname added at its end, if it is not in the list yet
+    new_names = None
+
+    if new_names is None:
+        print("   (HSTS: not done yet: step 3)")
+        return
+    # Ready: save the list in hsts.txt, if the name is new
+    if new_names != names:
+        save_hsts(new_names)
+        print("   HSTS: remember that " + parts.hostname + " is HTTPS only")
 
 
 def upgrade(url):
     # called before every request: returns the address to really use
     parts = urllib.parse.urlsplit(url)
-    # -----------------------------------------------------------------------------------------------
-    # TODO 2: if the address is http:// and its name is in the HSTS list, do not send anything over HTTP:
-    #   return the same address with https:// instead, and print
-    #   "   HSTS: <name> is HTTPS only, so <new address> instead".
-    # -----------------------------------------------------------------------------------------------
-    return url
+
+    # Step 5: True if the address is http:// and its name is in the HSTS list, else False
+    on_list = None
+
+    if on_list is None or not on_list:
+        return url
+
+    # Step 5: the same address with https:// instead of http://
+    new_url = None
+
+    if new_url is None:
+        print("   (HSTS: not done yet: step 5)")
+        return url
+    # Ready: send nothing over HTTP, use the https:// address
+    print("   HSTS: " + parts.hostname + " is HTTPS only, so " + new_url + " instead")
+    return new_url
 
 
 def fetch(method, url, body):

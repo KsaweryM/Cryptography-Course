@@ -4,7 +4,8 @@
 #
 # A TLS client made with Python's ssl module connects to five test servers, A to E, and says, for each
 # one, whether it accepts it and, if not, why. It trusts only the CA in ca.pem and always asks for the name
-# "localhost". Fill in the TODOs in order; run the file after each one. The steps are in README.md.
+# "localhost".
+# Steps are in README.md. You fill in the None's; everything else is ready. Run the file after every step.
 
 import socket
 import ssl
@@ -12,29 +13,44 @@ import sys
 
 SERVERS = [(8461, "server A"), (8462, "server B"), (8463, "server C"), (8464, "server D"), (8465, "server E")]
 
-# ---------------------------------------------------------------------------------------------------
-# TODO 1: a TLS context that trusts only the CA in ca.pem (README, step 2).
+# Step 2: a TLS context that trusts only the CA in ca.pem
 context = None
-# ---------------------------------------------------------------------------------------------------
+
 if context is None:
-    print("not done yet: TODO 1")
+    print("not done yet: step 2")
     sys.exit()
 
 for i in range(len(SERVERS)):
     port, name = SERVERS[i]
+    # Ready: a plain connection (TCP, no TLS yet) to the server
     try:
         sock = socket.create_connection(("127.0.0.1", port))
     except OSError:
         print(name.ljust(11) + "nothing listens on port " + str(port) + ": is test_servers.py running?")
         continue
-    # -----------------------------------------------------------------------------------------------
-    # TODO 2: the handshake with the name "localhost". If it works, print the name of the server,
-    #   "accepted" and the TLS version, then close the connection (README, step 3).
-    # TODO 3: if the certificate does not fit, the handshake raises ssl.SSLCertVerificationError:
-    #   print "certificate rejected:" and its verify_message. Any other ssl.SSLError (for example an old
-    #   protocol): print "handshake failed:" and the reason (README, step 4).
-    done = None
-    # -----------------------------------------------------------------------------------------------
-    if done is None:
-        print("not done yet: TODO 2")
-        sys.exit()
+
+    try:
+        # Step 3: the TLS handshake over sock, asking for the name "localhost"
+        tls = None
+
+        if tls is None:
+            print(name.ljust(11) + "not done yet: step 3")
+            sock.close()
+            continue
+        # Ready: the handshake worked
+        print(name.ljust(11) + "accepted, " + tls.version())
+        tls.close()
+    except ssl.SSLCertVerificationError as error:
+        # Step 4: the certificate does not fit: why? (error.verify_message)
+        why = None
+
+        if why is None:
+            why = "not done yet: step 4"
+        print(name.ljust(11) + "certificate rejected: " + why)
+    except ssl.SSLError as error:
+        # Step 4: the handshake failed for another reason: why? (error.reason)
+        why = None
+
+        if why is None:
+            why = "not done yet: step 4"
+        print(name.ljust(11) + "handshake failed: " + why)
